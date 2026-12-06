@@ -17,7 +17,7 @@ import Icon from '../../components/common/Icon'
 // Grouped by frequency first, because a missed daily round and a missed monthly
 // audit are not the same failure and should not be ranked against each other in
 // one list. Then by person, because "who" is the part an admin can act on.
-const BANDS = [
+export const BANDS = [
   { key: 'daily', match: (fk) => fk === 'daily' || fk === 'dailyMS' || fk === 'sunday' },
   { key: 'alternate', match: (fk) => fk === 'alternate' || fk === 'alternateMS' },
   { key: 'weekly', match: (fk) => fk === 'weekly' },
@@ -28,10 +28,6 @@ export default function MissedWork({ lang, t, rows, periodLabel }) {
   const C = useColors()
   const hi = lang === 'hi'
   const [openKey, setOpenKey] = useState(null)
-  // Two lenses on one set of numbers. "Who is behind" is the staffing question;
-  // "is this job getting done" is the operations one, and a job three people
-  // share can be half-done without any single person looking bad.
-  const [view, setView] = useState('person')
 
   // Rows with nothing missed are kept in `rows` on purpose — the job lens has to
   // list everyone on a job, including whoever did their share.
@@ -42,8 +38,7 @@ export default function MissedWork({ lang, t, rows, periodLabel }) {
   // showed up here as a card named "Nobody assigned yet", sorted to the bottom
   // however many jobs it held, and it read as a member of staff with the worst
   // record in the building. It has its place: the Roster names the actual empty
-  // slot, and the By Job lens below still lists it against the job it belongs
-  // to. Excluded here at the source, not just hidden from the list — its jobs
+  // slot. Excluded here at the source, not just hidden from the list — its jobs
   // and its missed count are left out of `mine` so the band header above the
   // names adds up to exactly the people under it.
   const assignedOnly = useMemo(() => missedOnly.filter((r) => r.task.assignee_name), [missedOnly])
@@ -74,40 +69,9 @@ export default function MissedWork({ lang, t, rows, periodLabel }) {
     }
   }).filter((g) => g.jobs > 0), [assignedOnly])
 
-  // One entry per JOB — the same title at the same venue, however many people
-  // carry it. In this schema a task row IS one assignee, so three people sharing
-  // the morning round are three rows that have to be put back together here.
-  const jobGroups = useMemo(() => BANDS.map((band) => {
-    const byJob = new Map()
-    rows.filter((r) => band.match(taskFrequency(r.task))).forEach((r) => {
-      const k = r.task.property + '|' + r.task.department + '|' + r.task.category + '|' + r.task.title
-      if (!byJob.has(k)) byJob.set(k, { key: k, task: r.task, expected: 0, done: 0, missed: 0, people: [] })
-      const j = byJob.get(k)
-      j.expected += r.expected; j.done += r.done; j.missed += r.missed
-      j.people.push({
-        name: r.task.assignee_name || t.unassigned,
-        unassigned: !r.task.assignee_name,
-        expected: r.expected, done: r.done, missed: r.missed,
-      })
-    })
-    const jobs = [...byJob.values()]
-      .filter((j) => j.missed > 0)
-      .sort((a, b) => b.missed - a.missed || (a.task.title || '').localeCompare(b.task.title || ''))
-    jobs.forEach((j) => j.people.sort((a, b) => b.missed - a.missed || a.name.localeCompare(b.name)))
-    return {
-      key: band.key,
-      jobs,
-      missed: jobs.reduce((n, j) => n + j.missed, 0),
-      expected: jobs.reduce((n, j) => n + j.expected, 0),
-    }
-  }).filter((g) => g.jobs.length > 0), [rows, t])
-
-  // The headline sits above both lenses and has to add up to whichever one is
-  // open. By Job accounts for everything, unassigned work included — that is
-  // the true total, and it is what the job cards below sum to. By Person only
-  // ever shows people, so its headline is the same total minus the unassigned
-  // share, matching what is actually on screen underneath it.
-  const source = view === 'person' ? assignedOnly : missedOnly
+  // The headline adds up to the people listed under it — unassigned work is
+  // left out here (the Roster names those empty slots).
+  const source = assignedOnly
   const totalMissed = source.reduce((n, r) => n + r.missed, 0)
   const totalOwed = source.reduce((n, r) => n + r.expected, 0)
 
@@ -125,27 +89,8 @@ export default function MissedWork({ lang, t, rows, periodLabel }) {
         </span>
       </div>
 
-      {/* same numbers, two ways in */}
-      <div style={{ display: 'flex', gap: 8, marginBottom: 14 }}>
-        {[['person', hi ? 'बंदे के हिसाब से' : 'By person'], ['task', hi ? 'काम के हिसाब से' : 'By job']].map(([k, label]) => (
-          <button
-            key={k}
-            type="button"
-            onClick={() => { setView(k); setOpenKey(null) }}
-            style={{
-              padding: '7px 14px', borderRadius: 999, fontSize: 12.5, fontWeight: 700,
-              background: view === k ? C.brandBg : C.card,
-              color: view === k ? '#fff' : C.tl,
-              border: '1px solid ' + (view === k ? C.maroon : C.border),
-            }}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-
       <div style={{ display: 'grid', gap: 16 }}>
-        {view === 'person' && groups.map((g) => {
+        {groups.map((g) => {
           const ink = FREQUENCY_MAP[g.key].ink
           return (
             <Card key={g.key} style={{ padding: 0, overflow: 'hidden' }}>
@@ -245,93 +190,62 @@ export default function MissedWork({ lang, t, rows, periodLabel }) {
           )
         })}
 
-        {view === 'task' && jobGroups.map((g) => {
-          const ink = FREQUENCY_MAP[g.key].ink
-          return (
-            <Card key={g.key} style={{ padding: 0, overflow: 'hidden' }}>
-              <div style={{ padding: '12px 14px', borderBottom: `1px solid ${C.border}`, boxShadow: `inset 3px 0 0 ${ink}` }}>
-                <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
-                  <span style={{ fontSize: 11.5, fontWeight: 800, letterSpacing: '0.1em', textTransform: 'uppercase', color: ink }}>
-                    {frequencyLabel(g.key, lang)}
-                  </span>
-                  <span style={{ fontSize: 12.5, color: C.tl, fontVariantNumeric: 'tabular-nums' }}>
-                    {g.jobs.length}{hi ? ' काम · ' : ' jobs · '}
-                    <b style={{ color: C.red, fontSize: 14 }}>{g.missed}</b>
-                    {hi ? ' बार नहीं हुए' : ' missed'}
-                  </span>
-                </div>
-              </div>
-
-              {g.jobs.map((j) => {
-                const rowKey = 'job:' + j.key
-                const open = openKey === rowKey
-                const donePct = j.expected ? Math.round((j.done / j.expected) * 100) : 0
-                return (
-                  <div key={rowKey} style={{ borderTop: `1px solid ${C.border}` }}>
-                    <button
-                      type="button"
-                      onClick={() => setOpenKey(open ? null : rowKey)}
-                      aria-expanded={open}
-                      style={{
-                        display: 'grid', gridTemplateColumns: 'minmax(0,1fr) 92px 76px 20px',
-                        gap: 10, alignItems: 'center', width: '100%', textAlign: 'left',
-                        background: open ? C.cardAlt : 'transparent', padding: '11px 14px', cursor: 'pointer',
-                      }}
-                    >
-                      <span style={{ minWidth: 0 }}>
-                        <span style={{ display: 'block', fontSize: 13.5, fontWeight: 700, color: C.text, lineHeight: 1.35 }}>
-                          {hi && j.task.title_hi ? j.task.title_hi : j.task.title}
-                        </span>
-                        <span style={{ display: 'flex', gap: 8, flexWrap: 'wrap', fontSize: 11, color: C.faint, marginTop: 2 }}>
-                          <span>{propName(j.task.property, lang)}</span>
-                          {j.task.department && (
-                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                              <span style={{ width: 6, height: 6, borderRadius: '50%', background: DEPARTMENT_MAP[j.task.department]?.color || C.tl }} />
-                              {deptName(j.task.department, lang)}
-                            </span>
-                          )}
-                          <span>{j.people.length}{hi ? ' लोग' : (j.people.length === 1 ? ' person' : ' people')}</span>
-                        </span>
-                      </span>
-                      <span style={{ textAlign: 'center' }}>
-                        <span style={{ display: 'block', fontSize: 12.5, color: C.tl, fontVariantNumeric: 'tabular-nums', marginBottom: 4 }}>
-                          {j.done}/{j.expected}
-                        </span>
-                        <ProgressBar value={donePct} tone={donePct === 0 ? C.red : C.yellow} height={5} />
-                      </span>
-                      <span style={{ fontSize: 15, fontWeight: 800, color: C.red, fontVariantNumeric: 'tabular-nums', textAlign: 'right' }}>
-                        {j.missed}
-                      </span>
-                      <Icon name="chevronRight" size={15} color={C.faint} style={{ transform: open ? 'rotate(90deg)' : 'none' }} />
-                    </button>
-
-                    {open && (
-                      <div style={{ padding: '4px 14px 12px', display: 'grid', gap: 7 }}>
-                        {j.people.map((pp, i) => (
-                          <div key={pp.name + i} style={{ display: 'flex', justifyContent: 'space-between', gap: 10, alignItems: 'center', fontSize: 12.5 }}>
-                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, minWidth: 0, color: pp.unassigned ? C.red : C.text }}>
-                              <Icon name={pp.missed === 0 ? 'check' : 'user'} size={13} color={pp.missed === 0 ? C.green : (pp.unassigned ? C.red : C.tl)} />
-                              <span style={{ fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{pp.name}</span>
-                            </span>
-                            <span style={{ flexShrink: 0, fontVariantNumeric: 'tabular-nums', color: C.tl }}>
-                              {pp.done}/{pp.expected}
-                              {pp.missed > 0 && (
-                                <b style={{ color: C.red, marginLeft: 8 }}>
-                                  {pp.missed}{hi ? ' नहीं हुए' : ' missed'}
-                                </b>
-                              )}
-                            </span>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                )
-              })}
-            </Card>
-          )
-        })}
       </div>
+    </div>
+  )
+}
+
+// How much of each KIND of work went missing: daily, alternate-day, weekly,
+// monthly. One card each — the number missed large, what was due and done
+// under it, and a bar of the share done. Built from every job row, unassigned
+// ones included, so the four cards add up to the score at the top of the page.
+export function MissedByFrequency({ lang, rows }) {
+  const C = useColors()
+  const hi = lang === 'hi'
+  const bands = BANDS.map((band) => {
+    const mine = rows.filter((r) => band.match(taskFrequency(r.task)))
+    const due = mine.reduce((n, r) => n + r.expected, 0)
+    const done = mine.reduce((n, r) => n + r.done, 0)
+    return {
+      key: band.key, due, done, missed: due - done,
+      jobs: mine.filter((r) => r.missed > 0).length,
+    }
+  }).filter((b) => b.due > 0)
+
+  if (!bands.length) {
+    return <p style={{ padding: '24px 0', textAlign: 'center', fontSize: 12.5, color: C.faint }}>{hi ? 'इस अवधि में कुछ नहीं आया' : 'Nothing was due in this period'}</p>
+  }
+  return (
+    <div style={{ display: 'grid', gap: 10, gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))' }}>
+      {bands.map((b) => {
+        const ink = FREQUENCY_MAP[b.key].ink
+        const rate = Math.round((b.done / b.due) * 100)
+        const tone = rate >= 85 ? C.green : rate >= 60 ? C.yellow : C.red
+        return (
+          <div key={b.key} style={{
+            border: `1px solid ${C.border}`, borderRadius: 12, padding: '12px 13px',
+            boxShadow: `inset 3px 0 0 ${ink}`, background: C.card, minWidth: 0,
+          }}>
+            <div style={{ fontSize: 11.5, fontWeight: 800, letterSpacing: '0.08em', textTransform: 'uppercase', color: ink }}>
+              {frequencyLabel(b.key, lang)}
+            </div>
+            <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, marginTop: 8 }}>
+              <span style={{ fontSize: 28, fontWeight: 800, lineHeight: 1, fontVariantNumeric: 'tabular-nums', color: b.missed ? C.red : C.green }}>
+                {b.missed}
+              </span>
+              <span style={{ fontSize: 12.5, fontWeight: 700, color: C.tl }}>{hi ? 'बार छूटा' : 'missed'}</span>
+            </div>
+            <div style={{ fontSize: 12, color: C.tl, marginTop: 6, fontVariantNumeric: 'tabular-nums' }}>
+              {hi ? `${b.due} में से ${b.done} हुए` : `${b.done} of ${b.due} done`}
+              {b.jobs > 0 && <span style={{ color: C.faint }}>{hi ? ` · ${b.jobs} काम` : ` · ${b.jobs} ${b.jobs === 1 ? 'job' : 'jobs'}`}</span>}
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 7, marginTop: 8 }}>
+              <span style={{ flex: 1 }}><ProgressBar value={rate} tone={tone} height={6} /></span>
+              <span style={{ fontSize: 11.5, fontWeight: 800, color: C.text, fontVariantNumeric: 'tabular-nums' }}>{rate}%</span>
+            </div>
+          </div>
+        )
+      })}
     </div>
   )
 }

@@ -6,7 +6,7 @@ import { supabase } from '../../lib/supabase'
 import { loadAbsences, absenceKey } from '../../lib/absences'
 import { todayISO, fmtDate } from '../../lib/time'
 import { statusColors } from '../../constants/status'
-import { useColors } from '../../context/ThemeContext'
+import { useColors, useTheme } from '../../context/ThemeContext'
 import { useT, useLang } from '../../context/LangContext'
 import {
   MEASURED_ROLES, roleTag, expectedOccurrences, isAdminRole, canSeeAllProperties, scopedDepartment, DEPARTMENTS,
@@ -17,8 +17,10 @@ import { Card, Loader, EmptyState, Button, SectionTitle, inputStyle, filterStyle
 import Modal from '../../components/common/Modal'
 import Icon from '../../components/common/Icon'
 import { pct, avgOf, sumBy, rateTone } from './analyticsUtils'
-import { AreaCard, DayReport, Headline, KpiRow, MetricGuide, PersonDayGrid } from './AnalyticsParts'
-import MissedWork from './MissedWork'
+import {
+  AreaCard, Block, DayReport, DueDoneChart, MetricGuide, Panel, PeopleBars, PersonDayGrid, RateBars, RateColumns, ScoreCard, StatTile,
+} from './AnalyticsParts'
+import MissedWork, { MissedByFrequency } from './MissedWork'
 
 // Missed work's own colour, matching the overdue accent the dashboard and the
 // task board already use for the same idea.
@@ -241,6 +243,7 @@ function printPerson({ lang, person, periodLabel, jobs, perDay }) {
 
 export default function Analytics() {
   const C = useColors()
+  const { theme } = useTheme()
   const t = useT()
   const { lang } = useLang()
 
@@ -281,7 +284,7 @@ export default function Analytics() {
     try {
       // every figure is aggregated server-side; these responses are one row per
       // person (or per property+department), never one row per task
-      const [users, byAssignee, repairs, open, prevAssignee, prevRepairs, byDay, personDay, allTasks, comps,
+      const [users, byAssignee, repairs, open, prevAssignee, prevRepairs, personDay, allTasks, comps,
              videos, trainDone, fire, wifi, chem, absent] = await Promise.all([
         supabase.from('users')
           .select('id, name, name_hi, role, property, department, designation')
@@ -291,7 +294,6 @@ export default function Analytics() {
         supabase.rpc('analytics_open'),
         supabase.rpc('analytics_by_assignee', prevArgs),
         supabase.rpc('analytics_repairs', prevArgs),
-        supabase.rpc('analytics_by_day', dayArgs),
         supabase.rpc('analytics_person_day', dayArgs),
         // recurring work and the completions it earned — everything else on this
         // page comes from completions alone, which cannot show an absence
@@ -332,11 +334,10 @@ export default function Analytics() {
         prevRepairs: prevRepairs.data || [],
         // day-by-day is additive: an install that has not run the new function
         // yet still gets every other figure instead of an error page
-        byDay: byDay.error ? [] : (byDay.data || []),
         personDay: personDay.error ? [] : (personDay.data || []),
         allTasks: allTasks.error ? [] : (allTasks.data || []),
         comps: comps.error ? [] : (comps.data || []),
-        // Additive, like byDay above: an install missing one of these tables gets
+        // Additive: an install missing one of these tables gets
         // every other figure instead of an error page.
         videos: videos.error ? [] : (videos.data || []),
         trainDone: trainDone.error ? [] : (trainDone.data || []),
@@ -399,61 +400,57 @@ export default function Analytics() {
     return out
   }, [data])
 
-  const dueByDay = useMemo(() => {
-    if (!data?.range) return new Map()
-    const absent = data.absent || new Set()
-    const out = new Map()
-    const end = new Date(data.range.to)
-    end.setDate(end.getDate() - 1)   // `to` is exclusive, as in missedRows
-    const tasks = (data.allTasks || []).filter((task) => inViewScope(task, viewScope)
-      && (personFilter === 'all' || task.assigned_to === personFilter))
-    for (const d = new Date(data.range.from); d <= end; d.setDate(d.getDate() + 1)) {
-      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-      let n = 0
-      tasks.forEach((task) => {
-        // Nothing was owed by somebody who was not here. Without this a day the
-        // whole team had off read as the day the whole team failed.
-        if (task.assigned_to && absent.has(absenceKey(task.assigned_to, key))) return
-        n += expectedOccurrences(task, d, d)
-      })
-      out.set(key, n)
-    }
-    return out
-    // `absent` is read off `data`, which is already here — it is one state
-    // object, so a reload replaces the whole thing.
-  }, [data, viewScope, personFilter])
+  // The roster rows the three pickers leave. Every due figure, every done
+  // figure and every miss on the page is counted over exactly these rows.
+  const scopedTasks = useMemo(() => (data?.allTasks || []).filter((task) => inViewScope(task, viewScope)
+    && (personFilter === 'all' || task.assigned_to === personFilter)), [data, viewScope, personFilter])
 
-  const dayRows = useMemo(() => {
-    const src = (data?.byDay || []).filter((r) => inViewScope(r, viewScope))
+  // The dates each job was completed on, keyed on the job rather than the row
+  // (see jobKey).
+  const doneByJob = useMemo(() => {
     const by = new Map()
-    src.forEach((r) => {
-      if (!by.has(r.day)) {
-        by.set(r.day, { day: r.day, total: 0, onTime: 0, daily: 0, alternate: 0, weekly: 0, monthly: 0 })
-      }
-      const d = by.get(r.day)
-      const bucket = DAY_COLS.includes(r.category) ? r.category : 'daily'
-      d[bucket] += r.done
-      d.total += r.done
-      d.onTime += r.on_time
+    ;(data?.comps || []).forEach((c) => {
+      const k = jobKey(c)
+      if (!by.has(k)) by.set(k, new Set())
+      by.get(k).add(c.task_date)
     })
-    // A day with work owed and nothing recorded has to appear, or the report only
-    // ever shows the days somebody turned up.
-    dueByDay.forEach((n, day) => {
-      if (n > 0 && !by.has(day)) {
-        by.set(day, { day, total: 0, onTime: 0, daily: 0, alternate: 0, weekly: 0, monthly: 0 })
-      }
-    })
+    return by
+  }, [data])
+
+  // One row per day: what the roster owed that day, and how many of those same
+  // jobs were completed that day. Both sides come from the roster in scope, so
+  // the day table, the chart and the headline count the same work.
+  //
+  // It used to take "done" from analytics_by_day — every completion on record,
+  // one-off tasks and long-deleted jobs included, and never narrowed to the
+  // chosen person — against a due that was. So a day could read 140% done, and
+  // picking one person showed the whole venue's work against their schedule.
+  // A weekly job finished a day late is credited on the day it was done, which
+  // is also how missedRows credits it.
+  const dayRows = useMemo(() => {
+    if (!data?.range) return []
+    const absent = data.absent || new Set()
+    const end = new Date(data.range.to)
+    end.setDate(end.getDate() - 1)   // `to` is exclusive
     const today = todayISO()
-    by.forEach((d) => {
-      d.due = dueByDay.get(d.day) || 0
-      // Today is not over. Its shortfall would read 109 at breakfast and 4 at
-      // closing time — a number that is wrong all day and right at midnight.
-      // missedRows already refuses to judge the last day; this now agrees.
-      d.open = d.day >= today
-      d.missed = d.open ? null : Math.max(0, d.due - d.total)
-    })
-    return [...by.values()].sort((a, b) => b.day.localeCompare(a.day))
-  }, [data, viewScope, dueByDay])
+    const rows = []
+    for (const d = new Date(data.range.from); d <= end; d.setDate(d.getDate() + 1)) {
+      const key = dayKey(d)
+      let due = 0
+      let done = 0
+      scopedTasks.forEach((task) => {
+        if (doneByJob.get(jobKey(task))?.has(key)) done += 1
+        // Nothing was owed by somebody who was not here.
+        if (task.assigned_to && absent.has(absenceKey(task.assigned_to, key))) return
+        due += expectedOccurrences(task, d, d)
+      })
+      // Today is not over: its shortfall would read 109 at breakfast and 4 at
+      // closing time, so it gets no verdict.
+      const open = key >= today
+      rows.push({ day: key, due, total: done, open, missed: open ? null : Math.max(0, due - done) })
+    }
+    return rows.reverse()   // newest first, for the table
+  }, [data, scopedTasks, doneByJob])
 
   // Owed vs credited, per recurring job. Anything with a shortfall is a miss —
   // and a job with zero completions and a real expectation is the loudest kind.
@@ -477,16 +474,9 @@ export default function Analytics() {
     // — three hundred of them were, cleaning up duplicates — takes its id with
     // it, and every completion pointing at that id would read as work that
     // never happened.
-    const doneBy = new Map()
-    ;(data.comps || []).forEach((c) => {
-      const k = jobKey(c)
-      if (!doneBy.has(k)) doneBy.set(k, new Set())
-      doneBy.get(k).add(c.task_date)
-    })
+    const lastKey = dayKey(to)
 
-    return (data.allTasks || [])
-      .filter((task) => inViewScope(task, viewScope)
-        && (personFilter === 'all' || task.assigned_to === personFilter))
+    return scopedTasks
       .map((task) => {
         // The one correction that carries the page: every other missed figure —
         // each person's "Not done", the org's done-rate, the bands inside the
@@ -494,8 +484,13 @@ export default function Analytics() {
         const expected = owedOverRange(task, from, to, data.absent || new Set(), absentPeople)
         // distinct DATES, not rows: a task completed twice on one day was still
         // only owed once that day
-        const dates = doneBy.get(jobKey(task)) || new Set()
-        const done = Math.min(dates.size, expected)
+        const dates = doneByJob.get(jobKey(task)) || new Set()
+        // Only completions up to the last scored day. The fetch runs through
+        // today, and a job missed yesterday but done this morning was being
+        // credited against yesterday.
+        let scored = 0
+        dates.forEach((day) => { if (day <= lastKey) scored += 1 })
+        const done = Math.min(scored, expected)
         // The dates themselves travel with the row so the per-day view can count
         // the same completions this figure counts. Without them the day table was
         // reading raw history and disagreeing with its own total.
@@ -506,7 +501,7 @@ export default function Analytics() {
       // alphabetical, which put "nothing recorded" above the person who missed 44.
       .sort((a, b) => b.missed - a.missed
         || (a.task.title || '').localeCompare(b.task.title || ''))
-  }, [data, viewScope, personFilter, absentPeople])
+  }, [data, scopedTasks, doneByJob, absentPeople])
 
   // the tab counts JOBS that fell short, not every recurring row
   const missedCount = useMemo(
@@ -625,7 +620,9 @@ export default function Analytics() {
           missedRows: miss?.rows || [],
         }
       })
-      .sort((a, b) => b.completed - a.completed)
+      // Most missed first, then most done — the order the note above the table
+      // promises. It was sorting by completed alone.
+      .sort((a, b) => b.missed - a.missed || b.completed - a.completed)
   }, [data, scopedStaff, missedByPerson, jobsByPerson, absentCount])
 
   // ---- the head filter narrows the whole page, KPIs included -----------------
@@ -716,11 +713,7 @@ export default function Analytics() {
   // twenty empty rows above the four that matter.
   const personGrid = useMemo(() => {
     if (!data) return { days: [], people: [] }
-    const days = [...new Set((data.byDay || [])
-      .filter((r) => inViewScope(r, viewScope))
-      .map((r) => r.day))].sort()
-    dueByDay.forEach((n, day) => { if (n > 0 && !days.includes(day)) days.push(day) })
-    days.sort()
+    const days = dayRows.filter((r) => r.due || r.total).map((r) => r.day).sort()
 
     const byPerson = new Map()
     ;(data.personDay || [])
@@ -744,11 +737,14 @@ export default function Analytics() {
       days,
       people: [...byPerson.values()].filter((x) => x.total > 0).sort((a, b) => b.total - a.total),
     }
-  }, [data, viewScope, personFilter, lang, dueByDay])
+  }, [data, viewScope, personFilter, lang, dayRows])
 
   // Who has nothing on them at all this period. "Did nothing" is a finding, so
   // they are kept — just not as the first twenty of twenty-five rows.
   const [showQuiet, setShowQuiet] = useState(false)
+  const [showDayTable, setShowDayTable] = useState(false)
+  const [showGrid, setShowGrid] = useState(false)
+  const [showDetails, setShowDetails] = useState(false)
   const busyStaff = useMemo(
     // absentDays is in the test: somebody out the whole period now has nothing
     // in any other column, which would fold the one fact about them into "the
@@ -763,7 +759,7 @@ export default function Analytics() {
   const appWide = useMemo(() => {
     if (!data) return null
     const today = todayISO()
-    const soon = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10)
+    const soon = ymd(new Date(Date.now() + 30 * 86400000))
     const inScope = (r) => !viewScope.property || r.property === viewScope.property
 
     const fire = (data.fire || []).filter(inScope)
@@ -790,6 +786,48 @@ export default function Analytics() {
       chem: (data.chem || []).filter(inScope).length,
     }
   }, [data, viewScope])
+
+  // Oldest first, for the charts; the table keeps only the days
+  // that had something due or done.
+  const chartDays = useMemo(() => [...dayRows].reverse(), [dayRows])
+  const tableDays = useMemo(() => dayRows.filter((r) => r.due || r.total), [dayRows])
+  // Due work per person, for the ranked bars — the same job rows the staff
+  // table and "What keeps slipping" are built from.
+  const peopleBars = useMemo(() => staffRows
+    .map((s) => ({
+      id: s.id,
+      name: personName(s, lang),
+      due: s.jobs.reduce((n, r) => n + r.expected, 0),
+      done: s.jobs.reduce((n, r) => n + r.done, 0),
+      missed: s.missed,
+    }))
+    .sort((a, b) => b.missed - a.missed || b.due - a.due), [staffRows, lang])
+
+  // Only the people with something missed, for "Who needs a nudge".
+  const behindPeople = useMemo(() => peopleBars.filter((r) => r.missed > 0), [peopleBars])
+
+  // Share done per venue, or per department once a venue is picked — from the
+  // same job rows as the score, so the bars add up to it. Tapping one narrows
+  // the page to it.
+  const groupRates = useMemo(() => {
+    const byVenue = propFilter === 'all'
+    const by = new Map()
+    missedRows.forEach((r) => {
+      const key = byVenue ? r.task.property : r.task.department
+      if (!key) return
+      if (!by.has(key)) by.set(key, { key, label: byVenue ? propName(key, lang) : deptName(key, lang), due: 0, done: 0 })
+      const g = by.get(key)
+      g.due += r.expected
+      g.done += r.done
+    })
+    return {
+      title: byVenue
+        ? (lang === 'hi' ? 'प्रॉपर्टी के हिसाब से' : 'By venue')
+        : (lang === 'hi' ? 'डिपार्टमेंट के हिसाब से' : 'By department'),
+      items: deptFilter !== 'all' && !byVenue ? [] : [...by.values()],
+      pick: byVenue ? setPropFilter : setDeptFilter,
+    }
+  }, [missedRows, propFilter, deptFilter, lang])
 
   // Every period needs an entry here. The Headline reads this straight into a
   // sentence, so a missing key is not a missing label — it is undefined, and
@@ -999,109 +1037,231 @@ export default function Analytics() {
         <Loader label={t.loading} />
       ) : (
         <>
-          <KpiRow
-            C={C} lang={lang} totals={totals} periodLabel={periodLabel} dayRows={dayRows}
-            onOverdue={totals.overdueNow ? () => setTaskList('overdue') : undefined}
-            onOpen={totals.openNow ? () => setTaskList('open') : undefined}
-          />
-
-          <Headline
-            C={C} lang={lang} totals={totals}
-            periodLabel={periodLabel} scopeLabel={scopeLabel}
-          />
-
-          {/* One under the other, each full width. Side by side never fitted: the
-              day grid wants ~660px for nineteen days and the staff table is seven
-              columns of figures, so at 5fr/7fr both were squeezed and one of them
-              was scrolling sideways to survive. */}
-          <div style={{ display: 'grid', gap: 14, gridTemplateColumns: 'minmax(0, 1fr)' }}>
-              <Section
-                C={C}
-                title={lang === 'hi' ? 'दिन-ब-दिन' : 'Day by day'}
-                count={dayRows.length}
-              >
-                {dayRows.length === 0
-                  ? <EmptyState icon={null} title={t.noData} />
-                  : <DayReport C={C} lang={lang} rows={dayRows} />}
-              </Section>
-
-              {personGrid.people.length > 0 && (
-                <Section
-                  C={C}
-                  title={lang === 'hi' ? 'किसने किस दिन काम किया' : 'Who worked on which day'}
-                  count={personGrid.people.length}
-                >
-                  <PersonDayGrid C={C} lang={lang} days={personGrid.days} people={personGrid.people} />
-                </Section>
-              )}
-
-            {/* Named for what it holds. "Who is behind" described the sort order,
-                and in English reads as "who is behind this" — responsible for it. */}
-            <Section C={C} title={lang === 'hi' ? 'हर व्यक्ति का काम' : "Each person's work"}
-                     count={staffRows.length}>
-              {staffRows.length === 0 ? <EmptyState icon={null} title={t.noData} /> : (
-                <div>
-                  {/* The order is a fact about the table, so it is stated rather
-                      than left in the title where it displaced the subject. */}
-                  {/* The headers are 10px and the row is seven cells wide, so what
-                      the columns are gets said in words as well. */}
-                  <div style={{ fontSize: 11.5, color: C.faint, marginBottom: 8, lineHeight: 1.6 }}>
-                    {lang === 'hi'
-                      ? 'हुए · समय पर · बाकी · ओवरड्यू · नहीं हुए · गैरहाज़िर'
-                      : 'Done · On time · Open · Overdue · Not done · Absent'}
-                    <span style={{ display: 'block' }}>
-                      {lang === 'hi'
-                        ? 'सबसे ज़्यादा छूटे काम पहले · बाकी और ओवरड्यू इस वक़्त के हैं, अवधि के नहीं · गैरहाज़िर दिनों का काम किसी के खाते में नहीं गिना जाता'
-                        : 'Most missed first · Open and Overdue are live figures, not period ones · work owed on an absent day is counted against nobody'}
-                    </span>
-                  </div>
-                  <StaffHeader C={C} lang={lang} />
-                  <div style={{ display: 'grid', gap: 8 }}>
-                    {(showQuiet ? staffRows : busyStaff).map((sr) => (
-                      <StaffRow
-                        key={sr.id} C={C} lang={lang} s={sr}
-                        onOpenMissed={setMissedFor}
-                        onOpen={() => setMissedFor(sr)}
-                      />
-                    ))}
-                  </div>
-                  {/* Folded away, not dropped: the count says they exist. */}
-                  {quietCount > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => setShowQuiet((v) => !v)}
-                      style={{
-                        marginTop: 10, background: 'transparent', color: C.maroon,
-                        fontSize: 12.5, fontWeight: 700, padding: '4px 2px',
-                      }}
-                    >
-                      {showQuiet
-                        ? (lang === 'hi' ? 'खाली पंक्तियाँ छिपाएँ' : 'Hide the quiet ones')
-                        : (lang === 'hi'
-                          ? `${quietCount} और — इस अवधि में कुछ नहीं`
-                          : `${quietCount} more with nothing recorded`)}
-                    </button>
-                  )}
-                </div>
-              )}
-            </Section>
+          {/* At a glance: one score, one word for how it is going, four live
+              figures. Everything else waits behind "Full details". */}
+          <div style={{ display: 'grid', gap: 12 }}>
+            <ScoreCard C={C} lang={lang} totals={totals} periodLabel={periodLabel} scopeLabel={scopeLabel} />
+            <div style={{ display: 'grid', gap: 10, gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))' }}>
+              <StatTile
+                C={C} lang={lang} icon="clock" tone={C.blue}
+                label={lang === 'hi' ? 'समय पर' : 'On time'}
+                value={totals.completed ? `${totals.onTimeRate}%` : '—'}
+                valueTone={rateTone(totals.onTimeRate, C, totals.completed)}
+                delta={totals.completed && totals.prev.completed
+                  ? { cur: totals.onTimeRate, prev: totals.prev.onTimeRate, kind: 'pts' } : null}
+                sub={lang === 'hi' ? 'पूरे हुए टास्क में से' : 'of tasks completed'}
+              />
+              <StatTile
+                C={C} lang={lang} icon="taskBoard" tone={C.purple}
+                label={lang === 'hi' ? 'मरम्मत बंद' : 'Repairs closed'}
+                value={totals.repairs}
+                delta={{ cur: totals.repairs, prev: totals.prev.repairs }}
+                sub={totals.avgRating != null ? `★ ${totals.avgRating.toFixed(1)}` : null}
+              />
+              <StatTile
+                C={C} lang={lang} icon="inbox" tone={C.yellow}
+                label={lang === 'hi' ? 'अभी बाकी' : 'Open now'}
+                value={totals.openNow}
+                sub={lang === 'hi' ? 'इस वक़्त · तारीख़ से नहीं बदलता' : 'live · not tied to the dates'}
+                onClick={totals.openNow ? () => setTaskList('open') : undefined}
+              />
+              <StatTile
+                C={C} lang={lang} icon="warning" tone={totals.overdueNow ? C.red : C.tl}
+                label={lang === 'hi' ? 'अभी ओवरड्यू' : 'Overdue now'}
+                value={totals.overdueNow}
+                valueTone={totals.overdueNow ? C.red : undefined}
+                sub={lang === 'hi' ? 'इस वक़्त · तारीख़ से नहीं बदलता' : 'live · not tied to the dates'}
+                onClick={totals.overdueNow ? () => setTaskList('overdue') : undefined}
+              />
+            </div>
           </div>
 
-          <Section C={C} title={lang === 'hi' ? 'कौन-सा काम छूट रहा है' : 'What keeps slipping'}
-                   count={missedCount}>
-            {missedCount === 0
-              ? (missedRows.length === 0
-                ? <EmptyState icon={null}
-                    title={lang === 'hi' ? 'अभी आँकने के लिए कुछ नहीं' : 'Nothing to judge yet'}
-                    hint={lang === 'hi'
-                      ? 'किसी दिन का हिसाब उसके ख़त्म होने पर ही लगता है — इस अवधि में अभी कोई पूरा दिन नहीं बीता।'
-                      : 'A day can only be scored once it is over, and this period has not completed one yet. Pick a longer range.'} />
-                : <EmptyState icon={null} title={lang === 'hi' ? 'सब कुछ समय पर हुआ' : 'Nothing was missed'}
-                    hint={lang === 'hi'
-                      ? 'इस अवधि में हर दोहराने वाला काम अपनी बार पूरा हुआ।'
-                      : 'Every recurring job was completed as often as it was due in this period.'} />)
-              : <MissedWork lang={lang} t={t} rows={missedRows} periodLabel={periodLabel} />}
-          </Section>
+          {/* Two graphs: when it went wrong, and where. */}
+          <div style={{ display: 'grid', gap: 12, marginTop: 16, gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 330px), 1fr))' }}>
+            <Panel
+              C={C}
+              title={lang === 'hi' ? 'हर दिन कितना काम हुआ' : 'How each day went'}
+              sub={lang === 'hi' ? 'जो काम आना था, उसका कितना % हुआ' : 'Share of the due work that got done'}
+            >
+              <RateColumns C={C} lang={lang} days={chartDays} />
+            </Panel>
+            {groupRates.items.length > 1 && (
+              <Panel
+                C={C}
+                title={groupRates.title}
+                sub={lang === 'hi' ? 'सबसे पीछे वाला ऊपर · टैप करके उसी को देखें' : 'Furthest behind first · tap one to look at it alone'}
+              >
+                <RateBars C={C} lang={lang} items={groupRates.items} onPick={groupRates.pick} />
+              </Panel>
+            )}
+          </div>
+
+          {/* What kind of work went missing: daily, alternate, weekly, monthly. */}
+          <Panel
+            C={C}
+            style={{ marginTop: 12 }}
+            title={lang === 'hi' ? 'किस तरह का काम कितना छूटा' : 'Missed, by kind of work'}
+            sub={lang === 'hi' ? 'रोज़ का, एक दिन छोड़कर, हफ़्ते का और महीने का काम — अलग-अलग' : 'Daily, alternate-day, weekly and monthly work, each counted on its own'}
+          >
+            <MissedByFrequency lang={lang} rows={missedRows} />
+          </Panel>
+
+          {/* Who to talk to. */}
+          <Panel
+            C={C}
+            style={{ marginTop: 12 }}
+            title={lang === 'hi' ? 'किस पर ध्यान देना है' : 'Who needs a nudge'}
+            sub={lang === 'hi' ? 'जिनका सबसे ज़्यादा काम छूटा · नाम पर टैप करें' : 'Most missed work first · tap a name for the details'}
+          >
+            {behindPeople.length
+              ? (
+                <PeopleBars
+                  C={C} lang={lang} theme={theme} rows={behindPeople} limit={5}
+                  onOpen={(r) => setMissedFor(staffRows.find((s) => s.id === r.id) || null)}
+                />
+              )
+              : (
+                <EmptyState
+                  icon={null}
+                  title={missedRows.length
+                    ? (lang === 'hi' ? 'किसी का कोई काम नहीं छूटा' : 'Nobody missed anything')
+                    : (lang === 'hi' ? 'अभी आँकने के लिए कुछ नहीं' : 'Nothing to judge yet')}
+                />
+              )}
+          </Panel>
+
+          {/* Everything a manager digs into, folded away so the top stays quick. */}
+          <button
+            type="button"
+            onClick={() => setShowDetails((v) => !v)}
+            aria-expanded={showDetails}
+            style={{
+              marginTop: 18, width: '100%', padding: '12px 14px', borderRadius: 12,
+              background: C.cardAlt, border: `1px solid ${C.border}`, color: C.text,
+              fontSize: 14, fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, cursor: 'pointer',
+            }}
+          >
+            {showDetails
+              ? (lang === 'hi' ? 'पूरी डिटेल छिपाएँ' : 'Hide full details')
+              : (lang === 'hi' ? 'पूरी डिटेल देखें — हर व्यक्ति, हर दिन, हर काम' : 'Full details — every person, every day, every job')}
+            <Icon name="chevronRight" size={15} color={C.tl} style={{ transform: showDetails ? 'rotate(-90deg)' : 'rotate(90deg)' }} />
+          </button>
+
+          {showDetails && (
+            <Block
+              C={C} icon="team"
+              title={lang === 'hi' ? 'पूरी डिटेल' : 'Full details'}
+              sub={`${periodLabel} · ${scopeLabel}`}
+            >
+              <div style={{ display: 'grid', gap: 12 }}>
+                <div style={{ display: 'grid', gap: 10, gridTemplateColumns: 'repeat(auto-fit, minmax(165px, 1fr))' }}>
+              <StatTile
+                C={C} lang={lang} icon="check" tone={C.indigo}
+                label={lang === 'hi' ? 'टास्क पूरे' : 'Tasks completed'}
+                value={totals.completed}
+                delta={{ cur: totals.completed, prev: totals.prev.completed }}
+              />
+                </div>
+            <Panel
+              C={C}
+              right={tableDays.length > 0 && (
+                <button type="button" onClick={() => setShowDayTable((v) => !v)} style={{
+                  background: 'transparent', color: C.maroon, fontSize: 12.5, fontWeight: 700, padding: '2px 0', whiteSpace: 'nowrap',
+                }}>
+                  {showDayTable
+                    ? (lang === 'hi' ? 'टेबल छिपाएँ' : 'Hide table')
+                    : (lang === 'hi' ? 'टेबल देखें' : 'Show table')}
+                </button>
+              )}
+              title={lang === 'hi' ? 'आना था बनाम हुआ' : 'Due vs done'}
+            >
+              <DueDoneChart C={C} lang={lang} theme={theme} days={chartDays} />
+              {showDayTable && (
+                <div style={{ marginTop: 16 }}>
+                  <DayReport C={C} lang={lang} rows={tableDays} />
+                </div>
+              )}
+            </Panel>
+              <Panel
+                C={C}
+                title={lang === 'hi' ? 'हर व्यक्ति का काम' : "Each person's work"}
+                sub={lang === 'hi'
+                  ? 'हुए · समय पर · बाकी · ओवरड्यू · नहीं हुए · गैरहाज़िर — बाकी और ओवरड्यू इस वक़्त के हैं'
+                  : 'Done · On time · Open · Overdue · Not done · Absent — Open and Overdue are live figures'}
+              >
+                {staffRows.length === 0 ? <EmptyState icon={null} title={t.noData} /> : (
+                  <div>
+                    <StaffHeader C={C} lang={lang} />
+                    <div style={{ display: 'grid', gap: 8 }}>
+                      {(showQuiet ? staffRows : busyStaff).map((sr) => (
+                        <StaffRow
+                          key={sr.id} C={C} lang={lang} s={sr}
+                          onOpenMissed={setMissedFor}
+                          onOpen={() => setMissedFor(sr)}
+                        />
+                      ))}
+                    </div>
+                    {/* Folded away, not dropped: the count says they exist. */}
+                    {quietCount > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setShowQuiet((v) => !v)}
+                        style={{
+                          marginTop: 10, background: 'transparent', color: C.maroon,
+                          fontSize: 12.5, fontWeight: 700, padding: '4px 2px',
+                        }}
+                      >
+                        {showQuiet
+                          ? (lang === 'hi' ? 'खाली पंक्तियाँ छिपाएँ' : 'Hide the quiet ones')
+                          : (lang === 'hi'
+                            ? `${quietCount} और — इस अवधि में कुछ नहीं`
+                            : `${quietCount} more with nothing recorded`)}
+                      </button>
+                    )}
+                  </div>
+                )}
+              </Panel>
+
+              <Panel
+                C={C}
+                title={lang === 'hi' ? 'कौन-सा काम छूट रहा है' : 'What keeps slipping'}
+                sub={missedCount
+                  ? (lang === 'hi' ? `${missedCount} काम जो जितनी बार आने थे उतनी बार नहीं हुए` : `${missedCount} jobs done fewer times than they were due`)
+                  : null}
+              >
+                {missedCount === 0
+                  ? (missedRows.length === 0
+                    ? <EmptyState icon={null}
+                        title={lang === 'hi' ? 'अभी आँकने के लिए कुछ नहीं' : 'Nothing to judge yet'}
+                        hint={lang === 'hi'
+                          ? 'किसी दिन का हिसाब उसके ख़त्म होने पर ही लगता है — इस अवधि में अभी कोई पूरा दिन नहीं बीता।'
+                          : 'A day can only be scored once it is over, and this period has not completed one yet. Pick a longer range.'} />
+                    : <EmptyState icon={null} title={lang === 'hi' ? 'सब कुछ समय पर हुआ' : 'Nothing was missed'}
+                        hint={lang === 'hi'
+                          ? 'इस अवधि में हर दोहराने वाला काम अपनी बार पूरा हुआ।'
+                          : 'Every recurring job was completed as often as it was due in this period.'} />)
+                  : <MissedWork lang={lang} t={t} rows={missedRows} periodLabel={periodLabel} />}
+              </Panel>
+
+              {personGrid.people.length > 0 && (
+                <Panel
+                  C={C}
+                  title={lang === 'hi' ? 'किसने किस दिन काम किया' : 'Who worked on which day'}
+                  sub={lang === 'hi' ? 'हर दिन पूरे हुए टास्क, एक बार वाले भी' : 'Tasks completed each day, one-off tasks included'}
+                  right={(
+                    <button type="button" onClick={() => setShowGrid((v) => !v)} style={{
+                      background: 'transparent', color: C.maroon, fontSize: 12.5, fontWeight: 700, padding: '2px 0', whiteSpace: 'nowrap',
+                    }}>
+                      {showGrid ? (lang === 'hi' ? 'छिपाएँ' : 'Hide') : (lang === 'hi' ? 'देखें' : 'Show')}
+                    </button>
+                  )}
+                >
+                  {showGrid && <PersonDayGrid C={C} lang={lang} days={personGrid.days} people={personGrid.people} />}
+                </Panel>
+              )}
+              </div>
+            </Block>
+          )}
 
           {missedFor && (
             <PersonMissedModal
@@ -1125,13 +1285,13 @@ export default function Analytics() {
             />
           )}
 
-          {/* The areas of the app the page never reported on. Live state, not
-              period figures — said so in the header rather than left to be
-              inferred, because everything above it IS a period figure. */}
+          {/* Live state, not period figures — said so in the heading, because
+              everything above it IS a period figure. */}
           {appWide && (
-            <Section
-              C={C}
-              title={lang === 'hi' ? 'बाकी ऐप — इस वक़्त' : 'Rest of the app — right now'}
+            <Block
+              C={C} icon="fire"
+              title={lang === 'hi' ? 'सुरक्षा और रखरखाव' : 'Safety & upkeep'}
+              sub={lang === 'hi' ? 'इस वक़्त की स्थिति — केमिकल को छोड़कर, जो चुनी अवधि का है' : 'As things stand right now — except chemicals, which count the selected period'}
             >
               <div style={{
                 display: 'grid', gap: 10,
@@ -1179,7 +1339,7 @@ export default function Analytics() {
                   rows={[]}
                 />
               </div>
-            </Section>
+            </Block>
           )}
 
           {/* When these figures were read. They do not refresh themselves. */}
@@ -1205,35 +1365,10 @@ export default function Analytics() {
 // The roster is written by frequency, so the record of it reads the same way.
 const DAY_COLS = ['daily', 'alternate', 'weekly', 'monthly']
 
-// A named part of the page. The heading is the question the block answers —
-// four tabs called "Staff", "By day", "Who, which day" and "Not done" made the
-// reader open each one to find out which held the answer.
-function Section({ C, title, count, children }) {
-  return (
-    <div style={{ marginTop: 22 , minWidth: 0}}>
-      <div style={{ display: 'flex', alignItems: 'baseline', gap: 9, marginBottom: 10 }}>
-        <h3 style={{ fontSize: 15.5, fontWeight: 800, color: C.text, letterSpacing: '-0.01em' }}>
-          {title}
-        </h3>
-        {count != null && (
-          <span style={{
-            fontSize: 12, fontWeight: 700, color: C.tl,
-            background: C.cardAlt, border: `1px solid ${C.border}`,
-            borderRadius: 999, padding: '1px 9px',
-          }}>
-            {count}
-          </span>
-        )}
-      </div>
-      {children}
-    </div>
-  )
-}
-
 // The columns, named once. Kept beside the row that fills them so the two
 // cannot drift — a header that says "Open" above a column of Overdue is worse
 // than no header.
-// One day at a time, as a string, matching the keys dueByDay and perDay build.
+// One day at a time, as a string, matching the keys dayRows and perDay build.
 const dayKey = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 
 /**

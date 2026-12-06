@@ -98,6 +98,40 @@ never learns about it.
 
 ## Session log
 
+### 2026-12-06 — Analytics simplified to the Ambria Ops layout, day figures corrected
+Not committed. No migration.
+
+Asked for a QA pass and an Analytics page "simpler, like Ambria Ops analytics",
+then again: "understood at a glance, with graphs". The page now reads: a score
+card (ring + On track / Needs a push / Behind + one sentence) and four live
+tiles → "How each day went" (% done per day, coloured by the 85/60 bands, today
+left out) beside "By venue" / "By department" (% done, worst first, tap to
+filter) → "Missed, by kind of work" (daily / alternate / weekly / monthly cards:
+missed, done of due, %) → "Who needs a nudge" (top 5 by missed) → Safety &
+upkeep. The "By job" lens in What keeps slipping was removed on request — only
+By person is left. Everything
+else — Tasks completed, due-vs-done chart and table, staff table, What keeps
+slipping, person-day grid — sits behind one "Full details" button.
+
+**Data bugs fixed, not just layout.** The day table's "done" came from
+`analytics_by_day` — every completion on record, one-offs and deleted jobs
+included, never narrowed to the chosen person — against a roster "due" that
+was. Now both come from the same scoped roster (`scopedTasks` + `doneByJob`);
+the RPC is no longer called. `missedRows` was crediting today's completions
+against days up to yesterday. The staff table sorted by completed while its note
+said "most missed first". `MetricGuide` described Avg time / Approval wait,
+which the page does not show. Chart inks (blue done / orange not done) were run
+through the dataviz validator in both themes.
+
+**`npx vitest` fails every file from a lowercase `c:\` cwd** ("failed to find the
+runner") — a Windows path-case quirk, not the code. Run it from `C:\...`.
+
+QA findings in other pages were reported to the user and **not fixed**: UTC
+`todayISO()`, Dashboard's tasks select missing `week_days, month_week`, the
+Janakpuri admin seeing all venues' LMS guests on Valet, `/fix-request` selecting
+`*` (reporter phones in the response), RosterModal batch save ignoring a failed
+insert, and others.
+
 ### 2026-10-29 — zoom and crop in the in-page camera
 
 Asked for both, with "nothing heavy on any phone". Zoom: the camera's own zoom
