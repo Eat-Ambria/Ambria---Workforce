@@ -18,7 +18,7 @@ import { useColors } from '../../context/ThemeContext'
 import { useLang } from '../../context/LangContext'
 import { Card, Button, Loader, EmptyState, inputStyle } from '../../components/common/UI'
 import Icon from '../../components/common/Icon'
-import { useMediaQuery } from '../../hooks/useMediaQuery'
+import { useMediaQuery, useIsMobile } from '../../hooks/useMediaQuery'
 import { valetReport, allValetRecords, EXPORT_CAP } from '../../lib/valetReport'
 import { downloadCsv } from '../../lib/csv'
 import {
@@ -74,6 +74,9 @@ export default function ValetRecords({ visibleProps, scopeAll }) {
   const { lang } = useLang()
   const hi = lang === 'hi'
   const wide = useMediaQuery('(min-width: 900px)')
+  // A phone gets one card per car instead of the table: eight columns at
+  // 820px meant scrolling sideways to see whether a car had come back.
+  const isMobile = useIsMobile()
 
   const scope = useValetScope()
   const { period, setPeriod, customFrom, setCustomFrom, customTo, setCustomTo,
@@ -209,28 +212,40 @@ export default function ValetRecords({ visibleProps, scopeAll }) {
         {/* One box for four things, because the API matches all four and a
             four-way picker above a search box would be a control that only
             narrows what the search already finds. */}
-        <span style={{ position: 'relative', flex: '1 1 220px', minWidth: 190, display: 'inline-flex', alignItems: 'center' }}>
-          <Icon name="search" size={15} color={C.faint} style={{ position: 'absolute', left: 11, pointerEvents: 'none' }} />
+        {/* On a phone the search takes a full row of its own, under the venue
+            and the download — half a phone width is too little to read back
+            what you typed. */}
+        <span style={{
+          position: 'relative', display: 'inline-flex', alignItems: 'center',
+          ...(isMobile ? { order: 3, flex: '1 1 100%', minWidth: 0 } : { flex: '1 1 220px', minWidth: 190 }),
+        }}>
+          <Icon name="search" size={15} color={C.faint} style={{ position: 'absolute', left: 12, pointerEvents: 'none' }} />
           <input
             value={typed}
             onChange={(e) => setTyped(e.target.value)}
             placeholder={hi ? 'नाम, नंबर, गाड़ी या टोकन' : 'Name, number, car or token'}
-            style={{ ...inputStyle(C), padding: '8px 30px 8px 32px', fontSize: 13, borderRadius: 999 }}
+            style={{ ...inputStyle(C), padding: '10px 38px 10px 34px', fontSize: 13.5, borderRadius: 999 }}
           />
           {typed && (
             <button
               type="button"
               onClick={() => setTyped('')}
               title={hi ? 'हटाएँ' : 'Clear'}
-              style={{ position: 'absolute', right: 8, background: 'transparent', border: 'none', cursor: 'pointer', display: 'flex' }}
+              aria-label={hi ? 'हटाएँ' : 'Clear'}
+              style={{ position: 'absolute', right: 4, width: 34, height: 34, borderRadius: 999, background: 'transparent', border: 'none', cursor: 'pointer', display: 'grid', placeItems: 'center' }}
             >
               <Icon name="close" size={14} color={C.faint} />
             </button>
           )}
         </span>
 
-        <Button variant="ghost" disabled={!total || busy} onClick={exportCsv} style={{ padding: '8px 13px', fontSize: 13 }}>
-          <Icon name="download" size={15} color={C.tl} style={{ marginRight: 5 }} />
+        <Button
+          variant="ghost"
+          disabled={!total || busy}
+          onClick={exportCsv}
+          style={{ padding: '8px 13px', minHeight: 40, fontSize: 13, whiteSpace: 'nowrap', ...(isMobile ? { marginLeft: 'auto' } : {}) }}
+        >
+          <Icon name="download" size={15} color={C.tl} />
           {busy ? (hi ? 'बन रहा है…' : 'Preparing…') : (hi ? 'गेस्ट लिस्ट (CSV)' : 'Guest list (CSV)')}
         </Button>
       </div>
@@ -260,27 +275,35 @@ export default function ValetRecords({ visibleProps, scopeAll }) {
             {' · '}{rangeLabel(range.from, range.to, hi)}{' · '}{scopeLabel}
           </div>
 
-          {/* Wide, so it scrolls inside its own box. The page body must never
-              scroll sideways. */}
-          <Card style={{ padding: 0, overflow: 'hidden' }}>
-            <div style={{ overflowX: 'auto' }}>
-              <div style={{ minWidth: wide ? 940 : 820 }}>
-                <Head C={C} hi={hi} showVenue={showVenue} />
-                {rows.map((r) => (
-                  <Row key={r.id} C={C} hi={hi} r={r} showVenue={showVenue} />
-                ))}
-              </div>
+          {isMobile ? (
+            <div style={{ display: 'grid', gap: 8 }}>
+              {rows.map((r) => (
+                <RecordCard key={r.id} C={C} hi={hi} r={r} showVenue={showVenue} />
+              ))}
             </div>
-          </Card>
+          ) : (
+            // Wide, so it scrolls inside its own box. The page body must never
+            // scroll sideways.
+            <Card style={{ padding: 0, overflow: 'hidden' }}>
+              <div style={{ overflowX: 'auto' }}>
+                <div style={{ minWidth: wide ? 940 : 820 }}>
+                  <Head C={C} hi={hi} showVenue={showVenue} />
+                  {rows.map((r) => (
+                    <Row key={r.id} C={C} hi={hi} r={r} showVenue={showVenue} />
+                  ))}
+                </div>
+              </div>
+            </Card>
+          )}
 
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginTop: 12 }}>
             <Button
               variant="ghost"
               disabled={offset === 0}
               onClick={() => setOffset((o) => Math.max(0, o - PAGE))}
-              style={{ padding: '7px 13px', fontSize: 13 }}
+              style={{ padding: '8px 13px', minHeight: 40, fontSize: 13 }}
             >
-              <Icon name="chevronLeft" size={15} color={C.tl} style={{ marginRight: 4 }} />
+              <Icon name="chevronLeft" size={15} color={C.tl} />
               {hi ? 'पिछला' : 'Previous'}
             </Button>
             <span style={{ fontSize: 12.5, color: C.tl, fontVariantNumeric: 'tabular-nums' }}>
@@ -291,10 +314,10 @@ export default function ValetRecords({ visibleProps, scopeAll }) {
               variant="ghost"
               disabled={to >= total}
               onClick={() => setOffset((o) => o + PAGE)}
-              style={{ padding: '7px 13px', fontSize: 13 }}
+              style={{ padding: '8px 13px', minHeight: 40, fontSize: 13 }}
             >
               {hi ? 'अगला' : 'Next'}
-              <Icon name="chevronRight" size={15} color={C.tl} style={{ marginLeft: 4 }} />
+              <Icon name="chevronRight" size={15} color={C.tl} />
             </Button>
           </div>
 
@@ -395,19 +418,7 @@ function Row({ C, hi, r, showVenue }) {
         <span style={{ display: 'block', fontSize: 12.5, fontWeight: 700, color: C.text, fontVariantNumeric: 'tabular-nums' }}>
           {r.car_number || '—'}
         </span>
-        {r.car_tier && (() => {
-          const tone = tierTone(C, r.car_tier)
-          return (
-            <span style={{
-              display: 'inline-block', marginTop: 2, fontSize: 10, fontWeight: 800,
-              letterSpacing: '0.03em', textTransform: 'uppercase',
-              color: tone.fg, background: tone.bg,
-              border: `1px solid ${tone.bd}`, borderRadius: 999, padding: '0 7px',
-            }}>
-              {r.car_tier}
-            </span>
-          )
-        })()}
+        {r.car_tier && <TierChip C={C} tier={r.car_tier} style={{ marginTop: 2 }} />}
       </span>
 
       {showVenue && (
@@ -430,38 +441,134 @@ function Row({ C, hi, r, showVenue }) {
       </span>
 
       <span style={{ minWidth: 0 }}>
-        {rating ? (
-          <span style={{
-            display: 'inline-block', fontSize: 11, fontWeight: 800,
-            color: C[(RATING_TONE[rating] || {}).ink] || C.tl,
-            background: C[(RATING_TONE[rating] || {}).bg] || C.cardAlt,
-            border: `1px solid ${C.border}`, borderRadius: 999, padding: '1px 8px',
-          }}>
-            {ratingLabel(rating, hi)}
-          </span>
-        ) : (
-          // Not 0 and not blank: the guest is asked once and most never reply,
-          // so this cell means "no answer", which is not a bad score.
-          <span style={{ fontSize: 12.5, color: C.faint }}>—</span>
-        )}
-        {comment && (
-          <span style={{ display: 'block', fontSize: 11.5, color: C.tl, marginTop: 3, lineHeight: 1.45 }}>
-            {comment}
-          </span>
-        )}
-        {/* A Poor with nothing under it usually means the guest's reply has not
-            landed yet — they are asked what went wrong and type back minutes
-            later. Saying "no comment" here would be wrong more often than right. */}
-        {rating === 'poor' && !comment && (
-          <span style={{ display: 'block', fontSize: 11, color: C.faint, marginTop: 3, fontStyle: 'italic' }}>
-            {hi ? 'वजह का इंतज़ार' : 'awaiting their reason'}
-          </span>
-        )}
+        <Rating C={C} hi={hi} rating={rating} comment={comment} />
       </span>
 
       <span style={{ fontSize: 11.5, fontWeight: 700, color: tone, whiteSpace: 'nowrap' }}>
         {humanise(r.status)}
       </span>
     </div>
+  )
+}
+
+function TierChip({ C, tier, style }) {
+  const tone = tierTone(C, tier)
+  return (
+    <span style={{
+      display: 'inline-block', fontSize: 10, fontWeight: 800,
+      letterSpacing: '0.03em', textTransform: 'uppercase',
+      color: tone.fg, background: tone.bg,
+      border: `1px solid ${tone.bd}`, borderRadius: 999, padding: '0 7px',
+      ...style,
+    }}>
+      {tier}
+    </span>
+  )
+}
+
+function Rating({ C, hi, rating, comment }) {
+  return (
+    <>
+      {rating ? (
+        <span style={{
+          display: 'inline-block', fontSize: 11, fontWeight: 800,
+          color: C[(RATING_TONE[rating] || {}).ink] || C.tl,
+          background: C[(RATING_TONE[rating] || {}).bg] || C.cardAlt,
+          border: `1px solid ${C.border}`, borderRadius: 999, padding: '1px 8px',
+        }}>
+          {ratingLabel(rating, hi)}
+        </span>
+      ) : (
+        // Not 0 and not blank: the guest is asked once and most never reply,
+        // so this cell means "no answer", which is not a bad score.
+        <span style={{ fontSize: 12.5, color: C.faint }}>—</span>
+      )}
+      {comment && (
+        <span style={{ display: 'block', fontSize: 11.5, color: C.tl, marginTop: 3, lineHeight: 1.45, overflowWrap: 'anywhere' }}>
+          {comment}
+        </span>
+      )}
+      {/* A Poor with nothing under it usually means the guest's reply has not
+          landed yet — they are asked what went wrong and type back minutes
+          later. Saying "no comment" here would be wrong more often than right. */}
+      {rating === 'poor' && !comment && (
+        <span style={{ display: 'block', fontSize: 11, color: C.faint, marginTop: 3, fontStyle: 'italic' }}>
+          {hi ? 'वजह का इंतज़ार' : 'awaiting their reason'}
+        </span>
+      )}
+    </>
+  )
+}
+
+// The phone's version of a row: who and which status on top (the two things
+// somebody scanning for a car looks for), the car under it, then who handled
+// it and what the guest said. Same cells as the table, nothing dropped.
+function RecordCard({ C, hi, r, showVenue }) {
+  const rating = r.rating ?? null
+  const comment = r.review_comment ?? null
+  const tone = C[STATUS_TONE[r.status] || 'tl'] || C.tl
+  const cap = { display: 'block', fontSize: 10, fontWeight: 800, letterSpacing: '0.05em', textTransform: 'uppercase', color: C.faint, marginBottom: 2 }
+  const who = { display: 'block', fontSize: 12.5, color: C.text, overflowWrap: 'anywhere' }
+
+  return (
+    <Card style={{ padding: 12 }}>
+      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 }}>
+        <div style={{ minWidth: 0, flex: 1 }}>
+          <span style={{ display: 'block', fontSize: 14.5, fontWeight: 700, color: C.text, overflowWrap: 'anywhere' }}>
+            {r.guest_name || '—'}
+          </span>
+          {r.guest_phone && (
+            <span style={{ display: 'block', fontSize: 12.5, color: C.tl, fontVariantNumeric: 'tabular-nums', marginTop: 1 }}>
+              {r.guest_phone}
+            </span>
+          )}
+        </div>
+        <span style={{
+          flexShrink: 0, fontSize: 11.5, fontWeight: 800, color: tone, whiteSpace: 'nowrap',
+          padding: '3px 9px', borderRadius: 999, border: `1px solid ${C.border}`, background: C.cardAlt,
+        }}>
+          {humanise(r.status)}
+        </span>
+      </div>
+
+      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '4px 10px', marginTop: 8, fontSize: 12.5, color: C.tl }}>
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+          <span style={{ fontWeight: 800, color: C.text, fontVariantNumeric: 'tabular-nums' }}>{r.car_number || '—'}</span>
+          {r.car_tier && <TierChip C={C} tier={r.car_tier} />}
+        </span>
+        <span style={{ fontVariantNumeric: 'tabular-nums' }}>
+          {hi ? 'टोकन' : 'Token'} <b style={{ color: C.text }}>{r.token_number ?? '—'}</b>
+        </span>
+        <span>{fmtDay(r.service_date, hi)}</span>
+        {showVenue && r.property_name && <span style={{ minWidth: 0, overflowWrap: 'anywhere' }}>{r.property_name}</span>}
+      </div>
+
+      <div style={{
+        display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 10,
+        marginTop: 10, padding: '8px 10px', borderRadius: 10, background: C.cardAlt,
+      }}>
+        <span style={{ minWidth: 0 }}>
+          <span style={cap}>{hi ? 'पार्क' : 'Parked'}</span>
+          <span style={who}>
+            {(hi && r.parked_by_hi) || r.parked_by || '—'}
+            {r.parked_at && <span style={{ color: C.faint }}> · {fmtClock(r.parked_at)}</span>}
+          </span>
+        </span>
+        <span style={{ minWidth: 0 }}>
+          <span style={cap}>{hi ? 'वापस' : 'Fetched'}</span>
+          <span style={who}>
+            {(hi && r.fetched_by_hi) || r.fetched_by || '—'}
+            {r.delivered_at && <span style={{ color: C.faint }}> · {fmtClock(r.delivered_at)}</span>}
+          </span>
+        </span>
+      </div>
+
+      <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8, marginTop: 8 }}>
+        <span style={{ ...cap, marginBottom: 0, marginTop: 3, flexShrink: 0 }}>{hi ? 'रेटिंग' : 'Rating'}</span>
+        <span style={{ minWidth: 0 }}>
+          <Rating C={C} hi={hi} rating={rating} comment={comment} />
+        </span>
+      </div>
+    </Card>
   )
 }

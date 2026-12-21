@@ -16,7 +16,7 @@ import VoiceRecorder from '../../components/common/VoiceRecorder'
 import Icon from '../../components/common/Icon'
 import { useConfirm } from '../../components/common/ConfirmDialog'
 import PhotoViewer from '../../components/common/PhotoViewer'
-import { useMediaQuery } from '../../hooks/useMediaQuery'
+import { useMediaQuery, useIsMobile } from '../../hooks/useMediaQuery'
 
 // The Completed tab only shows recent work by default — finished repairs pile
 // up fast and bury the ones people still care about. The rest are one tap away.
@@ -440,6 +440,7 @@ export default function TaskBoard() {
   const statusCompact = useMediaQuery('(max-width: 813px)')
   // seven kinds of repair need more room than six statuses
   const catCompact = useMediaQuery('(max-width: 900px)')
+  const phone = useIsMobile()
   // one source for both shapes — a label that differs between the chips and the
   // dropdown is a bug waiting to be reported as "it says something else on my phone"
   const catChoices = [
@@ -468,39 +469,46 @@ export default function TaskBoard() {
 
   if (loading) return <Loader label={t.loading} />
   const list = groups[tab]
+  // The shared filter pill is 34px tall — fine for a mouse, under a thumb's
+  // width on a phone.
+  const fStyle = phone ? { ...filterStyle(C), minHeight: 40 } : filterStyle(C)
+
+  // Recording finished work is a different act from asking for work, so it is a
+  // different button — not a checkbox inside the request form that everyone
+  // would miss. Everyone gets it, not just admins: a guard who re-seats a loose
+  // camera has done the work too.
+  //
+  // On a phone the pair sits on its own row under the title, half each, rather
+  // than squeezed beside it where they wrapped into a ragged stack.
+  const headerActions = (
+    <div style={phone
+      ? { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 12 }
+      : { display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'flex-end' }}
+    >
+      <Button variant="ghost" onClick={() => setLogging(true)} style={{ minHeight: 42, background: C.card }}>
+        <Icon name="check" size={16} color={C.maroon} />
+        {t.logWork}
+      </Button>
+      <Button variant="primary" onClick={() => setCreating(true)} style={{ minHeight: 42 }}>
+        <Icon name="plus" size={16} color="#fff" />
+        {t.taskBoard}
+      </Button>
+    </div>
+  )
 
   return (
     <div>
-      <SectionTitle
-        right={(
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
-            {/* Recording finished work is a different act from asking for work,
-                so it is a different button — not a checkbox inside the request
-                form that everyone would miss. */}
-            {/* Everyone, not just admins. A guard who re-seats a loose camera
-                or a gardener who clears a blocked drain has done the work — the
-                log exists so that work is on the record, and gating it by role
-                only recorded the half of it done by admins. */}
-            <Button variant="ghost" onClick={() => setLogging(true)}>
-              <Icon name="check" size={16} color={C.maroon} style={{ display: 'inline', verticalAlign: 'middle', marginRight: 4 }} />
-              {t.logWork}
-            </Button>
-            <Button variant="primary" onClick={() => setCreating(true)}>
-              <Icon name="plus" size={16} style={{ display: 'inline', verticalAlign: 'middle', marginRight: 4 }} />
-              {t.taskBoard}
-            </Button>
-          </div>
-        )}
-      >
+      <SectionTitle right={phone ? null : headerActions}>
         {t.taskBoard}
       </SectionTitle>
+      {phone && headerActions}
 
       {/* admins can grab the public (no-login) repair-request link to share */}
       {admin && <PublicLinkBar C={C} t={t} />}
 
       {/* staff view toggle — work assigned to me vs requests I raised */}
       {!admin && (
-        <ChipRow style={{ marginBottom: 14 }}>
+        <ChipRow style={{ marginBottom: 12 }}>
           <ScopeChip C={C} active={scope === 'assigned'} onClick={() => setScope('assigned')}>{t.assignedToMe}</ScopeChip>
           <ScopeChip C={C} active={scope === 'posted'} onClick={() => setScope('posted')}>{t.myRequests}</ScopeChip>
         </ChipRow>
@@ -533,7 +541,7 @@ export default function TaskBoard() {
           is not enough to read back what you typed. The icon lives inside the
           field — a text box has no vocabulary of its own to announce itself
           with, which is exactly why the selects below need no icons. */}
-      <div style={{ position: 'relative', maxWidth: 380, marginBottom: 10 }}>
+      <div style={{ position: 'relative', maxWidth: phone ? undefined : 380, marginBottom: 8 }}>
         <Icon
           name="search"
           size={15}
@@ -541,7 +549,7 @@ export default function TaskBoard() {
           style={{ position: 'absolute', left: 13, top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' }}
         />
         <input
-          style={{ ...filterStyle(C), paddingLeft: 34 }}
+          style={{ ...fStyle, paddingLeft: 34 }}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder={t.searchFix}
@@ -554,12 +562,13 @@ export default function TaskBoard() {
           desktop, and still right for a non-admin who sees no assignee filter
           or a wide screen where type and status are not selects at all. */}
       <div style={{
-        display: 'grid', gap: 8, marginBottom: 14,
-        gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
+        display: 'grid', gap: 8, marginBottom: 12,
+        // 140 rather than 150: two columns still fit a 320px-wide content box
+        gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))',
       }}>
         {catCompact && (
           <FilterField label={t.requestType}>
-            <select style={filterStyle(C)} value={catFilter} onChange={(e) => setCatFilter(e.target.value)}>
+            <select style={fStyle} value={catFilter} onChange={(e) => setCatFilter(e.target.value)}>
               {catChoices.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}
             </select>
           </FilterField>
@@ -567,7 +576,7 @@ export default function TaskBoard() {
 
         {statusCompact && (
           <FilterField label={t.repairStatus}>
-            <select style={filterStyle(C)} value={tab} onChange={(e) => setTab(e.target.value)}>
+            <select style={fStyle} value={tab} onChange={(e) => setTab(e.target.value)}>
               {tabs.map((tb) => <option key={tb.key} value={tb.key}>{tb.label}</option>)}
             </select>
           </FilterField>
@@ -578,7 +587,7 @@ export default function TaskBoard() {
             reach, not a dead end. */}
         {showVenueFilter && (
           <FilterField label={t.propertyLabel}>
-            <select style={filterStyle(C)} value={venueFilter} onChange={(e) => setVenueFilter(e.target.value)}>
+            <select style={fStyle} value={venueFilter} onChange={(e) => setVenueFilter(e.target.value)}>
               <option value="all">{t.all} ({venuePool.length})</option>
               {venueChoices.map((pr) => (
                 <option key={pr.code} value={pr.code}>
@@ -593,7 +602,7 @@ export default function TaskBoard() {
             an empty list is a dead end. 'low' is not offered on new requests,
             but old rows still carry it, so it appears only if one does. */}
         <FilterField label={t.priority}>
-          <select style={filterStyle(C)} value={prioFilter} onChange={(e) => setPrioFilter(e.target.value)}>
+          <select style={fStyle} value={prioFilter} onChange={(e) => setPrioFilter(e.target.value)}>
             <option value="all">{t.all}</option>
             {['urgent', 'high', 'normal', 'low'].map((pkey) => {
               const n = prioPool.filter((r) => (r.priority || 'normal') === pkey).length
@@ -605,7 +614,7 @@ export default function TaskBoard() {
 
         {admin && memberOptions.length > 0 && (
           <FilterField label={t.assignedTo}>
-            <select style={filterStyle(C)} value={memberFilter} onChange={(e) => setMemberFilter(e.target.value)}>
+            <select style={fStyle} value={memberFilter} onChange={(e) => setMemberFilter(e.target.value)}>
               <option value="all">{t.all}</option>
               {memberOptions.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
             </select>
@@ -619,75 +628,31 @@ export default function TaskBoard() {
       {list.length === 0 ? (
         <EmptyState icon={null} title={t[EMPTY_TITLE[tab]] || t.noData} />
       ) : (
-        <div style={{ display: 'grid', gap: 12 }}>
+        <div style={{ display: 'grid', gap: 10 }}>
           {list.map((r) => {
             const st = STATUS_META[r.status] || STATUS_META.open
             const pTone = C[PRIOS[r.priority] || 'blue']
             const od = r.due_date && r.due_date < today && !['approved', 'completed'].includes(r.status)
+            const flagged = isFlaggedPriority(r.priority)
+            const hasCat = (r.category || 'other') !== 'other'
             return (
-              <Card key={r.id} onClick={() => setActive(r)} style={{ cursor: 'pointer', borderLeft: `4px solid ${od ? '#EA580C' : pTone}` }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10 }}>
-                  <div style={{ minWidth: 0 }}>
-                    <div style={{ fontWeight: 700, fontSize: 15 }}>{fixTitle(r, lang === 'hi')}</div>
-                    <div style={{ fontSize: 13, color: C.tl, marginTop: 2 }}>
+              <Card key={r.id} onClick={() => setActive(r)} style={{ cursor: 'pointer', padding: phone ? '12px 12px 12px 14px' : '14px 16px', borderLeft: `4px solid ${od ? TR_ORANGE : pTone}` }}>
+                {/* Line 1: what it is. The ticket number leads — it is how people
+                    refer to the request out loud ("check 211") — then the title,
+                    with the status in the corner where the eye lands last. */}
+                <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
+                  <div style={{ minWidth: 0, flex: 1 }}>
+                    <div style={{ fontWeight: 700, fontSize: 15, lineHeight: 1.35, color: C.text, overflowWrap: 'anywhere' }}>
+                      <span style={{ fontWeight: 800, color: C.text, fontVariantNumeric: 'tabular-nums', marginRight: 6, whiteSpace: 'nowrap' }}>
+                        {ticketNo(r)}
+                      </span>
+                      {fixTitle(r, lang === 'hi')}
+                    </div>
+                    <div style={{ fontSize: 12.5, color: C.tl, marginTop: 3 }}>
                       {nameOf(r.posted_by, r.posted_by_name)} · {fmtDateTime(r.created_at)}
                     </div>
-                    {r.assigned_to_name && (
-                      <div style={{ fontSize: 12.5, color: C.tl, marginTop: 3, display: 'flex', alignItems: 'center', gap: 4 }}>
-                        <Icon name="user" size={12} />
-                        <span style={{ fontSize: 13.5, fontWeight: 700, color: C.text }}>{nameOf(r.assigned_to, r.assigned_to_name)}</span>
-                      </div>
-                    )}
-                    {r.assigned_to_name && (
-                      <div style={{ fontSize: 12, color: C.faint, marginTop: 3, display: 'flex', alignItems: 'center', gap: 4 }}>
-                        <Icon name="pin" size={12} />
-                        {propName(r.property, lang)}
-                        {r.department ? ` · ${deptName(r.department, lang)}` : ''}
-                      </div>
-                    )}
-                    {/* on the card too, so a stack of finished requests says who
-                        passed each one without opening them one at a time */}
-                    {r.approved_by_name && (
-                      <div style={{ fontSize: 12, color: C.faint, marginTop: 3, display: 'flex', alignItems: 'center', gap: 4 }}>
-                        <Icon name="check" size={12} color={C.green} />
-                        {t.approvedByAdmin} {nameOf(r.approved_by, r.approved_by_name)}
-                      </div>
-                    )}
-                    {r.due_date && (
-                      <div style={{ fontSize: 12, marginTop: 3, display: 'flex', alignItems: 'center', gap: 4, color: od ? '#EA580C' : C.tl, fontWeight: od ? 700 : 400 }}>
-                        <Icon name={od ? 'warning' : 'clock'} size={12} color={od ? TR_ORANGE : C.tl} /> {od ? `${t.overdue} · ` : `${t.dueDate}: `}{fmtDate(r.due_date)}
-                      </div>
-                    )}
-                    {(r.category || 'other') !== 'other' && (
-                      <div style={{ marginTop: 6 }}>
-                        {r.logged_direct && (
-                          <Badge color={C.maroon} bg={C.maroonSoft}>{t.loggedBadge}</Badge>
-                        )}
-                        <Badge color={C[FIX_CAT_TONE[r.category] || 'blue']} bg={C.cardAlt}>
-                          {fixCatLabel(r.category, t, lang)}
-                        </Badge>
-                      </div>
-                    )}
-                    {/* How people refer to the request out loud — "check 211" —
-                        so it belongs with the title, not with the hints. It was
-                        the palest thing on the card. */}
-                    <span style={{
-                      fontSize: 14, fontWeight: 800, color: C.text,
-                      fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap',
-                    }}>
-                      {ticketNo(r)}
-                    </span>
-                    {isFlaggedPriority(r.priority) && (
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 5, marginTop: 7 }}>
-                        <span style={{ width: 7, height: 7, borderRadius: '50%', background: pTone }} />
-                        <span style={{ fontSize: 11.5, fontWeight: 700, color: pTone, textTransform: 'uppercase', letterSpacing: '0.02em' }}>{prioLabel(r.priority, t)}</span>
-                      </div>
-                    )}
-                    {r.rating > 0 && (
-                      <div style={{ marginTop: 6 }}><Stars value={r.rating} C={C} size={15} /></div>
-                    )}
                   </div>
-                  <div style={{ display: 'flex', alignItems: 'flex-start', gap: 6, flexShrink: 0 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 2, flexShrink: 0, marginTop: -2 }}>
                     <Badge color={C[st.tone]} bg={C[st.bg]}>{statusLabel(r.status, t)}</Badge>
                     {/* fix the wording — above all the Hindi — without opening
                         the whole request first. Stops the card's own click. */}
@@ -697,13 +662,77 @@ export default function TaskBoard() {
                         title={t.editText}
                         aria-label={t.editText}
                         onClick={(e) => { e.stopPropagation(); setEditingRow(r) }}
-                        style={{ background: 'transparent', padding: 4, lineHeight: 0, borderRadius: 8 }}
+                        style={{ background: 'transparent', width: 36, height: 36, marginRight: -6, display: 'grid', placeItems: 'center', borderRadius: 10 }}
                       >
-                        <Icon name="edit" size={15} color={C.tl} />
+                        <Icon name="edit" size={16} color={C.tl} />
                       </button>
                     )}
                   </div>
                 </div>
+
+                {/* Line 2: who has it, and where. */}
+                {r.assigned_to_name && (
+                  <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '2px 10px', marginTop: 8, fontSize: 12.5, color: C.tl }}>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, minWidth: 0 }}>
+                      <Icon name="user" size={13} color={C.tl} />
+                      <span style={{ fontSize: 13.5, fontWeight: 700, color: C.text }}>{nameOf(r.assigned_to, r.assigned_to_name)}</span>
+                    </span>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: C.faint }}>
+                      <Icon name="pin" size={12} color={C.faint} />
+                      {propName(r.property, lang)}
+                      {r.department ? ` · ${deptName(r.department, lang)}` : ''}
+                    </span>
+                  </div>
+                )}
+
+                {/* Line 3: the tags — priority, deadline, kind — as one row of
+                    small chips rather than a line each. */}
+                {(flagged || r.due_date || hasCat || r.logged_direct) && (
+                  <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6, marginTop: 8 }}>
+                    {flagged && (
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 11.5, fontWeight: 800, color: pTone, textTransform: 'uppercase', letterSpacing: '0.03em' }}>
+                        <span style={{ width: 7, height: 7, borderRadius: '50%', background: pTone }} />
+                        {prioLabel(r.priority, t)}
+                      </span>
+                    )}
+                    {r.due_date && (
+                      <span style={{
+                        display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 12,
+                        color: od ? TR_ORANGE : C.tl, fontWeight: od ? 700 : 500,
+                      }}>
+                        <Icon name={od ? 'warning' : 'clock'} size={12} color={od ? TR_ORANGE : C.tl} />
+                        {od ? `${t.overdue} · ` : `${t.dueDate}: `}{fmtDate(r.due_date)}
+                      </span>
+                    )}
+                    {/* wrapped: Badge pins itself to the top of a flex row */}
+                    {r.logged_direct && (
+                      <span style={{ display: 'inline-flex' }}>
+                        <Badge color={C.maroon} bg={C.maroonSoft}>{t.loggedBadge}</Badge>
+                      </span>
+                    )}
+                    {hasCat && (
+                      <span style={{ display: 'inline-flex' }}>
+                        <Badge color={C[FIX_CAT_TONE[r.category] || 'blue']} bg={C.cardAlt}>
+                          {fixCatLabel(r.category, t, lang)}
+                        </Badge>
+                      </span>
+                    )}
+                  </div>
+                )}
+
+                {/* on the card too, so a stack of finished requests says who
+                    passed each one without opening them one at a time */}
+                {(r.approved_by_name || r.rating > 0) && (
+                  <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '4px 10px', marginTop: 8 }}>
+                    {r.approved_by_name && (
+                      <span style={{ fontSize: 12, color: C.tl, display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                        <Icon name="check" size={12} color={C.green} />
+                        {t.approvedByAdmin} {nameOf(r.approved_by, r.approved_by_name)}
+                      </span>
+                    )}
+                    {r.rating > 0 && <Stars value={r.rating} C={C} size={14} />}
+                  </div>
+                )}
               </Card>
             )
           })}
@@ -713,13 +742,13 @@ export default function TaskBoard() {
       {/* older finished repairs are hidden rather than deleted — they still
           count in Analytics and in each staff member's rating history */}
       {['completed', 'all', 'logged'].includes(tab) && hiddenDone > 0 && (
-        <div style={{ textAlign: 'center', marginTop: 14 }}>
+        <div style={{ textAlign: 'center', marginTop: 12 }}>
           <button
             type="button"
             onClick={() => setShowAllDone((v) => !v)}
             style={{
               display: 'inline-flex', alignItems: 'center', gap: 7,
-              padding: '9px 16px', borderRadius: 999,
+              padding: '9px 16px', minHeight: 40, borderRadius: 999,
               background: C.card, border: `1px solid ${C.border}`,
               color: C.tl, fontSize: 13, fontWeight: 600,
             }}
@@ -771,24 +800,27 @@ function PublicLinkBar({ C, t }) {
   }
 
   return (
-    <div style={{ background: C.cardAlt, border: `1px solid ${C.border}`, borderRadius: 12, padding: '12px 14px', marginBottom: 16 }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
+    // One compact strip: the link and its Copy button on one line, the hint
+    // under it. The input shrinks rather than pushing the button to a line of
+    // its own — the whole URL is never needed on screen, only copied.
+    <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 14, padding: '10px 12px', marginBottom: 12 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 7, marginBottom: 8 }}>
         <Icon name="taskBoard" size={15} color={C.maroon} />
         <span style={{ fontSize: 13, fontWeight: 700, color: C.text }}>{t.publicRepairLink}</span>
       </div>
-      <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+      <div style={{ display: 'flex', gap: 8, alignItems: 'stretch' }}>
         <input
           readOnly
           value={link}
           onFocus={(e) => e.target.select()}
-          style={{ ...inputStyle(C), flex: 1, minWidth: 220, fontSize: 13 }}
+          style={{ ...inputStyle(C), flex: 1, minWidth: 0, fontSize: 13, padding: '9px 11px', background: C.cardAlt, color: C.tl }}
         />
-        <Button variant="soft" onClick={copy} style={{ padding: '9px 14px', flexShrink: 0 }}>
-          <Icon name={copied ? 'check' : 'copy'} size={15} color={C.maroon} style={{ marginRight: 4 }} />
+        <Button variant="soft" onClick={copy} style={{ padding: '8px 14px', minHeight: 40, flexShrink: 0 }}>
+          <Icon name={copied ? 'check' : 'copy'} size={15} color={C.maroon} />
           {copied ? t.copied : t.copy}
         </Button>
       </div>
-      <div style={{ fontSize: 12, color: C.tl, marginTop: 8 }}>{t.publicLinkHint}</div>
+      <div style={{ fontSize: 12, color: C.tl, marginTop: 6, lineHeight: 1.45 }}>{t.publicLinkHint}</div>
     </div>
   )
 }
@@ -1664,7 +1696,7 @@ function DetailModal({ row, user, admin, members, onClose, onSaved }) {
           {actions}
         </>
       )}>
-      <div style={{ display: 'flex', gap: 8, marginBottom: 12, flexWrap: 'wrap' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12, flexWrap: 'wrap' }}>
         <Badge color={C[(STATUS_META[s] || STATUS_META.open).tone]} bg={C[(STATUS_META[s] || STATUS_META.open).bg]}>{statusLabel(s, t)}</Badge>
         <span style={{
           fontSize: 12.5, fontWeight: 700, color: C.tl,
@@ -1684,7 +1716,7 @@ function DetailModal({ row, user, admin, members, onClose, onSaved }) {
           <button
             type="button"
             onClick={() => setEditingText(true)}
-            style={{ background: 'transparent', color: C.maroon, fontSize: 12.5, fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 4, padding: 0 }}
+            style={{ background: 'transparent', color: C.maroon, fontSize: 12.5, fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 4, padding: '8px 4px', minHeight: 36, marginLeft: 'auto' }}
           >
             <Icon name="edit" size={13} color={C.maroon} /> {t.editText}
           </button>
@@ -1713,8 +1745,38 @@ function DetailModal({ row, user, admin, members, onClose, onSaved }) {
           <AudioPlayer src={row.voice_url} label={t.voiceNote} />
         </div>
       )}
-      <div style={{ fontSize: 13, color: C.tl, marginBottom: 12 }}>
-        {posterName} · {fmtDateTime(row.created_at)}
+      {/* Who raised it, who has it, and by when — one grouped panel rather than
+          loose lines scattered between the photos and the buttons. */}
+      <div style={{ background: C.cardAlt, borderRadius: 12, padding: '10px 12px', marginBottom: 12, display: 'grid', gap: 6 }}>
+        <div style={{ fontSize: 13, color: C.tl, display: 'flex', alignItems: 'center', gap: 6 }}>
+          <Icon name="calendar" size={13} color={C.faint} />
+          <span style={{ minWidth: 0, overflowWrap: 'anywhere' }}>{posterName} · {fmtDateTime(row.created_at)}</span>
+        </div>
+        {row.assigned_to_name && (
+          <div style={{ fontSize: 13.5, color: C.text, display: 'flex', alignItems: 'center', gap: 6 }}>
+            <Icon name="user" size={13} color={C.faint} />
+            <span style={{ minWidth: 0 }}>{t.assignedTo}: <b>{assigneeName}</b></span>
+          </div>
+        )}
+        {/* Beside the name, not down in the footer with the button: "have we
+            already chased this?" is asked while reading who is holding it, and
+            the answer has to be there then. It also says WHO sent it — the
+            once-a-day guard counts another admin's nudge too. */}
+        {row.assigned_to_name && lastRemind && (
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: C.tl }}>
+            <Icon name="bell" size={12} color={C.tl} />
+            <span>
+              {t.lastReminded} {agoText(lastRemind.created_at, lang)}
+              {lastRemind.by_name ? ` · ${lastRemind.by_name}` : ''}
+            </span>
+          </div>
+        )}
+        {row.due_date && s !== 'open' && (
+          <div style={{ fontSize: 13, display: 'flex', alignItems: 'center', gap: 6, color: overdue ? TR_ORANGE : C.tl }}>
+            <Icon name={overdue ? 'warning' : 'clock'} size={13} color={overdue ? TR_ORANGE : C.faint} />
+            <span>{t.dueDate}: <b>{fmtDate(row.due_date)}</b></span>
+          </div>
+        )}
       </div>
 
       {postedPhotos.length > 0 && (
@@ -1723,36 +1785,12 @@ function DetailModal({ row, user, admin, members, onClose, onSaved }) {
             <img
               key={u} src={u} alt=""
               onClick={() => setViewing({ photos: postedPhotos, index: i })}
-              style={{ width: 90, height: 90, objectFit: 'cover', borderRadius: 10, border: `1px solid ${C.border}`, cursor: 'zoom-in' }}
+              style={{ width: 84, height: 84, objectFit: 'cover', borderRadius: 10, border: `1px solid ${C.border}`, cursor: 'zoom-in' }}
             />
           ))}
         </div>
       )}
 
-      {/* Beside the name, not down in the footer with the button: "have we
-          already chased this?" is asked while reading who is holding it, and the
-          answer has to be there then. It also says WHO sent it — the once-a-day
-          guard counts another admin's nudge too, and being refused with no
-          explanation is worse than the refusal. */}
-      {row.assigned_to_name && (
-        <>
-          <div style={{ fontSize: 13.5, marginBottom: lastRemind ? 4 : 12 }}>
-            {t.assignedTo}: <b>{assigneeName}</b>
-          </div>
-          {lastRemind && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 12, color: C.tl, marginBottom: 12 }}>
-              <Icon name="bell" size={12} color={C.tl} />
-              {t.lastReminded} {agoText(lastRemind.created_at, lang)}
-              {lastRemind.by_name ? ` · ${lastRemind.by_name}` : ''}
-            </div>
-          )}
-        </>
-      )}
-      {row.due_date && s !== 'open' && (
-        <div style={{ fontSize: 13, marginBottom: 12, display: 'flex', alignItems: 'center', gap: 5, color: C.tl }}>
-          <Icon name="clock" size={14} color={C.tl} /> {t.dueDate}: <b>{fmtDate(row.due_date)}</b>
-        </div>
-      )}
 
       {/* An admin can move any unfinished request, INCLUDING one on their own
           plate.
@@ -1767,7 +1805,7 @@ function DetailModal({ row, user, admin, members, onClose, onSaved }) {
         <button
           type="button"
           onClick={() => setReassigning(true)}
-          style={{ background: 'transparent', color: C.maroon, fontSize: 13.5, fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 6, marginBottom: 12 }}
+          style={{ background: 'transparent', color: C.maroon, fontSize: 13.5, fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 6, minHeight: 40, padding: '0 2px', marginBottom: 8 }}
         >
           <Icon name="edit" size={15} color={C.maroon} /> {t.reassign}
         </button>
@@ -1822,7 +1860,7 @@ function DetailModal({ row, user, admin, members, onClose, onSaved }) {
           note. Optional, because sometimes there is nothing left to photograph —
           but then the note says the request was closed without proof. */}
       {closing && canCloseNow && (
-        <div ref={closeRef} style={{ background: C.gBg, border: `1px solid ${C.green}22`, borderRadius: 12, padding: 12, marginTop: 4 }}>
+        <div ref={closeRef} style={{ background: C.gBg, borderRadius: 12, padding: 12, marginTop: 4, marginBottom: 4 }}>
           <div style={{ fontSize: 12.5, fontWeight: 700, color: C.green, marginBottom: 8 }}>{t.closeOnBehalf}</div>
           <Field label={`${t.uploadPhoto} (${t.optional})`} hint={t.closeOnBehalfHint}>
             <PhotoCapture folder="work_board" value={resPhotos} onChange={setResPhotos} />
@@ -1930,8 +1968,8 @@ function DetailModal({ row, user, admin, members, onClose, onSaved }) {
       {/* approved_by_name is in the condition on purpose: a fix can be submitted
           with no note and no photo, and the sign-off must still be visible. */}
       {['approval_requested', 'completed', 'approved'].includes(s) && (row.resolution_note || (row.resolution_photos || []).length > 0 || row.resolution_voice_url || row.approved_by_name) && (
-        <div style={{ background: C.bg, borderRadius: 10, padding: 12, marginTop: 4 }}>
-          <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 6 }}>{t.completed} — {assigneeName}</div>
+        <div style={{ background: C.gBg, borderRadius: 12, padding: 12, marginTop: 4 }}>
+          <div style={{ fontSize: 13, fontWeight: 700, color: C.text, marginBottom: 6 }}>{t.completed} — {assigneeName}</div>
           {/* Who signed it off. Both admins and the super admin see this; it is
               the whole point of storing it. */}
           {row.approved_by_name && (
@@ -2098,7 +2136,7 @@ function ScopeChip({ children, active, onClick, C, full }) {
       type="button"
       onClick={onClick}
       style={{
-        padding: '8px 13px', borderRadius: 999, fontSize: 13.5, fontWeight: 600, lineHeight: 1.3,
+        padding: '8px 13px', minHeight: 40, borderRadius: 999, fontSize: 13.5, fontWeight: 600, lineHeight: 1.3,
         background: active ? C.brandBg : C.card, color: active ? '#fff' : C.tl,
         border: `1px solid ${active ? C.maroon : C.border}`,
         flex: full ? 1 : undefined, // full: share the row evenly (segmented control)
@@ -2113,7 +2151,7 @@ function ScopeChip({ children, active, onClick, C, full }) {
 function Stars({ value = 0, onRate, C, size = 26 }) {
   const clickable = typeof onRate === 'function'
   return (
-    <div style={{ display: 'flex', gap: 4 }}>
+    <div style={{ display: 'flex', gap: clickable ? 0 : 2, marginLeft: clickable ? -6 : 0 }}>
       {[1, 2, 3, 4, 5].map((n) => (
         <button
           key={n}
@@ -2121,7 +2159,7 @@ function Stars({ value = 0, onRate, C, size = 26 }) {
           disabled={!clickable}
           onClick={() => onRate?.(n)}
           aria-label={`${n} star${n > 1 ? 's' : ''}`}
-          style={{ background: 'transparent', padding: 1, lineHeight: 0, cursor: clickable ? 'pointer' : 'default' }}
+          style={{ background: 'transparent', padding: clickable ? 6 : 1, lineHeight: 0, cursor: clickable ? 'pointer' : 'default' }}
         >
           <Icon name="star" size={size} color={C.yellow} fill={n <= value ? C.yellow : 'none'} />
         </button>
@@ -2168,7 +2206,7 @@ const PersonPicker = forwardRef(function PersonPicker({ C, t, lang, people, valu
               onClick={() => onChange(on ? '' : m.id)}
               style={{
                 display: 'flex', alignItems: 'center', gap: 8, width: '100%', textAlign: 'left',
-                padding: '9px 11px', background: on ? C.maroonSoft : 'transparent',
+                padding: '10px 12px', minHeight: 44, background: on ? C.maroonSoft : 'transparent',
                 borderBottom: `1px solid ${C.border}`, color: C.text,
               }}
             >

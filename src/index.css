@@ -96,6 +96,10 @@ h1, h2, h3 { letter-spacing: -0.01em; }
 
 @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 .fade-in { animation: fadeIn 0.24s cubic-bezier(0.16, 1, 0.3, 1); }
+/* page change: a quick fade, opacity only (see AppLayout) */
+@keyframes pageIn { from { opacity: 0; } to { opacity: 1; } }
+.page-in { animation: pageIn .18s ease-out; }
+@media (prefers-reduced-motion: reduce) { .page-in { animation: none; } }
 
 @keyframes overlayIn { from { opacity: 0; } to { opacity: 1; } }
 .overlay-in { animation: overlayIn 0.18s ease; }
@@ -191,28 +195,28 @@ h1, h2, h3 { letter-spacing: -0.01em; }
    drawn from useColors() has already switched palette by itself. */
 :root[data-theme='dark'] {
   --maroon: #E4718A;
-  --border: #232E3C;
+  --border: #242428;
   --ring: rgba(228, 113, 138, 0.22);
 }
 
 :root[data-theme='dark'] body {
-  color: #E8EDF4;
-  background: #0B1017;
+  color: #EDEDEF;
+  background: #000000;
 }
 
 /* The page scrollbar. The light one is a pale thumb on a paler track; inverted,
    both have to come up off the background rather than down into it. */
 :root[data-theme='dark'] ::-webkit-scrollbar-thumb {
-  background: #2C3846;
-  border-color: #0B1017;
+  background: #2E2E33;
+  border-color: #000000;
 }
-:root[data-theme='dark'] ::-webkit-scrollbar-thumb:hover { background: #3B4A5C; }
+:root[data-theme='dark'] ::-webkit-scrollbar-thumb:hover { background: #3F3F46; }
 
-:root[data-theme='dark'] .modal-scroll { scrollbar-color: #3B4A5C transparent; }
-:root[data-theme='dark'] .modal-scroll::-webkit-scrollbar-thumb { background: #3B4A5C; }
-:root[data-theme='dark'] .modal-scroll::-webkit-scrollbar-thumb:hover { background: #4B5B6E; }
+:root[data-theme='dark'] .modal-scroll { scrollbar-color: #3F3F46 transparent; }
+:root[data-theme='dark'] .modal-scroll::-webkit-scrollbar-thumb { background: #3F3F46; }
+:root[data-theme='dark'] .modal-scroll::-webkit-scrollbar-thumb:hover { background: #52525B; }
 
-/* Selection and the card hover shadow: black at 10% does nothing on #0B1017. */
+/* Selection and the card hover shadow: black at 10% does nothing on #000. */
 :root[data-theme='dark'] ::selection { background: rgba(228, 113, 138, 0.22); }
 :root[data-theme='dark'] .hoverable:hover { box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5); }
 :root[data-theme='dark'] .video-card:hover { box-shadow: 0 14px 32px rgba(0, 0, 0, 0.55) !important; }
@@ -331,3 +335,19 @@ h1, h2, h3 { letter-spacing: -0.01em; }
 @keyframes ptrSpin { to { transform: rotate(360deg); } }
 .ptr-spin { animation: ptrSpin .7s linear infinite; }
 @media (prefers-reduced-motion: reduce) { .ptr-spin { animation: none; } }
+
+/* Valet 15-Day Plan: an empty cell shows its "+" only under the pointer, so a
+   fortnight of free dates is not a wall of "+ Add". Always visible (faint) on
+   touch screens, which have no hover. */
+.vp-cell .vp-add { opacity: 0; transition: opacity .15s ease; }
+.vp-cell:hover .vp-add, .vp-add:focus-visible { opacity: 1; }
+/* the plan's PDF buttons: no browser-black ring left behind after returning
+   from the print tab; a maroon one for keyboard users only */
+.vp-print { outline: none; transition: filter .12s ease; }
+.vp-print:hover { filter: brightness(0.96); }
+.vp-print:focus-visible { box-shadow: 0 0 0 2px #fff, 0 0 0 4px rgba(123,30,47,0.55); }
+@media (hover: none) { .vp-cell .vp-add { opacity: .5; } }
+.vp-card { transition: transform .12s ease, box-shadow .12s ease; }
+@media (hover: hover) {
+  .vp-card[data-click="1"]:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(15,23,42,0.10); }
+}

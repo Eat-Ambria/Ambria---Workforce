@@ -24,7 +24,7 @@ export function Spinner({ size = 22, color }) {
 export function Loader({ label }) {
   const C = useColors()
   return (
-    <div style={{ display: 'grid', placeItems: 'center', padding: 48, gap: 12, color: C.tl }}>
+    <div style={{ display: 'grid', placeItems: 'center', padding: 32, gap: 12, color: C.tl }}>
       <Spinner size={32} />
       {label && <span style={{ fontSize: 14 }}>{label}</span>}
     </div>
@@ -125,9 +125,9 @@ export function EmptyState({ icon, title, hint }) {
   const C = useColors()
   const name = typeof icon === 'string' ? icon : 'inbox'
   return (
-    <div style={{ textAlign: 'center', padding: '56px 16px', color: C.tl }}>
-      <div style={{ width: 64, height: 64, margin: '0 auto 14px', borderRadius: 18, background: C.cardAlt, border: `1px solid ${C.border}`, display: 'grid', placeItems: 'center', color: C.faint }}>
-        <Icon name={name} size={28} />
+    <div style={{ textAlign: 'center', padding: '36px 16px', color: C.tl }}>
+      <div style={{ width: 56, height: 56, margin: '0 auto 10px', borderRadius: 16, background: C.cardAlt, border: `1px solid ${C.border}`, display: 'grid', placeItems: 'center', color: C.faint }}>
+        <Icon name={name} size={26} />
       </div>
       <div style={{ fontSize: 15, fontWeight: 700, color: C.text }}>{title}</div>
       {hint && <div style={{ fontSize: 13, marginTop: 4 }}>{hint}</div>}
@@ -159,7 +159,9 @@ export function inputStyle(C) {
     border: `1px solid ${C.borderStrong}`,
     borderRadius: 10,
     padding: '11px 13px',
-    fontSize: 15,
+    // 16, not 15: below 16px an iPhone zooms the whole page in when the field
+    // is tapped, and stays zoomed after the keyboard closes
+    fontSize: 16,
     outline: 'none',
   }
 }
@@ -194,7 +196,7 @@ export const wholeNumberField = (onValue) => ({
   },
 })
 
-// A filter is not a form field. The standard input above is 15px text in 11px
+// A filter is not a form field. The standard input above is 16px text in 11px
 // of padding, sized for something you type into; a row of filters wants to sit
 // quietly above the thing it filters. Oval to say so — nothing here is typed,
 // every one of them is a choice from a short list.
@@ -370,7 +372,7 @@ export function ChipRow({ children, gap = 8, style }) {
 export function SectionTitle({ children, subtitle, right }) {
   const C = useColors()
   return (
-    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, margin: '2px 0 18px' }}>
+    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, margin: '0 0 12px' }}>
       <div>
         <h2 style={{ fontSize: 21, fontWeight: 800, color: C.text, letterSpacing: '-0.02em' }}>{children}</h2>
         {subtitle && <p style={{ fontSize: 13.5, color: C.tl, marginTop: 2 }}>{subtitle}</p>}

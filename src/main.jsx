@@ -110,7 +110,10 @@ captureNotificationParam()
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <ErrorBoundary>
-      <BrowserRouter basename={BASENAME}>
+      {/* v7_startTransition: a tap on a page that is still downloading keeps
+          the current page on screen until the new one is ready, instead of
+          blanking to a spinner in between */}
+      <BrowserRouter basename={BASENAME} future={{ v7_startTransition: true }}>
         <ThemeProvider>
           <LangProvider>
             <AuthProvider>

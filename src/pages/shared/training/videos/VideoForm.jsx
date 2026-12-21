@@ -111,14 +111,14 @@ export default function VideoForm({ video, user, defaultDepartment, onClose, onS
         </div>
       </Field>
       <div style={{ display: 'flex', gap: 10 }}>
-        <div style={{ flex: 1 }}>
+        <div style={{ flex: 1, minWidth: 0 }}>
           <Field label={t.department}>
             <select style={inputStyle(C)} value={form.department} onChange={set('department')}>
               {DEPARTMENTS.map((d) => <option key={d.code} value={d.code}>{deptName(d.code, lang)}</option>)}
             </select>
           </Field>
         </div>
-        <div style={{ flex: 1 }}>
+        <div style={{ flex: 1, minWidth: 0 }}>
           <Field label={`${t.deadline} (${t.optional})`}>
             <input type="date" style={inputStyle(C)} value={form.deadline || ''} onChange={set('deadline')} />
           </Field>

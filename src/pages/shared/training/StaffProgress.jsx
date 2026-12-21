@@ -115,19 +115,28 @@ export default function StaffProgress() {
             {/* property header (collapsible) */}
             <button
               onClick={() => setOpenProp((o) => ({ ...o, [g.prop]: !pOpen }))}
-              style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, padding: '13px 14px', background: 'transparent' }}
+              aria-expanded={pOpen}
+              style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 10, padding: '12px 14px', minHeight: 56, background: 'transparent', textAlign: 'left' }}
             >
-              <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <Icon name="pin" size={16} color={C.maroon} />
-                <span style={{ fontSize: 15, fontWeight: 800, color: C.text }}>{propName(g.prop, lang)}</span>
-                <span style={{ fontSize: 12.5, color: C.tl }}>· {g.list.length} staff · {pct}%</span>
+              <Icon name="pin" size={16} color={C.maroon} style={{ flexShrink: 0 }} />
+              {/* The venue's own bar, so five closed venues can be compared
+                  without opening any of them. */}
+              <span style={{ flex: 1, minWidth: 0 }}>
+                <span style={{ display: 'flex', alignItems: 'baseline', flexWrap: 'wrap', gap: '0 8px' }}>
+                  <span style={{ fontSize: 15, fontWeight: 800, color: C.text }}>{propName(g.prop, lang)}</span>
+                  <span style={{ fontSize: 12.5, color: C.tl }}>{g.list.length} {lang === 'hi' ? 'स्टाफ़' : 'staff'}</span>
+                </span>
+                <span style={{ display: 'block', marginTop: 6 }}>
+                  <ProgressBar value={pct} tone={pct >= 100 ? C.green : C.maroon} height={5} />
+                </span>
               </span>
-              <Icon name="chevronRight" size={16} color={C.tl} style={{ transform: pOpen ? 'rotate(90deg)' : 'none', transition: 'transform .15s' }} />
+              <span style={{ fontSize: 15, fontWeight: 800, color: pct >= 100 ? C.green : C.text, fontVariantNumeric: 'tabular-nums', flexShrink: 0 }}>{pct}%</span>
+              <Icon name="chevronRight" size={16} color={C.tl} style={{ flexShrink: 0, transform: pOpen ? 'rotate(90deg)' : 'none', transition: 'transform .15s' }} />
             </button>
 
             {pOpen && (
               <div style={{ borderTop: `1px solid ${C.border}` }}>
-                {g.list.map((s) => {
+                {g.list.map((s, i) => {
                   const sOpen = !!openStaff[s.id]
                   const dept = DEPARTMENT_MAP[s.department] || { name: s.department, color: C.tl }
                   // Several admins carry no department, so the slot falls back to
@@ -142,14 +151,16 @@ export default function StaffProgress() {
                   const list = deptVideos[s.department] || []
                   const doneSet = byUser[s.id] || new Set()
                   return (
-                    <div key={s.id} style={{ borderBottom: `1px solid ${C.border}` }}>
+                    // no rule under the last row — the card's own edge is the line
+                    <div key={s.id} style={{ borderBottom: i < g.list.length - 1 ? `1px solid ${C.border}` : 'none' }}>
                       {/* staff row (collapsible) */}
                       <button
                         onClick={() => setOpenStaff((o) => ({ ...o, [s.id]: !sOpen }))}
-                        style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 10, padding: '11px 14px', background: 'transparent', textAlign: 'left' }}
+                        aria-expanded={sOpen}
+                        style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 10, padding: '11px 14px', minHeight: 52, background: 'transparent', textAlign: 'left' }}
                       >
                         <div style={{ flex: 1, minWidth: 0 }}>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                          <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '2px 8px' }}>
                             <span style={{ fontSize: 14, fontWeight: 700, color: C.text }}>{personName(s, lang)}</span>
                             {where && <span style={{ fontSize: 11, fontWeight: 700, color: dept.color }}>{where}</span>}
                             {showTag && (
@@ -165,27 +176,27 @@ export default function StaffProgress() {
                           <div style={{ marginTop: 6 }}><ProgressBar value={spct} tone={all ? C.green : C.maroon} height={6} /></div>
                         </div>
                         <span style={{ fontSize: 13, fontWeight: 700, color: all ? C.green : C.tl, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{s.done}/{s.total}</span>
-                        <Icon name="chevronRight" size={15} color={C.tl} style={{ transform: sOpen ? 'rotate(90deg)' : 'none', transition: 'transform .15s' }} />
+                        <Icon name="chevronRight" size={15} color={C.tl} style={{ flexShrink: 0, transform: sOpen ? 'rotate(90deg)' : 'none', transition: 'transform .15s' }} />
                       </button>
 
                       {/* per-video detail with reset */}
                       {sOpen && (
-                        <div style={{ padding: '4px 14px 12px', display: 'grid', gap: 6 }}>
+                        <div style={{ padding: '0 14px 12px', display: 'grid', gap: 6 }}>
                           {list.length === 0 ? (
                             <div style={{ fontSize: 13, color: C.tl }}>{lang === 'hi' ? 'इस विभाग में कोई वीडियो नहीं' : 'No videos in this department'}</div>
                           ) : list.map((v) => {
                             const done = doneSet.has(String(v.id))
                             const rowBusy = busyKey === `${s.id}:${v.id}`
                             return (
-                              <div key={v.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 10px', borderRadius: 8, background: C.bg }}>
-                                <Icon name={done ? 'check' : 'clock'} size={15} color={done ? C.green : C.faint} />
-                                <span style={{ flex: 1, minWidth: 0, fontSize: 13, color: C.text }}>{lang === 'hi' && v.topic_hi ? v.topic_hi : v.topic}</span>
+                              <div key={v.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '6px 6px 6px 10px', borderRadius: 10, background: C.cardAlt }}>
+                                <Icon name={done ? 'check' : 'clock'} size={15} color={done ? C.green : C.faint} style={{ flexShrink: 0 }} />
+                                <span style={{ flex: 1, minWidth: 0, fontSize: 13, color: C.text, overflowWrap: 'anywhere' }}>{lang === 'hi' && v.topic_hi ? v.topic_hi : v.topic}</span>
                                 {done ? (
-                                  <Button variant="ghost" onClick={() => toggleComplete(s, v, true)} disabled={rowBusy} style={{ padding: '5px 10px', fontSize: 12 }}>
+                                  <Button variant="ghost" onClick={() => toggleComplete(s, v, true)} disabled={rowBusy} style={{ padding: '6px 10px', minHeight: 38, fontSize: 12, flexShrink: 0, background: C.card }}>
                                     {lang === 'hi' ? 'अधूरा करें' : 'Mark incomplete'}
                                   </Button>
                                 ) : (
-                                  <Button variant="ghost" onClick={() => toggleComplete(s, v, false)} disabled={rowBusy} style={{ padding: '5px 10px', fontSize: 12, color: C.green }}>
+                                  <Button variant="ghost" onClick={() => toggleComplete(s, v, false)} disabled={rowBusy} style={{ padding: '6px 10px', minHeight: 38, fontSize: 12, flexShrink: 0, background: C.card, color: C.green }}>
                                     {lang === 'hi' ? 'पूरा करें' : 'Mark done'}
                                   </Button>
                                 )}

@@ -242,7 +242,7 @@ export default function StaffProgress({ user, members, propFilter, deptFilter, m
                   variant="ghost"
                   disabled={absentBusy === p.id}
                   onClick={() => setAbsent(p.id, false)}
-                  style={{ marginLeft: 'auto', padding: '5px 11px', fontSize: 12.5 }}
+                  style={{ marginLeft: 'auto', minHeight: 40, padding: '6px 14px', fontSize: 13 }}
                 >
                   {t.markPresent}
                 </Button>
@@ -336,11 +336,8 @@ export default function StaffProgress({ user, members, propFilter, deptFilter, m
                       </span>
                     )}
                   </span>
-                  {p.department && (
-                    <span style={{ display: 'block', fontSize: 12, color: C.tl, marginTop: 2, paddingLeft: 16 }}>
-                      {deptName(p.department, lang)}
-                    </span>
-                  )}
+                  {/* No department line under the name: the team band above
+                      the group already says it, once, for everyone in it. */}
                 </span>
 
                 {/* Wide: the three counts and the bar move up onto the name line,
@@ -368,14 +365,18 @@ export default function StaffProgress({ user, members, propFilter, deptFilter, m
 
               {!wide && (
                 <>
-                  <div style={{ margin: '11px 0 9px' }}>
-                    <StackedBar C={C} done={p.done} doing={p.doing} todo={p.todo} total={p.total} />
-                  </div>
-
-                  <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap' }}>
-                    <Leg state="done"  label={t.completed}  n={p.done} />
-                    <Leg state="doing" label={t.inProgress} n={p.doing} />
-                    <Leg state="todo"  label={t.pending}    n={p.todo} />
+                  {/* Bar and its three counts on one line. The words are in the
+                      summary at the top, against the same three icons — said
+                      again under every name they were a line of repetition each. */}
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 10 }}>
+                    <span style={{ flex: 1, minWidth: 0 }}>
+                      <StackedBar C={C} done={p.done} doing={p.doing} todo={p.todo} total={p.total} />
+                    </span>
+                    <span style={{ display: 'flex', gap: 11, flexShrink: 0 }}>
+                      <Leg state="done"  label={t.completed}  n={p.done} compact />
+                      <Leg state="doing" label={t.inProgress} n={p.doing} compact />
+                      <Leg state="todo"  label={t.pending}    n={p.todo} compact />
+                    </span>
                   </div>
                 </>
               )}
@@ -399,7 +400,7 @@ export default function StaffProgress({ user, members, propFilter, deptFilter, m
                     variant="ghost"
                     disabled={absentBusy === p.id}
                     onClick={() => setAbsent(p.id, true)}
-                    style={{ padding: '6px 12px', fontSize: 12.5, whiteSpace: 'nowrap' }}
+                    style={{ minHeight: 40, padding: '6px 14px', fontSize: 13, whiteSpace: 'nowrap' }}
                   >
                     {t.markAbsent}
                   </Button>
@@ -419,7 +420,7 @@ export default function StaffProgress({ user, members, propFilter, deptFilter, m
                     )
                   }
                   return shown.map(({ band, jobs }) => (
-                  <div key={band} style={{ display: 'grid', gap: wide ? 0 : 8 }}>
+                  <div key={band} style={{ display: 'grid', gap: wide ? 0 : 2 }}>
                     <div style={{
                       display: 'flex', alignItems: 'center', gap: 7,
                       fontSize: 11, fontWeight: 800, letterSpacing: '0.05em',
@@ -500,17 +501,22 @@ function StackedBar({ C, done, doing, todo, total }) {
 
 // The legend under a person's bar. Deliberately NOT the pill used in the
 // summary — same information, different object, so the two never blur together.
-function Leg({ state, label, n }) {
+// `compact` drops the word and keeps it as the tooltip / spoken label.
+function Leg({ state, label, n, compact }) {
   const C = useColors()
   const st = stateStyles(C)[state]
   const muted = n === 0
   return (
     // 0.5 rather than 0.45: a muted zero should still be readable, and the same
     // fraction bites harder on light text over a dark ground than the other way.
-    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, opacity: muted ? 0.5 : 1 }}>
+    <span
+      title={compact ? label : undefined}
+      aria-label={compact ? `${label}: ${n}` : undefined}
+      style={{ display: 'inline-flex', alignItems: 'center', gap: compact ? 4 : 6, opacity: muted ? 0.5 : 1 }}
+    >
       <Icon name={st.icon} size={14} color={st.ink === '#FFFFFF' ? st.bg : st.ink} />
       <b style={{ fontSize: 14.5, fontWeight: 800, color: C.text, fontVariantNumeric: 'tabular-nums' }}>{n}</b>
-      <span style={{ fontSize: 12.5, color: C.tl }}>{label}</span>
+      {!compact && <span style={{ fontSize: 12.5, color: C.tl }}>{label}</span>}
     </span>
   )
 }
@@ -664,7 +670,9 @@ function TaskLineGroup({ C, t, lang, rows, onOpen, wide }) {
   const tone = allDone ? C.green : doing ? C.yellow : C.tl
 
   return (
-    <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10, fontSize: 14, lineHeight: 1.45 }}>
+    // Narrow: the same vertical room a single line's tap padding gives it, so
+    // the two kinds of line sit on one rhythm down the list.
+    <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10, fontSize: 14, lineHeight: 1.45, padding: wide ? 0 : '8px 0' }}>
       {/* The same three icons a single line uses, read across the set: every
           venue done, someone mid-job, or nothing started. */}
       <span style={{ marginTop: 1, flexShrink: 0 }}>
@@ -723,7 +731,9 @@ function TaskLineGroup({ C, t, lang, rows, onOpen, wide }) {
                 title={`${propName(property, lang)} · ${doneN}/${tasks.length} · ${isDone ? t.completed : isDoing ? t.inProgress : t.pending}`}
                 style={{
                   display: 'inline-flex', alignItems: 'center', gap: 5,
-                  padding: '3px 9px 3px 5px', borderRadius: 999,
+                  // a phone taps these; a mouse does not need the height
+                  ...(wide ? { padding: '3px 9px 3px 5px' } : { padding: '6px 12px 6px 8px', minHeight: 36 }),
+                  borderRadius: 999,
                   background: isDone ? `${C.green}14` : 'transparent',
                   border: `1px solid ${isDone ? C.green : isDoing ? `${C.yellow}88` : C.border}`,
                   cursor: onOpen ? 'pointer' : 'default', whiteSpace: 'nowrap',
@@ -776,7 +786,8 @@ function TaskLine({ C, t, lang, task, onOpen, wide }) {
         // a real tap target on a phone, without a border round every line. On
         // wide the ruled wrapper around this row already provides it, so adding
         // it here would pad the row twice.
-        padding: onOpen && !wide ? '5px 8px' : 0,
+        // 9px top and bottom: a 40px line, the minimum a thumb hits reliably
+        padding: onOpen && !wide ? '9px 8px' : 0,
         margin: onOpen && !wide ? '0 -8px' : 0,
         borderRadius: 8,
         textAlign: 'left',

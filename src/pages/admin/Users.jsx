@@ -11,7 +11,7 @@ import {
 import { navForRole, alwaysVisibleFor } from '../../constants/nav'
 import { normalizePhone, typedPhone, isValidPhone } from '../../lib/phone'
 import { Card, Loader, EmptyState, Button, Badge, SectionTitle, Field, inputStyle, filterStyle, FilterField, Avatar } from '../../components/common/UI'
-import { useMediaQuery } from '../../hooks/useMediaQuery'
+import { useMediaQuery, useIsMobile } from '../../hooks/useMediaQuery'
 import Modal from '../../components/common/Modal'
 import MultiSelect from '../../components/common/MultiSelect'
 import Icon from '../../components/common/Icon'
@@ -43,6 +43,7 @@ export default function Users() {
   const { user } = useAuth()
   // Same breakpoint the rest of the wide layout uses.
   const wide = useMediaQuery('(min-width: 900px)')
+  const isMobile = useIsMobile()
 
   const PAGE_SIZE = 25
 
@@ -133,19 +134,21 @@ export default function Users() {
   return (
     <div>
       <SectionTitle
-        right={<Button variant="primary" onClick={() => setEditing('new')}><Icon name="plus" size={16} style={{ marginRight: 4 }} />{t.newLabel}</Button>}
+        right={<Button variant="primary" onClick={() => setEditing('new')} style={{ flexShrink: 0, minHeight: 40 }}><Icon name="plus" size={16} color="#fff" />{t.newLabel}</Button>}
       >
         {showInactive ? t.inactiveUsers : t.userManagement}
       </SectionTitle>
 
-      {/* the two lists are exclusive — this switches between them */}
-      <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', marginBottom: 12 }}>
+      {/* the two lists are exclusive — this switches between them. Clear
+          filters shares this row (at the right) rather than taking one of
+          its own under the filters. */}
+      <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', marginBottom: 10 }}>
         <button
           type="button"
           onClick={() => { setShowInactive((v) => !v); setPage(0) }}
           style={{
             display: 'inline-flex', alignItems: 'center', gap: 7,
-            padding: '0 13px', height: 32, borderRadius: 999,
+            padding: '0 14px', minHeight: 40, borderRadius: 999,
             background: showInactive ? C.rBg : C.card,
             border: `1px solid ${showInactive ? C.red : C.border}`,
             color: showInactive ? C.red : C.tl, fontSize: 12.5, fontWeight: 600,
@@ -158,14 +161,28 @@ export default function Users() {
             </span>
           )}
         </button>
-        {showInactive && <span style={{ fontSize: 12.5, color: C.tl }}>{t.inactiveUsersHint}</span>}
+        {filtered && (
+          <button
+            type="button"
+            onClick={clearFilters}
+            style={{
+              display: 'inline-flex', alignItems: 'center', gap: 6, marginLeft: 'auto',
+              padding: '0 14px', minHeight: 40, borderRadius: 999,
+              background: C.card, border: `1px solid ${C.border}`,
+              color: C.tl, fontSize: 12.5, fontWeight: 600, whiteSpace: 'nowrap',
+            }}
+          >
+            <Icon name="close" size={14} color={C.tl} /> {t.clearFilters}
+          </button>
+        )}
+        {showInactive && <span style={{ fontSize: 12.5, color: C.tl, flexBasis: '100%' }}>{t.inactiveUsersHint}</span>}
       </div>
 
       {/* Search on its own line — it is typed into, and half a phone width is
           not enough to read back what you typed. The icon sits inside the
           field: a text box has no vocabulary of its own to announce itself
           with, which is why the three dropdowns below need no icons. */}
-      <div style={{ position: 'relative', maxWidth: 380, marginBottom: 10 }}>
+      <div style={{ position: 'relative', maxWidth: isMobile ? 'none' : 380, marginBottom: 10 }}>
         <Icon
           name="search"
           size={15}
@@ -173,7 +190,7 @@ export default function Users() {
           style={{ position: 'absolute', left: 13, top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' }}
         />
         <input
-          style={{ ...filterStyle(C), paddingLeft: 34 }}
+          style={{ ...filterStyle(C), padding: '9px 12px 9px 34px' }}
           placeholder={t.searchNameUser}
           value={q}
           onChange={(e) => setQ(e.target.value)}
@@ -183,10 +200,11 @@ export default function Users() {
 
       {/* Captioned, so each one still says what it controls after you have
           chosen something: "All roles" becomes "Site Head" and takes the word
-          "roles" with it. Two columns on a phone, one row on a desktop. */}
+          "roles" with it. Three across everywhere — at two columns a phone
+          left the third filter alone on a row of its own. */}
       <div style={{
-        display: 'grid', gap: 8, marginBottom: 12,
-        gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
+        display: 'grid', gap: 8, marginBottom: 12, maxWidth: wide ? 720 : 'none',
+        gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
       }}>
         <FilterField label={t.role}>
           <MultiSelect C={C} minWidth={0} placeholder={t.all} options={roleOptions} selected={roleSel} onChange={changeRole} />
@@ -202,44 +220,28 @@ export default function Users() {
       {/* Only once something is filtered, and on its own line at the right —
           in the row above it was a fourth cell with no caption, sitting a
           caption's height out of line with the three that had one. */}
-      {filtered && (
-        <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 12 }}>
-          <button
-            type="button"
-            onClick={clearFilters}
-            style={{
-              display: 'inline-flex', alignItems: 'center', gap: 6,
-              padding: '6px 12px', borderRadius: 999,
-              background: C.card, border: `1px solid ${C.border}`,
-              color: C.tl, fontSize: 12.5, fontWeight: 600, whiteSpace: 'nowrap',
-            }}
-          >
-            <Icon name="close" size={14} color={C.tl} /> {t.clearFilters}
-          </button>
-        </div>
-      )}
 
       {listLoading && rows.length === 0 ? (
         <Loader label={t.loading} />
       ) : rows.length === 0 ? (
         <EmptyState icon="team" title={showInactive ? t.noInactiveUsers : t.noData} />
       ) : (
-        <div style={{ display: 'grid', gap: 12, opacity: listLoading ? 0.6 : 1, transition: 'opacity .15s' }}>
+        <div style={{ display: 'grid', gap: isMobile ? 8 : 10, opacity: listLoading ? 0.6 : 1, transition: 'opacity .15s' }}>
           {rows.map((u) => {
             const tone = roleTone(u.role, C)
             return (
-              <Card key={u.id} onClick={() => setEditing(u)} style={{ cursor: 'pointer', borderLeft: `4px solid ${tone}` }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10 }}>
+              <Card key={u.id} onClick={() => setEditing(u)} style={{ cursor: 'pointer', borderLeft: `4px solid ${tone}`, padding: isMobile ? '12px 12px 12px 13px' : 16 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: wide ? 'center' : 'flex-start', gap: 10 }}>
                   {/* Wide only. On a phone the coloured left border already says
                       which role this is, and 38px of circle is 38px the name
                       and the venue line need more. */}
                   {wide && <Avatar name={personName(u, lang) || u.username} seed={u.id} size={38} />}
                   <div style={{ minWidth: 0, flex: 1 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                      <span style={{ fontWeight: 700, fontSize: 15 }}>{personName(u, lang)}</span>
-                      <span style={{ fontSize: 12, color: C.faint }}>@{u.username}</span>
+                    <div style={{ display: 'flex', alignItems: 'baseline', gap: '2px 8px', flexWrap: 'wrap' }}>
+                      <span style={{ fontWeight: 700, fontSize: 15, color: C.text, overflowWrap: 'anywhere' }}>{personName(u, lang)}</span>
+                      <span style={{ fontSize: 12, color: C.faint, overflowWrap: 'anywhere' }}>@{u.username}</span>
                     </div>
-                    <div style={{ fontSize: 13, color: C.tl, marginTop: 3 }}>
+                    <div style={{ fontSize: 13, color: C.tl, marginTop: 3, lineHeight: 1.45 }}>
                       {u.designation ? `${u.designation} · ` : ''}
                       {deptName(u.department, lang) || '—'}
                       {u.shift ? ` · ${shiftLabel(u.shift, lang)}` : ''}
@@ -259,7 +261,7 @@ export default function Users() {
       )}
 
       {pageCount > 1 && (
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 14, marginTop: 16 }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 14, marginTop: 14 }}>
           <Button variant="ghost" disabled={page <= 0 || listLoading} onClick={() => setPage((p) => Math.max(0, p - 1))}>
             <Icon name="chevronRight" size={16} style={{ transform: 'rotate(180deg)' }} /> {t.prev || 'Prev'}
           </Button>
@@ -291,6 +293,10 @@ function UserModal({ record, currentUserId, onClose, onSaved }) {
   const { lang } = useLang()
   const isNew = !record
   const isSelf = !isNew && record.id === currentUserId
+  // Pairs whose fields carry hints stack on a phone: at half of a phone
+  // dialog a hint wraps to four lines and the two inputs drift out of line.
+  const isMobile = useIsMobile()
+  const pair = isMobile ? { display: 'block' } : { display: 'flex', gap: 10 }
 
   const [form, setForm] = useState(() => ({
     name: record?.name || '',
@@ -494,11 +500,11 @@ function UserModal({ record, currentUserId, onClose, onSaved }) {
         </>
       }
     >
-      <div style={{ display: 'flex', gap: 10 }}>
-        <div style={{ flex: 1 }}>
+      <div style={pair}>
+        <div style={{ flex: 1, minWidth: 0 }}>
           <Field label={t.fullName}><input style={inputStyle(C)} value={form.name} onChange={set('name')} /></Field>
         </div>
-        <div style={{ flex: 1 }}>
+        <div style={{ flex: 1, minWidth: 0 }}>
           {/* Transliterated, NOT translated — the distinction is the whole reason
               this was typed by hand before. A translator reads "Ram Narayan the
               Mali" as a gardener; spelling it out gives राम नारायण, the same
@@ -530,14 +536,14 @@ function UserModal({ record, currentUserId, onClose, onSaved }) {
               <Icon name="star" size={18} color={C.yellow} fill={fixStats.rated ? C.yellow : 'none'} />
               <span style={{ fontSize: 20, fontWeight: 800, color: C.text }}>{fixStats.rated ? fixStats.avg.toFixed(1) : '—'}</span>
             </div>
-            <div style={{ fontSize: 12, color: C.tl, fontWeight: 600 }}>Avg rating ({fixStats.rated} rated)</div>
+            <div style={{ fontSize: 12, color: C.tl, fontWeight: 600 }}>{lang === 'hi' ? `औसत रेटिंग (${fixStats.rated} रेटेड)` : `Avg rating (${fixStats.rated} rated)`}</div>
           </div>
         </div>
       )}
 
-      <div style={{ display: 'flex', gap: 10 }}>
-        <div style={{ flex: 1 }}><Field label={t.username} hint={t.usernameOrPhoneHint || 'Login: username or phone + 4-digit PIN'}><input style={inputStyle(C)} value={form.username} onChange={set('username')} autoCapitalize="none" /></Field></div>
-        <div style={{ flex: 1 }}>
+      <div style={pair}>
+        <div style={{ flex: 1, minWidth: 0 }}><Field label={t.username} hint={t.usernameOrPhoneHint || 'Login: username or phone + 4-digit PIN'}><input style={inputStyle(C)} value={form.username} onChange={set('username')} autoCapitalize="none" /></Field></div>
+        <div style={{ flex: 1, minWidth: 0 }}>
           <Field label={t.pinLabel || 'PIN (4 digits)'} hint={isNew ? undefined : (t.pinResetHint || 'Current PIN — edit to reset')}>
             <div style={{ position: 'relative' }}>
               <input
@@ -565,14 +571,14 @@ function UserModal({ record, currentUserId, onClose, onSaved }) {
       </div>
 
       <div style={{ display: 'flex', gap: 10 }}>
-        <div style={{ flex: 1 }}>
+        <div style={{ flex: 1, minWidth: 0 }}>
           <Field label={t.role}>
             <select style={inputStyle(C)} value={form.role} onChange={changeRole} disabled={isSelf}>
               {ASSIGNABLE_ROLES.map((r) => <option key={r} value={r}>{roleLabel(r, t)}</option>)}
             </select>
           </Field>
         </div>
-        <div style={{ flex: 1 }}>
+        <div style={{ flex: 1, minWidth: 0 }}>
           <Field label={t.properties || 'Property'}>
             <select style={inputStyle(C)} value={form.property} onChange={set('property')}>
               {PROPERTIES.map((p) => <option key={p.code} value={p.code}>{propName(p.code, lang)}</option>)}
@@ -583,7 +589,7 @@ function UserModal({ record, currentUserId, onClose, onSaved }) {
       </div>
 
       <div style={{ display: 'flex', gap: 10 }}>
-        <div style={{ flex: 1 }}>
+        <div style={{ flex: 1, minWidth: 0 }}>
           <Field label={t.department}>
             <select style={inputStyle(C)} value={form.department} onChange={set('department')}>
               <option value="">—</option>
@@ -591,7 +597,7 @@ function UserModal({ record, currentUserId, onClose, onSaved }) {
             </select>
           </Field>
         </div>
-        <div style={{ flex: 1 }}><Field label={t.designation} hint={t.designationHeadHint}>
+        <div style={{ flex: 1, minWidth: 0 }}><Field label={t.designation} hint={t.designationHeadHint}>
             <input
               style={inputStyle(C)}
               value={form.designation}
@@ -608,8 +614,8 @@ function UserModal({ record, currentUserId, onClose, onSaved }) {
 
       {/* Top-aligned, like every other pair on this form: the phone's hint sits
           below its own input instead of pushing the Active toggle out of line. */}
-      <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
-        <div style={{ flex: 1 }}>
+      <div style={{ ...pair, alignItems: 'flex-start' }}>
+        <div style={{ flex: 1, minWidth: 0 }}>
           <Field label={t.phone} required hint={t.phoneRule}>
             <input
               style={inputStyle(C)}
@@ -622,7 +628,7 @@ function UserModal({ record, currentUserId, onClose, onSaved }) {
             />
           </Field>
         </div>
-        <div style={{ flex: 1 }}>
+        <div style={{ flex: 1, minWidth: 0 }}>
           <Field label={t.active} hint={form.is_active ? t.canLogInHint : t.cannotLogInHint}>
             <button
               type="button"
@@ -668,7 +674,7 @@ function UserModal({ record, currentUserId, onClose, onSaved }) {
                 </span>
                 <Icon name={item.icon} size={17} />
                 {t[item.key] || item.key}
-                {fixed && <span style={{ fontSize: 11, color: C.faint, marginLeft: 'auto' }}>always on</span>}
+                {fixed && <span style={{ fontSize: 11, color: C.faint, marginLeft: 'auto', whiteSpace: 'nowrap' }}>{lang === 'hi' ? 'हमेशा चालू' : 'always on'}</span>}
               </button>
             )
           })}
@@ -688,7 +694,7 @@ function UserModal({ record, currentUserId, onClose, onSaved }) {
         </div>
       )}
 
-      {err && <div style={{ color: C.red, fontSize: 13, marginTop: 12 }}>{err}</div>}
+      {err && <div role="alert" style={{ background: C.rBg, color: C.red, fontSize: 13, fontWeight: 600, borderRadius: 10, padding: '10px 12px', marginTop: 12 }}>{err}</div>}
     </Modal>
   )
 }

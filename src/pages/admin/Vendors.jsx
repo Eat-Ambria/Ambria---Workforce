@@ -9,12 +9,14 @@ import HindiInput from '../../components/common/HindiInput'
 import Modal from '../../components/common/Modal'
 import Icon from '../../components/common/Icon'
 import { useConfirm } from '../../components/common/ConfirmDialog'
+import { useIsMobile } from '../../hooks/useMediaQuery'
 
 export default function Vendors() {
   const C = useColors()
   const t = useT()
   const { lang } = useLang()
   const { user } = useAuth()
+  const isMobile = useIsMobile()
   const [rows, setRows] = useState([])
   const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState('')
@@ -63,16 +65,16 @@ export default function Vendors() {
 
   return (
     <div>
-      <SectionTitle right={<Button variant="primary" onClick={() => setAdding(true)}><Icon name="plus" size={16} style={{ display: 'inline', verticalAlign: 'middle', marginRight: 4 }} />{t.vendors}</Button>}>
+      <SectionTitle right={<Button variant="primary" onClick={() => setAdding(true)} style={{ flexShrink: 0, minHeight: 40 }}><Icon name="plus" size={16} color="#fff" />{t.vendors}</Button>}>
         {t.vendors}
       </SectionTitle>
 
-      <div style={{ position: 'relative', marginBottom: 16 }}>
-        <span style={{ position: 'absolute', left: 12, top: 11, color: C.tl }}><Icon name="search" size={18} /></span>
+      <div style={{ position: 'relative', marginBottom: 10 }}>
+        <span style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: C.faint, display: 'flex', pointerEvents: 'none' }}><Icon name="search" size={18} /></span>
         <input style={{ ...inputStyle(C), paddingLeft: 40 }} placeholder={t.search} value={search} onChange={(e) => setSearch(e.target.value)} />
       </div>
 
-      <div style={{ display: 'flex', gap: 8, marginBottom: 14, flexWrap: 'wrap' }}>
+      <div style={{ display: 'flex', gap: 8, marginBottom: 12, flexWrap: 'wrap' }}>
         {[
           { key: 'all', label: t.all, n: counts.all },
           { key: 'fixed', label: t.vendorFixed, n: counts.fixed },
@@ -86,7 +88,8 @@ export default function Vendors() {
               onClick={() => setTypeFilter(f.key)}
               aria-pressed={on}
               style={{
-                padding: '8px 15px', borderRadius: 999, fontSize: 13.5, fontWeight: 700,
+                minHeight: 40, padding: '8px 15px', borderRadius: 999, fontSize: 13.5, fontWeight: 700,
+                fontVariantNumeric: 'tabular-nums',
                 background: on ? C.brandBg : C.card,
                 color: on ? '#fff' : C.tl,
                 border: `1px solid ${on ? C.maroon : C.border}`,
@@ -100,7 +103,7 @@ export default function Vendors() {
       </div>
 
       {visible.length === 0 ? <EmptyState icon={null} title={t.noData} /> : (
-        <div style={{ display: 'grid', gap: 10 }}>
+        <div style={{ display: 'grid', gap: isMobile ? 8 : 10 }}>
           {visible.map((v) => (
             <Card
               key={v.id}
@@ -111,22 +114,29 @@ export default function Vendors() {
                 // by the card's own 14px radius so it ends square, not curved
                 position: 'relative',
                 overflow: 'hidden',
+                padding: isMobile ? '12px 12px 12px 15px' : 16,
               }}
             >
               {vendorType(v) === 'fixed' && (
                 <span aria-hidden style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: 4, background: C.brandBg }} />
               )}
-              <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
+                {/* The name WRAPS rather than ending in an ellipsis: with the badge
+                    and three buttons beside it, a phone had ~100px left for it
+                    and most names were cut off. */}
                 <div style={{ minWidth: 0, flex: 1 }}>
-                  <div style={{ fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{vName(v, lang)}</div>
-                  <div style={{ fontSize: 13, color: C.tl, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{vCategory(v, lang)}{v.company ? ` · ${v.company}` : ''}</div>
-                  <div style={{ fontSize: 13, color: C.tl, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{v.phone}</div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                    <span style={{ fontWeight: 700, fontSize: 15, color: C.text, overflowWrap: 'anywhere' }}>{vName(v, lang)}</span>
+                    {isMobile && <TypeBadge C={C} t={t} type={vendorType(v)} />}
+                  </div>
+                  <div style={{ fontSize: 13, color: C.tl, marginTop: 2, overflowWrap: 'anywhere' }}>{vCategory(v, lang)}{v.company ? ` · ${v.company}` : ''}</div>
+                  <div style={{ fontSize: 13, color: C.tl, marginTop: 1, fontVariantNumeric: 'tabular-nums' }}>{v.phone}</div>
                 </div>
                 {/* The badge rides with the buttons rather than the name: it is
                     one right-hand group, centred as a unit, so the badge sits on
                     the buttons' line and on the same x on every card. */}
                 <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexShrink: 0 }}>
-                  <TypeBadge C={C} t={t} type={vendorType(v)} />
+                  {!isMobile && <TypeBadge C={C} t={t} type={vendorType(v)} />}
                   {/* stopPropagation: calling someone must never open the editor */}
                   <a href={`tel:${v.phone}`} onClick={(e) => e.stopPropagation()} style={iconLink(C, C.green)} aria-label={t.call}><Icon name="phone" size={18} color="#fff" /></a>
                   <a href={`https://wa.me/${(v.phone || '').replace(/[^0-9]/g, '')}`} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()} style={iconLink(C, '#25D366')} aria-label={t.whatsapp}>
@@ -191,7 +201,7 @@ const OTHER = '__other'
 const vName = (v, lang) => (lang === 'hi' && v?.name_hi ? v.name_hi : (v?.name || ''))
 const vCategory = (v, lang) => (lang === 'hi' && v?.category_hi ? v.category_hi : (v?.category || ''))
 
-const iconLink = (C, bg) => ({ width: 38, height: 38, borderRadius: 10, background: bg, display: 'grid', placeItems: 'center' })
+const iconLink = (C, bg) => ({ width: 40, height: 40, borderRadius: 11, background: bg, display: 'grid', placeItems: 'center', flexShrink: 0 })
 
 // Rows written before the column existed read as 'new' from the DB default, but
 // the migration backfills them to 'fixed'. This guard is for the gap between
@@ -207,7 +217,7 @@ function TypeBadge({ C, t, type }) {
     <span
       style={{
         display: 'inline-flex', alignItems: 'center', gap: 5,
-        padding: '2px 9px', borderRadius: 999,
+        padding: '2px 9px', borderRadius: 999, whiteSpace: 'nowrap',
         fontSize: 11.5, fontWeight: 800, letterSpacing: '0.03em',
         background: fixed ? C.brandBg : 'transparent',
         color: fixed ? '#fff' : C.tl,
@@ -382,7 +392,7 @@ function VendorModal({ user, record, onClose, onSaved }) {
       <Field label={`${t.notes} (${t.optional})`}>
         <textarea rows={2} style={{ ...inputStyle(C), resize: 'vertical' }} value={form.notes} onChange={set('notes')} />
       </Field>
-      {err && <div style={{ color: C.red, fontSize: 13 }}>{err}</div>}
+      {err && <div role="alert" style={{ background: C.rBg, color: C.red, fontSize: 13, fontWeight: 600, borderRadius: 10, padding: '10px 12px' }}>{err}</div>}
     </Modal>
   )
 }

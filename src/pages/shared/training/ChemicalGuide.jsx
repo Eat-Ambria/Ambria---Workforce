@@ -3,6 +3,7 @@ import { supabase } from '../../../lib/supabase'
 import { useColors } from '../../../context/ThemeContext'
 import { useLang, useT } from '../../../context/LangContext'
 import { useAuth } from '../../../context/AuthContext'
+import { useIsMobile } from '../../../hooks/useMediaQuery'
 import { isAdminRole, propName } from '../../../constants/org'
 import { colors } from '../../../constants/colors'
 import { Card, Button, Field, inputStyle } from '../../../components/common/UI'
@@ -277,6 +278,7 @@ export default function ChemicalGuide({ visibleProps }) {
   const C = useColors()
   const { lang } = useLang()
   const hi = lang === 'hi'
+  const phone = useIsMobile()
 
   // property codes the user can view; fall back to all four
   const propKeys = useMemo(() => {
@@ -369,12 +371,15 @@ export default function ChemicalGuide({ visibleProps }) {
 
   return (
     <div>
-      <div style={{ fontSize: 12.5, color: C.tl, marginBottom: 14 }}>
+      <div style={{ fontSize: 12.5, color: C.tl, marginBottom: 10 }}>
         Kleanfix Industries · kleanfix.com · +91 98189 98806
       </div>
 
-      {/* Calculator / Product Guide toggle */}
-      <div style={{ display: 'flex', gap: 3, marginBottom: 16, background: C.maroonSoft, borderRadius: 12, padding: 3, width: 'fit-content' }}>
+      {/* Calculator / Product Guide toggle. Underlined rather than another
+          filled switch: this is the third row of choices on the screen (page
+          tabs, Guide/Log, this), and three rows of identical pills read as one
+          muddle with no order to it. */}
+      <div style={{ display: 'flex', gap: 4, marginBottom: 14, borderBottom: `1px solid ${C.border}` }}>
         {[
           { id: 'calc', label: lang === 'hi' ? 'कैलकुलेटर' : 'Calculator' },
           { id: 'guide', label: lang === 'hi' ? 'प्रोडक्ट गाइड' : 'Product Guide' },
@@ -383,10 +388,12 @@ export default function ChemicalGuide({ visibleProps }) {
             key={tb.id}
             onClick={() => setView(tb.id)}
             style={{
-              padding: '8px 18px', borderRadius: 9, border: 'none', cursor: 'pointer',
-              fontSize: 13.5, fontWeight: 700,
-              background: view === tb.id ? C.brandBg : 'transparent',
-              color: view === tb.id ? '#fff' : C.maroon,
+              padding: '10px 14px', minHeight: 42, border: 'none', cursor: 'pointer',
+              fontSize: 13.5, fontWeight: 700, background: 'transparent',
+              flex: phone ? 1 : '0 0 auto',
+              color: view === tb.id ? C.maroon : C.tl,
+              borderBottom: `2px solid ${view === tb.id ? C.maroon : 'transparent'}`,
+              marginBottom: -1,
             }}
           >
             {tb.label}
@@ -397,8 +404,8 @@ export default function ChemicalGuide({ visibleProps }) {
       {view === 'calc' && (
         <div>
           {/* Property selector + specs */}
-          <Card style={{ marginBottom: 14 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13.5, fontWeight: 700, color: C.maroon, marginBottom: 12 }}>
+          <Card style={{ marginBottom: 12, padding: phone ? 12 : 16 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13.5, fontWeight: 700, color: C.maroon, marginBottom: 10, minHeight: 32 }}>
               <Icon name="pin" size={16} color={C.maroon} />
               {onlyProp ? propName(selectedProp, lang) : (lang === 'hi' ? 'प्रॉपर्टी चुनें' : 'Select Property')}
               {admin && (
@@ -406,41 +413,43 @@ export default function ChemicalGuide({ visibleProps }) {
                   type="button"
                   onClick={() => setEditingSpec(true)}
                   title={t.editDimensions}
-                  style={{ marginLeft: 'auto', display: 'inline-flex', alignItems: 'center', gap: 5, background: 'transparent', color: C.tl, fontSize: 12.5, fontWeight: 600, padding: 0 }}
+                  style={{ marginLeft: 'auto', display: 'inline-flex', alignItems: 'center', gap: 5, background: 'transparent', color: C.tl, fontSize: 12.5, fontWeight: 600, padding: '0 4px', minHeight: 36 }}
                 >
                   <Icon name="edit" size={14} color={C.tl} /> {t.edit}
                 </button>
               )}
             </div>
             {!onlyProp && (
-              <div style={{ display: 'grid', gridTemplateColumns: `repeat(${Math.min(propKeys.length, 4)}, 1fr)`, gap: 8, marginBottom: 12 }}>
+              // Three across on a phone: four left "Pushpanjali" about 70px,
+              // which it does not fit. A row of icon + name, not a tall tile.
+              <div style={{ display: 'grid', gridTemplateColumns: `repeat(${Math.min(propKeys.length, phone ? 3 : 5)}, minmax(0, 1fr))`, gap: 8, marginBottom: 10 }}>
                 {propKeys.map((k) => (
                   <button
                     key={k}
                     onClick={() => setSelectedProp(k)}
                     style={{
-                      padding: '14px 8px', borderRadius: 12, cursor: 'pointer',
-                      border: `2px solid ${selectedProp === k ? C.maroon : C.border}`,
+                      padding: '9px 6px', minHeight: 42, borderRadius: 11, cursor: 'pointer',
+                      border: `1.5px solid ${selectedProp === k ? C.maroon : C.border}`,
                       background: selectedProp === k ? C.maroonSoft : C.card,
                       color: selectedProp === k ? C.maroon : C.text,
-                      display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6,
+                      display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, minWidth: 0,
                     }}
                   >
-                    <Icon name="flask" size={20} color={selectedProp === k ? C.maroon : C.tl} />
-                    <span style={{ fontSize: 13, fontWeight: 700 }}>{propName(k, lang)}</span>
+                    {!phone && <Icon name="flask" size={16} color={selectedProp === k ? C.maroon : C.tl} />}
+                    <span style={{ fontSize: 13, fontWeight: 700, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{propName(k, lang)}</span>
                   </button>
                 ))}
               </div>
             )}
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: 8 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: phone ? 'repeat(2, minmax(0, 1fr))' : 'repeat(4, minmax(0, 1fr))', gap: 8 }}>
               {[
                 { label: lang === 'hi' ? 'बैंक्वेट' : 'Banquet', val: `${spec.banquet.toLocaleString()} sqft` },
                 { label: lang === 'hi' ? 'लॉन' : 'Lawn', val: `${spec.lawn.toLocaleString()} sqft` },
                 { label: lang === 'hi' ? 'वॉशरूम' : 'Washrooms', val: spec.washrooms },
                 { label: lang === 'hi' ? 'ग्लास/हॉल' : 'Glass/Hall', val: spec.glass > 0 ? `${spec.glass.toLocaleString()} sqft` : 'N/A' },
               ].map((s) => (
-                <div key={s.label} style={{ padding: 10, background: C.bg, borderRadius: 10, textAlign: 'center' }}>
+                <div key={s.label} style={{ padding: '8px 10px', background: C.cardAlt, borderRadius: 10, textAlign: 'center' }}>
                   <div style={{ fontSize: 15, fontWeight: 800, color: C.text, letterSpacing: '-0.01em', fontVariantNumeric: 'tabular-nums' }}>{s.val}</div>
                   <div style={{ fontSize: 11.5, color: C.tl, marginTop: 2 }}>{s.label}</div>
                 </div>
@@ -449,19 +458,20 @@ export default function ChemicalGuide({ visibleProps }) {
           </Card>
 
           {/* Monthly totals */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 14 }}>
-            <div style={{ background: C.bBg, borderRadius: 14, padding: '14px 16px', border: `1px solid ${C.blue}30` }}>
-              <div style={{ fontSize: 26, fontWeight: 800, color: C.blue, letterSpacing: '-0.02em', lineHeight: 1.1, fontVariantNumeric: 'tabular-nums' }}>{totalLitres} {unitLabel('L', hi)}</div>
-              <div style={{ fontSize: 12, color: C.blue, fontWeight: 600 }}>{lang === 'hi' ? 'कुल तरल केमिकल / माह' : 'Total Liquid Chemicals / Month'}</div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: phone ? 8 : 10, marginBottom: 12 }}>
+            <div style={{ background: C.bBg, borderRadius: 14, padding: phone ? '12px 12px' : '14px 16px', border: `1px solid ${C.blue}30` }}>
+              <div style={{ fontSize: phone ? 22 : 26, fontWeight: 800, color: C.blue, letterSpacing: '-0.02em', lineHeight: 1.1, fontVariantNumeric: 'tabular-nums' }}>{totalLitres} {unitLabel('L', hi)}</div>
+              <div style={{ fontSize: 12, color: C.blue, fontWeight: 600, marginTop: 3, lineHeight: 1.35 }}>{lang === 'hi' ? 'कुल तरल केमिकल / माह' : 'Total Liquid Chemicals / Month'}</div>
             </div>
-            <div style={{ background: C.gBg, borderRadius: 14, padding: '14px 16px', border: `1px solid ${C.green}30` }}>
-              <div style={{ fontSize: 26, fontWeight: 800, color: C.green, letterSpacing: '-0.02em', lineHeight: 1.1, fontVariantNumeric: 'tabular-nums' }}>{totalKg} {unitLabel('kg', hi)}</div>
-              <div style={{ fontSize: 12, color: C.green, fontWeight: 600 }}>{lang === 'hi' ? 'कुल सूखे/ठोस केमिकल / माह' : 'Total Dry / Solid Chemicals / Month'}</div>
+            <div style={{ background: C.gBg, borderRadius: 14, padding: phone ? '12px 12px' : '14px 16px', border: `1px solid ${C.green}30` }}>
+              <div style={{ fontSize: phone ? 22 : 26, fontWeight: 800, color: C.green, letterSpacing: '-0.02em', lineHeight: 1.1, fontVariantNumeric: 'tabular-nums' }}>{totalKg} {unitLabel('kg', hi)}</div>
+              <div style={{ fontSize: 12, color: C.green, fontWeight: 600, marginTop: 3, lineHeight: 1.35 }}>{lang === 'hi' ? 'कुल सूखे/ठोस केमिकल / माह' : 'Total Dry / Solid Chemicals / Month'}</div>
             </div>
           </div>
 
           {/* Chemical breakdown */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: 12 }}>
+          {/* min(): a 300px floor is wider than a 320px phone's content box */}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(300px, 100%), 1fr))', gap: phone ? 10 : 12 }}>
             {chemicals.map((c) => (
               <Card
                 key={c.code + c.name}
@@ -474,11 +484,11 @@ export default function ChemicalGuide({ visibleProps }) {
                     cleaner acts on looked exactly as skippable as the arithmetic.
                     Now the mix reads as an instruction and the sum as a footnote,
                     with even-width digits so its numbers line up. */}
-                <div style={{ padding: '13px 15px', display: 'flex', justifyContent: 'space-between', gap: 10 }}>
+                <div style={{ padding: phone ? '12px 13px' : '13px 15px', display: 'flex', justifyContent: 'space-between', gap: 10 }}>
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 7, marginBottom: 5 }}>
                       <span style={{ padding: '2px 7px', borderRadius: 5, background: c.color + '20', color: c.color, fontSize: 11, fontWeight: 800, letterSpacing: '0.02em', fontVariantNumeric: 'tabular-nums', flexShrink: 0 }}>{c.code}</span>
-                      <span style={{ fontSize: 15, fontWeight: 800, color: C.text, letterSpacing: '-0.01em', lineHeight: 1.25 }}>{hi && c.nameHi ? c.nameHi : c.name}</span>
+                      <span style={{ fontSize: 15, fontWeight: 800, color: C.text, letterSpacing: '-0.01em', lineHeight: 1.25, minWidth: 0, overflowWrap: 'anywhere' }}>{hi && c.nameHi ? c.nameHi : c.name}</span>
                     </div>
                     <div style={{ fontSize: 13, color: C.tl, fontWeight: 500, marginBottom: 8 }}>{hi && c.areaHi ? c.areaHi : c.area}</div>
                     {(hi && c.noteHi ? c.noteHi : c.note) && (
@@ -519,14 +529,14 @@ export default function ChemicalGuide({ visibleProps }) {
       {view === 'guide' && (
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12, flexWrap: 'wrap' }}>
-            <div style={{ fontSize: 12, color: C.tl, flex: 1, minWidth: 200 }}>
+            <div style={{ fontSize: 12, color: C.tl, flex: '1 1 200px', minWidth: 0 }}>
               {lang === 'hi'
                 ? 'Kleanfix, Diversey और अन्य ब्रांड · kleanfix.com · +91 98189 98806'
                 : 'Kleanfix, Diversey & other brands · kleanfix.com · +91 98189 98806'}
             </div>
             {admin && editable && (
-              <Button variant="soft" onClick={() => setEditing('new')} style={{ flexShrink: 0 }}>
-                <Icon name="plus" size={15} style={{ display: 'inline', verticalAlign: 'middle', marginRight: 4 }} />
+              <Button variant="soft" onClick={() => setEditing('new')} style={{ flexShrink: 0, minHeight: 40, padding: '8px 14px' }}>
+                <Icon name="plus" size={15} color={C.maroon} />
                 {t.addProduct}
               </Button>
             )}
@@ -545,15 +555,15 @@ export default function ChemicalGuide({ visibleProps }) {
                 <button
                   onClick={() => setOpenAreas((p) => ({ ...p, [si]: !isOpen }))}
                   style={{
-                    width: '100%', padding: '12px 14px', background: C.card,
+                    width: '100%', padding: '12px 14px', minHeight: 46, gap: 10, background: C.card,
                     border: `1px solid ${C.border}`, borderLeft: `4px solid ${color}`,
                     borderRadius: isOpen ? '12px 12px 0 0' : 12, cursor: 'pointer',
                     display: 'flex', alignItems: 'center', justifyContent: 'space-between',
                     fontSize: 14, fontWeight: 700, color, textAlign: 'left',
                   }}
                 >
-                  <span>{lang === 'hi' ? section.areaHi : section.area}</span>
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 11.5, color: C.tl, fontWeight: 500 }}>
+                  <span style={{ minWidth: 0 }}>{lang === 'hi' ? section.areaHi : section.area}</span>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 11.5, color: C.tl, fontWeight: 500, flexShrink: 0, whiteSpace: 'nowrap' }}>
                     {section.items.length} {lang === 'hi' ? 'उत्पाद' : 'products'}
                     <Icon name="chevronRight" size={15} color={C.tl} style={{ transform: isOpen ? 'rotate(90deg)' : 'none', transition: 'transform .15s' }} />
                   </span>

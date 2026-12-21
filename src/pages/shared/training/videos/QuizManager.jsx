@@ -131,8 +131,8 @@ export default function QuizManager({ video, onClose }) {
               {questions.map((q, i) => (
                 <div key={q.id} style={{ border: `1px solid ${C.border}`, borderRadius: 10, padding: 12 }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
-                    <div style={{ fontWeight: 700, fontSize: 14 }}>{i + 1}. {q.question}</div>
-                    <button onClick={() => remove(q.id)} style={{ background: 'transparent', color: C.red }} aria-label={t.delete}>
+                    <div style={{ fontWeight: 700, fontSize: 14, minWidth: 0, overflowWrap: 'anywhere' }}>{i + 1}. {q.question}</div>
+                    <button onClick={() => remove(q.id)} style={{ background: 'transparent', color: C.red, width: 36, height: 36, margin: '-8px -8px 0 0', display: 'grid', placeItems: 'center', borderRadius: 10, flexShrink: 0 }} aria-label={t.delete}>
                       <Icon name="trash" size={16} color={C.red} />
                     </button>
                   </div>
@@ -177,7 +177,7 @@ export default function QuizManager({ video, onClose }) {
                   onClick={() => { setMode(m.id); setAutoHi(true) }}
                   title={m.hint}
                   style={{
-                    padding: '7px 12px', borderRadius: 8, border: 'none', fontSize: 12.5, fontWeight: 700,
+                    padding: '7px 12px', minHeight: 36, borderRadius: 8, border: 'none', fontSize: 12.5, fontWeight: 700,
                     background: mode === m.id ? C.brandBg : 'transparent',
                     color: mode === m.id ? '#fff' : C.tl,
                   }}
@@ -192,9 +192,9 @@ export default function QuizManager({ video, onClose }) {
             </Field>
             <Field label={t.questionHi}><input style={inputStyle(C)} value={form.question_hi} onChange={setHi('question_hi')} placeholder="अपने आप बनेगा…" /></Field>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10 }}>
               {OPTS.map((o) => (
-                <div key={o}>
+                <div key={o} style={{ minWidth: 0 }}>
                   <div style={{ fontSize: 12.5, fontWeight: 600, color: C.tl, marginBottom: 5 }}>
                     Option {o.toUpperCase()}{form.correct_option === o ? <span style={{ color: C.green }}> · correct</span> : ''}
                   </div>

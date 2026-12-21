@@ -253,7 +253,7 @@ function AdminDashboard({ user }) {
       {/* Tops, not bottoms: the venue bar is a few pixels taller than a select,
           so bottom-aligned the two captions sat at different heights and the
           row looked broken. The captions are the line the eye reads across. */}
-      <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10, marginBottom: 14, flexWrap: 'wrap' }}>
+      <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10, marginBottom: 12, flexWrap: 'wrap' }}>
         {scopeAll && (wide ? (
           /* One setting with six values, drawn as one object. Six separate
              pills read as six independent toggles, which is not what they are —
@@ -266,7 +266,7 @@ function AdminDashboard({ user }) {
              them whenever the caption is tapped. */
           // Its own width. Stretched to fill the row, six venue names spread to
           // two hundred pixels apiece and the bar read as the loudest thing on
-          // the page. Members takes up the rest instead.
+          // the page. Members sits beside it at a name's width.
           <div style={{ display: 'grid', gap: 4, minWidth: 0, flex: '0 1 auto' }}>
           <span style={{
             fontSize: 10, fontWeight: 700, letterSpacing: '0.06em',
@@ -295,7 +295,7 @@ function AdminDashboard({ user }) {
                     aria-pressed={on}
                     className={`seg-opt${on ? ' is-on' : ''}`}
                     style={{
-                      whiteSpace: 'nowrap', padding: '8px 18px', borderRadius: 9,
+                      whiteSpace: 'nowrap', height: 36, padding: '0 18px', borderRadius: 9,
                       fontSize: 14, fontWeight: on ? 700 : 500,
                       ...(on ? { background: C.maroonSoft, color: C.maroon } : null),
                       '--seg-ink': C.tl, '--seg-hover': C.card, '--seg-hover-ink': C.text,
@@ -320,8 +320,11 @@ function AdminDashboard({ user }) {
             </FilterField>
           </div>
         ))}
-        {/* Fills what the venue bar leaves, so the row ends at the page edge. */}
-        <div style={{ flex: '1 1 140px', minWidth: 0 }}>
+        {/* A name picker needs a name's width, not the rest of the row: on a
+            wide screen it is capped (the owner found it stretched across the
+            page) and sits right beside the venue bar at the same height, so the
+            two read as one filter row; on a phone it takes the full line. */}
+        <div style={{ flex: wide ? '0 1 230px' : '1 1 140px', minWidth: 0, maxWidth: wide ? 250 : undefined }}>
           <FilterField label={t.members}>
             <span style={{ position: 'relative', display: 'block' }}>
               {wide && (
@@ -333,7 +336,7 @@ function AdminDashboard({ user }) {
                 style={{
                   ...filterStyle(C),
                   // the height of the venue bar beside it, so the two line up
-                  ...(wide ? { paddingLeft: 42, minHeight: 44, borderRadius: 12 } : null),
+                  ...(wide ? { paddingLeft: 42, height: 46, paddingTop: 0, paddingBottom: 0, borderRadius: 12, border: `1px solid ${C.border}`, background: C.cardAlt } : null),
                 }}
                 value={member}
                 onChange={(e) => setMember(e.target.value)}
@@ -351,8 +354,8 @@ function AdminDashboard({ user }) {
           A line, not a banner: two chips in a full-width tinted bar with their
           own icon read as an alert, and this is just the admin's own work. */}
       {(d.mine.tasks > 0 || d.mine.fixes > 0) && (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 14 }}>
-          <span style={{ fontSize: 12, fontWeight: 700, letterSpacing: '0.04em', textTransform: 'uppercase', color: C.faint }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '6px 10px', flexWrap: 'wrap', marginBottom: 12 }}>
+          <span style={{ fontSize: 10, fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', color: C.faint }}>
             {t.assignedToMe}
           </span>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
@@ -373,7 +376,7 @@ function AdminDashboard({ user }) {
           taking a band as wide as the four above it, which pushed everything
           worth reading below the fold. */}
       <div style={{
-        display: 'grid', gap: 14, alignItems: 'start', marginBottom: 4,
+        display: 'grid', gap: wide ? 14 : 12, alignItems: 'start', marginBottom: wide ? 14 : 12,
         gridTemplateColumns: wide ? 'minmax(0, 3fr) minmax(0, 2fr)' : '1fr',
       }}>
       {/* Tasks — every task figure in one block */}
@@ -403,7 +406,7 @@ function AdminDashboard({ user }) {
       </div>
 
       {/* section widgets */}
-      <div style={widgetGrid}>
+      <div style={{ ...widgetGrid, gap: wide ? 14 : 12 }}>
         <Widget C={C} icon="taskBoard" title={t.taskBoard} onView={() => go('/task-board')}>
           {/* What needs doing first, before how much there is. Both count only
               unfinished requests, so the number falls as the work gets done. */}
@@ -577,7 +580,7 @@ function EmployeeDashboard({ user }) {
 
   return (
     <div>
-      <SectionTitle>{t.welcome}, {personName(user, lang)}</SectionTitle>
+      <SectionTitle subtitle={fmtDate(todayISO())}>{t.welcome}, {personName(user, lang)}</SectionTitle>
       {/* Blocks instead of loose tiles: everything about my tasks in one,
           anything late in the next, repairs in the third, training in the last —
           so "what needs attention" is a single place to look.
@@ -586,7 +589,7 @@ function EmployeeDashboard({ user }) {
           opposite ends of a 1560px band, and the four blocks pushed everything
           below the fold. */}
       <div style={{
-        display: 'grid', gap: 14, alignItems: 'start',
+        display: 'grid', gap: wide ? 14 : 12, alignItems: 'start', marginBottom: wide ? 18 : 16,
         gridTemplateColumns: wide ? 'repeat(2, minmax(0, 1fr))' : '1fr',
       }}>
       <StatBlock C={C} icon="tasks" tone={C.maroon} title={t.myTasks}
@@ -646,9 +649,9 @@ function EmployeeDashboard({ user }) {
       {s.training && s.training.total > 0 && (
         <StatBlock C={C} icon="training" tone={C.indigo} title={t.training}
                    onView={() => navigate('/training')}>
-          <StatCell C={C} icon="check" value={s.training.completed} label={t.completed} tone={TR_GREEN}
+          <StatCell C={C} icon="check" value={s.training.completed} label={t.completed} tone={C.green}
                     onClick={() => navigate('/training', { state: { status: 'completed' } })} />
-          <StatCell C={C} icon="clock" value={s.training.pending} label={lang === 'hi' ? 'बाकी' : 'Pending'} tone={TR_YELLOW}
+          <StatCell C={C} icon="clock" value={s.training.pending} label={lang === 'hi' ? 'बाकी' : 'Pending'} tone={C.yellow}
                     onClick={() => navigate('/training', { state: { status: 'pending' } })} />
           <StatCell C={C} icon="warning" value={s.training.overdue} label={lang === 'hi' ? 'समय पार' : 'Overdue'} tone={TR_ORANGE}
                     onClick={() => navigate('/training', { state: { status: 'overdue' } })} />
@@ -659,24 +662,24 @@ function EmployeeDashboard({ user }) {
       {/* Priority tasks assigned by admin — high priority & still open */}
       {s.priorityTasks && s.priorityTasks.length > 0 && (
         <>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '4px 0 12px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '0 0 10px' }}>
             <Icon name="warning" size={18} color={TR_ORANGE} />
             <span style={{ fontSize: 16, fontWeight: 800, color: C.text, letterSpacing: '-0.01em' }}>{t.priorityTasks}</span>
             <span style={{ fontSize: 12, fontWeight: 700, color: TR_ORANGE, background: tint(TR_ORANGE, 0.12), padding: '2px 8px', borderRadius: 999 }}>{s.priorityTasks.length}</span>
           </div>
-          <div style={{ display: 'grid', gap: 10, marginBottom: 20 }}>
+          <div style={{ display: 'grid', gap: 8, marginBottom: 16 }}>
             {s.priorityTasks.map((task) => {
               const od = isTaskOverdue(task, todayISO())
               return (
                 <Card
                   key={task.id}
                   onClick={() => navigate('/my-tasks', { state: { status: 'all' } })}
-                  style={{ cursor: 'pointer', borderLeft: `4px solid ${TR_ORANGE}`, padding: 14 }}
+                  style={{ cursor: 'pointer', borderLeft: `4px solid ${TR_ORANGE}`, padding: '12px 14px' }}
                 >
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
                     <div style={{ minWidth: 0 }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                        <span style={{ fontWeight: 700, fontSize: 15, color: C.text }}>
+                        <span style={{ fontWeight: 700, fontSize: 15, color: C.text, overflowWrap: 'anywhere' }}>
                           {lang === 'hi' && task.title_hi ? task.title_hi : task.title}
                         </span>
                         <span style={{ fontSize: 11, fontWeight: 700, color: TR_ORANGE, background: tint(TR_ORANGE, 0.12), padding: '2px 8px', borderRadius: 999 }}>{t.priorityHigh}</span>
@@ -710,23 +713,23 @@ function EmployeeDashboard({ user }) {
       {/* Fix requests assigned by admin — urgent / high / normal / low */}
       {s.fixRequests && s.fixRequests.length > 0 && (
         <>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '4px 0 12px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '0 0 10px' }}>
             <Icon name="taskBoard" size={18} color={C.maroon} />
             <span style={{ fontSize: 16, fontWeight: 800, color: C.text, letterSpacing: '-0.01em' }}>{t.fixRequests}</span>
             <span style={{ fontSize: 12, fontWeight: 700, color: C.maroon, background: C.maroonSoft, padding: '2px 8px', borderRadius: 999 }}>{s.fixRequests.length}</span>
           </div>
-          <div style={{ display: 'grid', gap: 10, marginBottom: 20 }}>
+          <div style={{ display: 'grid', gap: 8, marginBottom: 16 }}>
             {s.fixRequests.map((fix) => {
               const pTone = C[FIX_PRIO_TONE[fix.priority] || 'blue']
               return (
                 <Card
                   key={fix.id}
                   onClick={() => navigate('/task-board')}
-                  style={{ cursor: 'pointer', borderLeft: `4px solid ${pTone}`, padding: 14 }}
+                  style={{ cursor: 'pointer', borderLeft: `4px solid ${pTone}`, padding: '12px 14px' }}
                 >
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
                     <div style={{ minWidth: 0 }}>
-                      <div style={{ fontWeight: 700, fontSize: 15, color: C.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      <div style={{ fontWeight: 700, fontSize: 15, color: C.text, overflowWrap: 'anywhere' }}>
                         {lang === 'hi' && fix.title_hi ? fix.title_hi : fix.title}
                       </div>
                       <div style={{ fontSize: 12.5, color: C.tl, marginTop: 4 }}>{t[FIX_STATUS_LABEL[fix.status]] || fix.status}</div>
@@ -753,9 +756,8 @@ function EmployeeDashboard({ user }) {
 }
 
 /* --------------------------- primitives --------------------------- */
-// training stat tones: completed = green, pending = yellow, overdue = orange
-const TR_GREEN = '#15803D'
-const TR_YELLOW = '#CA8A04'
+// Orange marks overdue training and high-priority tasks. Green and yellow come
+// from the theme (C.green / C.yellow) so they stay readable on the black card.
 const TR_ORANGE = '#EA580C'
 
 // fix-request (task board) priority → color key + label key (matches TaskBoard)
@@ -777,8 +779,9 @@ function MineChip({ C, label, value, onClick }) {
       type="button"
       onClick={onClick}
       style={{
-        display: 'inline-flex', alignItems: 'center', gap: 7, padding: '7px 12px', borderRadius: 999,
-        background: C.card, border: `1px solid ${C.maroon}33`, color: C.text, fontSize: 13, fontWeight: 700,
+        display: 'inline-flex', alignItems: 'center', gap: 7, padding: '0 10px 0 14px', minHeight: 40, borderRadius: 999,
+        background: C.card, border: `1px solid ${C.border}`, color: C.text, fontSize: 13.5, fontWeight: 700,
+        boxShadow: C.shadow, cursor: 'pointer',
       }}
     >
       {label}
@@ -795,20 +798,25 @@ const useRoomy = () => useMediaQuery('(min-width: 900px)')
 
 function Widget({ C, icon, title, onView, children }) {
   const roomy = useRoomy()
+  const { lang } = useLang()
   return (
     <Card style={{ padding: 0, overflow: 'hidden' }}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: roomy ? '13px 16px' : '14px 16px', borderBottom: `1px solid ${C.border}` }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: roomy ? '13px 16px' : '10px 8px 10px 14px', borderBottom: `1px solid ${C.border}` }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: roomy ? 12 : 10 }}>
           <span style={{ width: roomy ? 34 : 32, height: roomy ? 34 : 32, borderRadius: roomy ? 10 : 9, background: C.maroonSoft, color: C.maroon, display: 'grid', placeItems: 'center' }}>
             <Icon name={icon} size={18} color={C.maroon} />
           </span>
-          <span style={{ fontWeight: 800, fontSize: roomy ? 15.5 : 15, letterSpacing: '-0.01em' }}>{title}</span>
+          <span style={{ fontWeight: 800, fontSize: roomy ? 15.5 : 15, letterSpacing: '-0.01em', color: C.text }}>{title}</span>
         </div>
-        <button onClick={onView} style={{ background: 'transparent', color: C.maroon, fontSize: 13, fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 2 }}>
-          View <Icon name="chevronRight" size={15} color={C.maroon} />
+        <button type="button" onClick={onView} style={{
+          background: 'transparent', color: C.maroon, fontSize: 13, fontWeight: 600,
+          display: 'inline-flex', alignItems: 'center', gap: 2, cursor: 'pointer',
+          minHeight: 40, padding: roomy ? '0 4px' : '0 8px', marginRight: roomy ? -4 : 0, borderRadius: 10, flexShrink: 0,
+        }}>
+          {lang === 'hi' ? 'देखें' : 'View'} <Icon name="chevronRight" size={15} color={C.maroon} />
         </button>
       </div>
-      <div style={{ padding: roomy ? '12px 16px 14px' : '12px 16px', display: 'grid', gap: roomy ? 6 : 8 }}>{children}</div>
+      <div style={{ padding: roomy ? '12px 16px 14px' : '10px 14px 12px', display: 'grid', gap: roomy ? 6 : 8 }}>{children}</div>
     </Card>
   )
 }
@@ -839,12 +847,13 @@ function Row({ C, label, value, tone, danger, onClick }) {
         cursor: interactive ? 'pointer' : undefined,
         margin: interactive ? '0 -8px' : undefined,
         padding: interactive ? '4px 8px' : undefined,
+        minHeight: interactive && !roomy ? 40 : undefined,
         borderRadius: interactive ? 8 : undefined,
         transition: 'background .12s',
         ...strip,
       }}
     >
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 14, color: danger ? C.red : (roomy ? C.text : C.tl), fontWeight: danger ? 700 : (roomy ? 500 : 400) }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0, overflowWrap: 'anywhere', fontSize: 14, color: danger ? C.red : (roomy ? C.text : C.tl), fontWeight: danger ? 700 : (roomy ? 500 : 400) }}>
         <span style={{ width: 8, height: 8, borderRadius: '50%', background: tone, flexShrink: 0 }} />
         {label}
       </div>
@@ -864,12 +873,12 @@ function StatBlock({ C, icon, tone, title, hint, onView, children }) {
   const cells = Children.toArray(children)
   const roomy = useRoomy()
   return (
-    <Card style={{ padding: 16, marginBottom: 14 }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 14 }}>
+    <Card style={{ padding: roomy ? 16 : 14 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: hint ? 10 : 12 }}>
         <span style={{ width: roomy ? 36 : 34, height: roomy ? 36 : 34, borderRadius: 11, background: tint(tone, 0.12), display: 'grid', placeItems: 'center', flexShrink: 0 }}>
           <Icon name={icon} size={18} color={tone} />
         </span>
-        <span style={{ fontSize: roomy ? 16 : 15.5, fontWeight: 800, color: C.text, letterSpacing: '-0.01em' }}>{title}</span>
+        <span style={{ fontSize: roomy ? 16 : 15.5, fontWeight: 800, color: C.text, letterSpacing: '-0.01em', minWidth: 0 }}>{title}</span>
         {onView && (
           <button
             type="button"
@@ -881,7 +890,12 @@ function StatBlock({ C, icon, tone, title, hint, onView, children }) {
               marginLeft: 'auto', width: 30, height: 30, borderRadius: '50%',
               display: 'grid', placeItems: 'center', cursor: 'pointer',
               background: C.cardAlt, border: `1px solid ${C.border}`,
-            } : { marginLeft: 'auto', background: 'transparent', color: C.tl, display: 'inline-flex', alignItems: 'center', padding: 2 }}
+            } : {
+              // 40px to tap, pulled into the corner so the header stays as tall as its icon
+              marginLeft: 'auto', marginRight: -8, marginTop: -3, marginBottom: -3,
+              width: 40, height: 40, borderRadius: 10, display: 'grid', placeItems: 'center',
+              background: 'transparent', color: C.tl, cursor: 'pointer',
+            }}
           >
             <Icon name="chevronRight" size={15} color={roomy ? C.tl : C.faint} />
           </button>

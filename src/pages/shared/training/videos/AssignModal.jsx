@@ -127,7 +127,7 @@ export default function AssignModal({ video, user, onClose, onSaved }) {
                       background: on ? C.maroonSoft : C.card,
                     }}
                   >
-                    <span style={{ width: 22, height: 22, borderRadius: 6, display: 'grid', placeItems: 'center', background: on ? C.brandBg : C.card, border: `1px solid ${on ? C.brandBg : C.borderStrong}` }}>
+                    <span style={{ width: 22, height: 22, flexShrink: 0, borderRadius: 6, display: 'grid', placeItems: 'center', background: on ? C.brandBg : C.card, border: `1px solid ${on ? C.brandBg : C.borderStrong}` }}>
                       {on && <Icon name="check" size={14} color="#fff" />}
                     </span>
                     <div style={{ flex: 1, minWidth: 0 }}>
@@ -135,7 +135,7 @@ export default function AssignModal({ video, user, onClose, onSaved }) {
                       {dept && <div style={{ fontSize: 12, color: dept.color, fontWeight: 600 }}>{deptName(s.department, lang)}</div>}
                     </div>
                     {assigned[s.id] !== undefined && (
-                      <span style={{ fontSize: 11, color: C.tl }}>{assigned[s.id] ? fmtDate(assigned[s.id]) : t.assigned}</span>
+                      <span style={{ fontSize: 11, color: C.tl, flexShrink: 0, whiteSpace: 'nowrap' }}>{assigned[s.id] ? fmtDate(assigned[s.id]) : t.assigned}</span>
                     )}
                   </button>
                 )

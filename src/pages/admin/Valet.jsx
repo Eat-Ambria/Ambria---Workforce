@@ -12,10 +12,12 @@ import { Card, Loader, Button, Badge, SectionTitle, Tabs, EmptyState, Field, Fil
 import Modal from '../../components/common/Modal'
 import Icon from '../../components/common/Icon'
 import { useConfirm } from '../../components/common/ConfirmDialog'
-import { useMediaQuery } from '../../hooks/useMediaQuery'
+import { useMediaQuery, useIsMobile } from '../../hooks/useMediaQuery'
 import { lmsVenueContracts, lmsContractsAge, lmsDateToIso, LMS_VENUE_BY_PROP, PROP_BY_LMS_VENUE, LMS_ALL_VENUES, VENUE_COLORS, VENUE_DOT_RING } from '../../lib/lms'
 import ValetAnalytics from './ValetAnalytics'
 import ValetRecords from './ValetRecords'
+import ValetPlan, { planDates } from './ValetPlan'
+import { loadFnbFunctions, withLmsPax } from '../../lib/fnbFp'
 
 const WEEKDAYS = ['S', 'M', 'T', 'W', 'T', 'F', 'S']
 const WEEKDAYS_HI = ['र', 'सो', 'मं', 'बु', 'गु', 'शु', 'श']
@@ -84,6 +86,9 @@ function fmtLong(iso, lang) {
 // lms.js, because a look inside the TTL makes no request at all. Kept well under
 // that TTL so an idle tab picks up promptly once the TTL rolls over.
 const LMS_POLL_MS = 45 * 1000
+// F&B functions + FP valet times: re-read every two minutes while the 15-Day
+// Plan is open (two cheap requests: the list, and three columns of the FP table)
+const FNB_POLL_MS = 2 * 60 * 1000
 
 // "synced 2 min ago". Whole minutes only: this is a freshness reassurance, and a
 // seconds counter ticking next to a calendar reads like something is wrong.
@@ -108,6 +113,7 @@ export default function Valet() {
 
   // desktop shows every venue at once; the dropdown is kept for narrow screens
   const wide = useMediaQuery('(min-width: 900px)')
+  const isMobile = useIsMobile()
 
   const [view, setView] = useState('calendar')
   const today = todayISO()
@@ -131,6 +137,9 @@ export default function Valet() {
   const [creatingDate, setCreatingDate] = useState(null) // ISO -> create modal
   const [createPrefill, setCreatePrefill] = useState(null) // prefill from an LMS event
   const [editingBooking, setEditingBooking] = useState(null) // existing booking being edited
+  // the booking form was opened from the 15-day plan: closing it goes back
+  // there, not to the day view
+  const [fromPlan, setFromPlan] = useState(false)
 
   // admin-editable staffing matrix (DB overrides the built-in defaults)
   const [matrix, setMatrix] = useState(VALET_MATRIX)
@@ -181,6 +190,92 @@ export default function Valet() {
   }, [month, scopeAll, user])
 
   useEffect(() => { load() }, [load])
+
+  // The 15-day plan reads its own window: it crosses month ends, and the
+  // calendar's month is whatever month is being looked at.
+  const [planBookings, setPlanBookings] = useState([])
+  const [planLoading, setPlanLoading] = useState(true)
+  // First day of the plan's fifteen. Today by default; the date picker and the
+  // arrows move it, past dates included, to look back at what was planned.
+  const [planStart, setPlanStart] = useState(() => todayISO())
+  // the latest request wins: stepping quickly through fortnights must not let
+  // a slow earlier answer overwrite a later one
+  const planReq = useRef(0)
+  const loadPlan = useCallback(async () => {
+    const req = ++planReq.current
+    const days = planDates(planStart)
+    let q = supabase.from('valet_bookings').select('*')
+      .gte('event_date', days[0]).lte('event_date', days[days.length - 1])
+      .order('event_time', { ascending: true })
+    if (!scopeAll) q = q.eq('property', user.property)
+    const { data } = await q
+    if (req !== planReq.current) return
+    setPlanBookings(data || [])
+    setPlanLoading(false)
+  }, [scopeAll, user, planStart])
+  useEffect(() => { if (view === 'plan') loadPlan() }, [view, loadPlan])
+
+  // Cancel a booking from the 15-Day Plan's detail window. Asks first; says so
+  // if the delete fails instead of quietly leaving it booked. True once gone.
+  async function cancelPlanBooking(b) {
+    const hi = lang === 'hi'
+    const ok = await confirm({
+      title: hi ? 'वैले बुकिंग रद्द करें?' : 'Cancel this valet booking?',
+      message: t.deleteBookingConfirm,
+      confirmLabel: hi ? 'हाँ, रद्द करें' : 'Yes, cancel it',
+      cancelLabel: hi ? 'नहीं' : 'No, keep it',
+    })
+    if (!ok) return false
+    const { error } = await supabase.from('valet_bookings').delete().eq('id', b.id)
+    if (error) {
+      await confirm({
+        title: hi ? 'रद्द नहीं हुई' : 'Could not cancel',
+        message: error.message, hideCancel: true, danger: false,
+      })
+      return false
+    }
+    load()
+    loadPlan()
+    return true
+  }
+
+  // The functions themselves come from the F&B app's Function Plans — the
+  // same list its FP hub shows — read only once the plan tab is opened.
+  const [fnbFns, setFnbFns] = useState([])
+  const [fnbLoading, setFnbLoading] = useState(false)
+  const [fnbError, setFnbError] = useState('')
+  // F&B functions + FP valet times. Loaded when the plan opens, then kept in
+  // step by themselves, like the LMS feed below: a fresh fetch every
+  // FNB_POLL_MS while the plan is on screen, and again whenever the app comes
+  // back to the front. So a valet time typed into the F&B app shows up here
+  // within a couple of minutes, with no reload. Not while hidden: nobody is
+  // looking. Only the first load shows the spinner; background refreshes swap
+  // the figures in quietly.
+  useEffect(() => {
+    if (view !== 'plan') return undefined
+    let alive = true
+    const pull = (force) => {
+      if (!force) setFnbLoading(true)
+      return loadFnbFunctions({ force })
+        .then((rows) => { if (alive) { setFnbFns(rows); setFnbError('') } })
+        .catch((e) => {
+          if (!alive) return
+          setFnbError(e.message === 'not-configured'
+            ? (lang === 'hi' ? 'F&B ऐप से जुड़ाव सेट नहीं है (VITE_FNB_SUPABASE_URL / _ANON_KEY)' : 'Not connected to the F&B app — VITE_FNB_SUPABASE_URL / VITE_FNB_SUPABASE_ANON_KEY are missing')
+            : (lang === 'hi' ? `F&B से फ़ंक्शन नहीं आए: ${e.message}` : `Could not load functions from F&B: ${e.message}`))
+        })
+        .finally(() => { if (alive && !force) setFnbLoading(false) })
+    }
+    pull(false)
+    const tick = () => { if (document.visibilityState === 'visible') pull(true) }
+    const id = setInterval(tick, FNB_POLL_MS)
+    document.addEventListener('visibilitychange', tick)
+    return () => {
+      alive = false
+      clearInterval(id)
+      document.removeEventListener('visibilitychange', tick)
+    }
+  }, [view, lang])
 
   // LMS confirmed venue events (contracts). Fetched once; grouped by date and
   // scoped to the venues this admin can see + the active property filter.
@@ -234,6 +329,11 @@ export default function Valet() {
     }
   }, [syncLms])
 
+  // Pax from LMS, matched on each F&B function's entry number and date. Kept
+  // BELOW the LMS state on purpose: above it, `lms` is read before it exists
+  // and the whole Valet page throws on render.
+  const planFns = useMemo(() => withLmsPax(fnbFns, lms, lmsDateToIso, to24h), [fnbFns, lms])
+
   // Recomputed on every tick so the label counts up between syncs.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const lmsAge = useMemo(() => lmsContractsAge(), [lmsTick])
@@ -285,8 +385,8 @@ export default function Valet() {
     })
   }
 
-  const openCreate = (iso, prefill = null) => { setSelectedDate(null); setCreatePrefill(prefill); setCreatingDate(iso || today) }
-  const openEdit = (booking) => { setSelectedDate(null); setEditingBooking(booking); setCreatingDate(booking.event_date) }
+  const openCreate = (iso, prefill = null, plan = false) => { setSelectedDate(null); setFromPlan(plan); setCreatePrefill(prefill); setCreatingDate(iso || today) }
+  const openEdit = (booking, plan = false) => { setSelectedDate(null); setFromPlan(plan); setEditingBooking(booking); setCreatingDate(booking.event_date) }
 
   // Back to the day it was opened from, not out to the calendar.
   //
@@ -300,7 +400,9 @@ export default function Valet() {
   // `creatingDate` is the day in all three cases, including an edit, where it
   // was set from the booking's own date.
   const closeCreate = () => {
-    setSelectedDate(creatingDate)
+    // from the plan, back to the plan — the day view would cover it
+    if (!fromPlan) setSelectedDate(creatingDate)
+    setFromPlan(false)
     setCreatingDate(null)
     setCreatePrefill(null)
     setEditingBooking(null)
@@ -332,6 +434,9 @@ export default function Valet() {
       <Tabs
         tabs={[
           { key: 'calendar', label: t.calendar },
+          // Venues down the side, the next 15 days across — pax, timing and
+          // valet staff per function, the way the F&B prospectus reads.
+          { key: 'plan', label: lang === 'hi' ? '15 दिन का प्लान' : '15-Day Plan' },
           { key: 'calculator', label: t.calculator },
           // These two read the LIVE valet parking system — a different
           // Supabase project. Everything above them is our own bookings table.
@@ -346,52 +451,67 @@ export default function Valet() {
         <ValetRecords visibleProps={visibleProps} scopeAll={scopeAll} />
       ) : view === 'analytics' ? (
         <ValetAnalytics visibleProps={visibleProps} scopeAll={scopeAll} />
+      ) : view === 'plan' ? (
+        <ValetPlan
+          C={C} lang={lang} today={today} maxDate={maxDate}
+          visibleProps={visibleProps} scopeAll={scopeAll}
+          start={planStart} onStartChange={setPlanStart}
+          bookings={planBookings} loading={planLoading}
+          functions={planFns} fnLoading={fnbLoading || lmsLoading} fnError={fnbError}
+          matrix={matrix} valetById={valetById}
+          onEditBooking={(b) => openEdit(b, true)}
+          onCancelBooking={cancelPlanBooking}
+          onCreate={(iso, prefill) => openCreate(iso, prefill, true)}
+        />
       ) : view === 'calculator' ? (
         <Calculator C={C} t={t} lang={lang} visibleProps={visibleProps} defaultProp={defaultProp} matrix={matrix} canEdit={scopeAll} onMatrixSaved={loadMatrix} />
       ) : (
         <>
-          {/* property filter — only for admins who oversee all properties */}
-          {scopeAll && (wide ? (
-            // each chip carries the venue's own dot colour, so the filter reads
-            // as the same language as the dots on the grid below it
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 14 }}>
-              <FilterChip active={propFilter === 'all'} onClick={() => setPropFilter('all')}>{t.all}</FilterChip>
-              {PROPERTIES.map((p) => (
-                <FilterChip
-                  key={p.code}
-                  dot={VENUE_COLORS[p.code]}
-                  dotRing={VENUE_DOT_RING}
-                  active={propFilter === p.code}
-                  onClick={() => setPropFilter(p.code)}
-                >
-                  {propName(p.code, lang)}
-                </FilterChip>
-              ))}
-            </div>
-          ) : (
-            <div style={{ marginBottom: 14, maxWidth: 320 }}>
-              <FilterField label={t.properties}>
-                <select style={filterStyle(C)} value={propFilter} onChange={(e) => setPropFilter(e.target.value)}>
-                  <option value="all">{t.all}</option>
-                  {PROPERTIES.map((p) => <option key={p.code} value={p.code}>{propName(p.code, lang)}</option>)}
-                </select>
-              </FilterField>
-            </div>
-          ))}
-
-          {/* The Bookings tab's sheet, reachable without leaving the calendar.
-              Its own row rather than tucked into the filter chips: an admin
-              posted to one venue has no chip row at all, and the button must
-              still be there. */}
-          <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 12 }}>
-            <Button variant="primary" onClick={exportUpcoming} disabled={exporting} style={{ padding: '8px 13px', fontSize: 13 }}>
-              <Icon name="download" size={15} color="#fff" style={{ marginRight: 5 }} />
+          {/* One toolbar row: the property filter (admins who oversee every
+              venue) on the left, the export on the right. The export sits in
+              this row whether or not there is a filter — an admin posted to one
+              venue has no filter at all, and the button must still be there. */}
+          <div style={{ display: 'flex', alignItems: 'flex-end', gap: 8, flexWrap: 'wrap', marginBottom: 12 }}>
+            {scopeAll && (wide ? (
+              // each chip carries the venue's own dot colour, so the filter reads
+              // as the same language as the dots on the grid below it
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', flex: '1 1 auto', minWidth: 0 }}>
+                <FilterChip active={propFilter === 'all'} onClick={() => setPropFilter('all')}>{t.all}</FilterChip>
+                {PROPERTIES.map((p) => (
+                  <FilterChip
+                    key={p.code}
+                    dot={VENUE_COLORS[p.code]}
+                    dotRing={VENUE_DOT_RING}
+                    active={propFilter === p.code}
+                    onClick={() => setPropFilter(p.code)}
+                  >
+                    {propName(p.code, lang)}
+                  </FilterChip>
+                ))}
+              </div>
+            ) : (
+              <div style={{ flex: '1 1 150px', minWidth: 0, maxWidth: 320 }}>
+                <FilterField label={t.properties}>
+                  <select style={{ ...filterStyle(C), padding: '9px 12px' }} value={propFilter} onChange={(e) => setPropFilter(e.target.value)}>
+                    <option value="all">{t.all}</option>
+                    {PROPERTIES.map((p) => <option key={p.code} value={p.code}>{propName(p.code, lang)}</option>)}
+                  </select>
+                </FilterField>
+              </div>
+            ))}
+            <Button
+              variant="primary"
+              onClick={exportUpcoming}
+              disabled={exporting}
+              style={{ marginLeft: 'auto', padding: '9px 14px', minHeight: 40, fontSize: 13, whiteSpace: 'nowrap' }}
+            >
+              {exporting ? <Spinner size={15} color="#fff" /> : <Icon name="download" size={15} color="#fff" />}
               {t.exportPdf}
             </Button>
           </div>
 
           {/* month navigator */}
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 10 }}>
             <button onClick={() => shiftMonth(-1)} disabled={!canPrev} style={navBtn(C, !canPrev)} aria-label={t.prevMonth}>
               <Icon name="chevronLeft" size={18} color={canPrev ? C.text : C.faint} />
             </button>
@@ -406,44 +526,47 @@ export default function Valet() {
               two states are still worth showing: a calendar that quietly changes
               under you is unsettling, and a stale one you cannot tell is stale is
               worse. */}
-          {lmsLoading ? (
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10, padding: '2px 2px 0', fontSize: 12.5, color: C.tl }}>
-              <Spinner size={14} /> {t.loadingEvents}
-            </div>
-          ) : (
-            <div style={{ display: 'flex', alignItems: 'center', gap: 7, marginBottom: 10, padding: '2px 2px 0', fontSize: 12.5, color: lmsError ? C.red : C.tl }}>
-              {lmsError ? <><Icon name="warning" size={14} color={C.red} /> {t.eventsLoadFailed}</>
-                : lmsSyncing ? <><Spinner size={14} /> {t.syncing}</>
-                : <><Icon name="check" size={13} color={C.green} /> {syncedAgoLabel(lmsAge, t)}</>}
-            </div>
-          )}
-
-          {/* which colour is which venue — dots alone would be a guessing game */}
-          {!lmsLoading && Object.keys(lmsByDate).length > 0 && (
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px 14px', alignItems: 'center', marginBottom: 10, padding: '2px 2px 0' }}>
-              {/* only venues that have their own colour — a venue the CRM does not
-                  know (no LMS id) would otherwise borrow another venue's hue */}
-              {visibleProps.filter((pr) => VENUE_COLORS[pr.code]).map((pr) => (
-                <span key={pr.code} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12, color: C.tl }}>
-                  <span style={{ width: 10, height: 10, borderRadius: '50%', background: VENUE_COLORS[pr.code], boxShadow: `inset 0 0 0 1px ${VENUE_DOT_RING}`, flexShrink: 0 }} />
-                  {propName(pr.code, lang)}
-                </span>
-              ))}
-            </div>
-          )}
+          {/* The legend (which colour is which venue) and the sync status share
+              one line: two quiet captions do not each need a row above the grid. */}
+          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '6px 14px', marginBottom: 10, padding: '0 2px' }}>
+            {/* dots alone would be a guessing game */}
+            {!lmsLoading && Object.keys(lmsByDate).length > 0 ? (
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 12px', alignItems: 'center', minWidth: 0 }}>
+                {/* only venues that have their own colour — a venue the CRM does not
+                    know (no LMS id) would otherwise borrow another venue's hue */}
+                {visibleProps.filter((pr) => VENUE_COLORS[pr.code]).map((pr) => (
+                  <span key={pr.code} style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 12, color: C.tl }}>
+                    <span style={{ width: 9, height: 9, borderRadius: '50%', background: VENUE_COLORS[pr.code], boxShadow: `inset 0 0 0 1px ${VENUE_DOT_RING}`, flexShrink: 0 }} />
+                    {propName(pr.code, lang)}
+                  </span>
+                ))}
+              </div>
+            ) : <span />}
+            {lmsLoading ? (
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12, color: C.tl, marginLeft: 'auto' }}>
+                <Spinner size={13} /> {t.loadingEvents}
+              </span>
+            ) : (
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12, color: lmsError ? C.red : C.faint, marginLeft: 'auto' }}>
+                {lmsError ? <><Icon name="warning" size={13} color={C.red} /> {t.eventsLoadFailed}</>
+                  : lmsSyncing ? <><Spinner size={13} /> {t.syncing}</>
+                  : <><Icon name="check" size={12} color={C.green} /> {syncedAgoLabel(lmsAge, t)}</>}
+              </span>
+            )}
+          </div>
 
           {loading ? (
             <Loader label={t.loading} />
           ) : (
-            <Card style={{ padding: 10 }}>
+            <Card style={{ padding: isMobile ? 8 : 12 }}>
               {/* weekday header */}
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 5, marginBottom: 5 }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: isMobile ? 4 : 6, marginBottom: 6 }}>
                 {weekdays(lang).map((w, i) => (
-                  <div key={i} style={{ textAlign: 'center', fontSize: 12, fontWeight: 700, color: C.tl }}>{w}</div>
+                  <div key={i} style={{ textAlign: 'center', fontSize: 11.5, fontWeight: 700, color: C.faint, letterSpacing: '0.02em' }}>{w}</div>
                 ))}
               </div>
               {/* day grid */}
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 5 }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: isMobile ? 4 : 6 }}>
                 {cells.map((d, i) => {
                   if (d == null) return <div key={i} />
                   const iso = ymd(month.y, month.m, d)
@@ -561,9 +684,9 @@ export default function Valet() {
         <CreateModal
           C={C} t={t} lang={lang} user={user} visibleProps={visibleProps} defaultProp={defaultProp} matrix={matrix}
           valetVendors={valetVendors}
-          date={creatingDate} minDate={today} maxDate={maxDate} existing={bookings} prefill={createPrefill} editing={editingBooking}
+          date={creatingDate} minDate={today} maxDate={maxDate} existing={fromPlan ? planBookings : bookings} prefill={createPrefill} editing={editingBooking}
           onClose={closeCreate}
-          onSaved={() => { closeCreate(); load() }}
+          onSaved={() => { closeCreate(); load(); loadPlan() }}
         />
       )}
     </div>
@@ -627,7 +750,7 @@ function MonthPicker({ C, lang, month, onPick }) {
         aria-label={lang === 'hi' ? 'महीना चुनें' : 'Pick a month'}
         style={{
           display: 'inline-flex', alignItems: 'center', gap: 7,
-          padding: '5px 11px', borderRadius: 999, cursor: 'pointer',
+          minHeight: 40, padding: '6px 12px', borderRadius: 999, cursor: 'pointer',
           background: open ? C.cardAlt : 'transparent',
           border: `1px solid ${open ? C.borderStrong : 'transparent'}`,
           fontSize: 16, fontWeight: 800, color: C.text,
@@ -641,7 +764,7 @@ function MonthPicker({ C, lang, month, onPick }) {
         <div
           style={{
             position: 'absolute', top: 'calc(100% + 6px)', left: '50%', transform: 'translateX(-50%)',
-            zIndex: 60, width: 290, padding: 14,
+            zIndex: 60, width: 'min(290px, calc(100vw - 32px))', padding: 14,
             background: C.card, border: `1px solid ${C.borderStrong}`,
             borderRadius: 16, boxShadow: C.shadowLg || C.shadow,
           }}
@@ -679,7 +802,7 @@ function MonthPicker({ C, lang, month, onPick }) {
                   type="button"
                   onClick={() => { onPick({ y: year, m }); setOpen(false) }}
                   style={{
-                    padding: '9px 0', borderRadius: 10, cursor: 'pointer',
+                    padding: '11px 0', borderRadius: 10, cursor: 'pointer',
                     fontSize: 13, fontWeight: on ? 800 : 600,
                     background: on ? C.brandBg : 'transparent',
                     color: on ? '#fff' : C.text,
@@ -702,7 +825,7 @@ function MonthPicker({ C, lang, month, onPick }) {
 
 const arrowBtn = (C, off) => ({
   display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-  width: 30, height: 30, borderRadius: 9,
+  width: 36, height: 36, borderRadius: 10,
   background: 'transparent', border: `1px solid ${off ? C.border : C.borderStrong}`,
   cursor: off ? 'not-allowed' : 'pointer', opacity: off ? 0.45 : 1,
 })
@@ -754,17 +877,22 @@ function DayModal({ C, t, date, list, lmsList = [], lmsError = '', lmsCount, sco
             : null
       }
     >
+      <SubHead C={C} icon="valet" count={list.length || null}>{t.valetBooking}</SubHead>
       {list.length === 0 ? (
-        <EmptyState icon="calendar" title={t.noBookings} />
+        // A line, not the full-size empty state: this window has a second
+        // section under it, and a 130px "nothing here" pushed that off a phone.
+        <div style={{
+          display: 'flex', alignItems: 'center', gap: 8, padding: '12px 14px', borderRadius: 12,
+          background: C.cardAlt, border: `1px dashed ${C.borderStrong}`, fontSize: 13.5, color: C.tl,
+        }}>
+          <Icon name="calendar" size={16} color={C.faint} /> {t.noBookings}
+        </div>
       ) : (
-        <>
-          <div style={{ fontSize: 14, fontWeight: 800, color: C.text, marginBottom: 10 }}>{t.valetBooking}</div>
-          <div style={{ display: 'grid', gap: 12 }}>
-            {list.map((b) => (
-              <BookingCard key={b.id} C={C} t={t} lang={lang} b={b} scopeAll={scopeAll} matrix={matrix} valetById={valetById} busy={busy} onEdit={() => onEdit?.(b)} onDelete={() => del(b.id)} />
-            ))}
-          </div>
-        </>
+        <div style={{ display: 'grid', gap: 10 }}>
+          {list.map((b) => (
+            <BookingCard key={b.id} C={C} t={t} lang={lang} b={b} scopeAll={scopeAll} matrix={matrix} valetById={valetById} busy={busy} onEdit={() => onEdit?.(b)} onDelete={() => del(b.id)} />
+          ))}
+        </div>
       )}
 
       {/* confirmed venue events + contract details from the LMS for this date */}
@@ -822,11 +950,10 @@ function LmsVenuePanel({ C, t, date, list = [], booked = [], error = '', isPast 
   })
 
   return (
-    <div style={{ marginTop: 18, paddingTop: 16, borderTop: `1px solid ${C.border}` }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
-        <Icon name="calendar" size={16} color={C.maroon} />
-        <span style={{ fontSize: 14, fontWeight: 800, color: C.text }}>Venue events (LMS)</span>
-      </div>
+    <div style={{ marginTop: 16, paddingTop: 14, borderTop: `1px solid ${C.border}` }}>
+      <SubHead C={C} icon="calendar" count={open.length || null}>
+        {lang === 'hi' ? 'वेन्यू इवेंट (LMS)' : 'Venue events (LMS)'}
+      </SubHead>
 
       {error ? (
         <div style={{ background: C.rBg, color: C.red, fontSize: 12.5, borderRadius: 10, padding: '9px 12px' }}>
@@ -863,8 +990,8 @@ function LmsVenuePanel({ C, t, date, list = [], booked = [], error = '', isPast 
           )}
           {open.map((c) => (
             <div key={c.rowId} style={{ background: C.cardAlt, border: `1px solid ${C.border}`, borderRadius: 12, padding: 12 }}>
-              <div style={{ fontWeight: 700, fontSize: 14 }}>{c.customer || c.functionType || 'Venue event'}</div>
-              <div style={{ fontSize: 12.5, color: C.tl, marginTop: 3, display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+              <div style={{ fontWeight: 700, fontSize: 14.5, color: C.text, overflowWrap: 'anywhere' }}>{c.customer || c.functionType || 'Venue event'}</div>
+              <div style={{ fontSize: 12.5, color: C.tl, marginTop: 5, display: 'flex', flexWrap: 'wrap', gap: '4px 12px' }}>
                 {c.time && <Meta C={C} icon="clock" text={fmtTime(c.time)} />}
                 {c.guests != null && <Meta C={C} icon="team" text={`${c.guests} pax`} />}
                 {c.functionType && <Meta C={C} icon="star" text={String(c.functionType)} />}
@@ -873,11 +1000,13 @@ function LmsVenuePanel({ C, t, date, list = [], booked = [], error = '', isPast 
               </div>
 
               {!isPast && onCreateFrom && (
-                <div style={{ marginTop: 10 }}>
-                  <Button variant="soft" onClick={() => onCreateFrom(prefillFrom(c))} style={{ padding: '7px 12px', fontSize: 12.5 }}>
-                    <Icon name="plus" size={14} color={C.maroon} style={{ marginRight: 4 }} /> {t.valetBooking}
-                  </Button>
-                </div>
+                <Button
+                  variant="soft"
+                  onClick={() => onCreateFrom(prefillFrom(c))}
+                  style={{ marginTop: 10, padding: '8px 14px', minHeight: 40, fontSize: 13 }}
+                >
+                  <Icon name="plus" size={15} color={C.maroon} /> {t.valetBooking}
+                </Button>
               )}
             </div>
           ))}
@@ -898,28 +1027,30 @@ function BookingCard({ C, t, lang, b, scopeAll, matrix, valetById = {}, busy, on
     : (alloc ? alloc.total : b.staff_total)
   return (
     <Card style={{ padding: 14 }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10 }}>
-        <div style={{ minWidth: 0 }}>
-          <div style={{ fontWeight: 700, fontSize: 15 }}>{b.customer_name || '—'}</div>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 }}>
+        <div style={{ minWidth: 0, flex: 1 }}>
+          <div style={{ fontWeight: 700, fontSize: 15, color: C.text, overflowWrap: 'anywhere' }}>{b.customer_name || '—'}</div>
           {scopeAll && (
             <div style={{ fontSize: 12.5, fontWeight: 600, color: C.tl, marginTop: 3, display: 'flex', alignItems: 'center', gap: 4 }}>
               <Icon name="pin" size={13} color={C.tl} /> {propName(b.property, lang)}
             </div>
           )}
         </div>
-        <div style={{ display: 'flex', gap: 6, flexShrink: 0 }}>
+        {/* 40px squares with a tint each: bare 18px icons were too small to hit
+            with a thumb, and delete sat close enough to edit to be hit instead. */}
+        <div style={{ display: 'flex', gap: 8, flexShrink: 0 }}>
           {onEdit && (
-            <button onClick={onEdit} disabled={busy} style={{ background: 'transparent', color: C.maroon }} aria-label={t.editBooking}>
-              <Icon name="edit" size={18} color={C.maroon} />
+            <button onClick={onEdit} disabled={busy} style={iconBtn(C, C.maroonSoft)} aria-label={t.editBooking} title={t.editBooking}>
+              <Icon name="edit" size={17} color={C.maroon} />
             </button>
           )}
-          <button onClick={onDelete} disabled={busy} style={{ background: 'transparent', color: C.red }} aria-label={t.delete}>
-            <Icon name="trash" size={18} color={C.red} />
+          <button onClick={onDelete} disabled={busy} style={iconBtn(C, C.rBg)} aria-label={t.delete} title={t.delete}>
+            <Icon name="trash" size={17} color={C.red} />
           </button>
         </div>
       </div>
 
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 12px', marginTop: 8 }}>
         {b.event_time && <Meta C={C} icon="clock" text={fmtTime(b.event_time)} />}
         {/* Same star the unbooked event card uses, so "Wedding" looks like the
             same fact before and after it becomes a booking. */}
@@ -943,56 +1074,82 @@ function BookingCard({ C, t, lang, b, scopeAll, matrix, valetById = {}, busy, on
       </div>
 
       {(breakdown || total != null) && (
-        <div style={{ marginTop: 12, background: C.bg, borderRadius: 10, padding: '10px 12px' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <div style={{ marginTop: 12, background: C.cardAlt, border: `1px solid ${C.border}`, borderRadius: 10, padding: '10px 12px' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
             <span style={{ fontSize: 13, fontWeight: 700, color: C.tl }}>{t.staffNeeded}</span>
-            <span style={{ fontSize: 18, fontWeight: 800, color: C.maroon }}>{total ?? 0}</span>
+            <span style={{ fontSize: 20, fontWeight: 800, color: C.maroon, fontVariantNumeric: 'tabular-nums', lineHeight: 1 }}>{total ?? 0}</span>
           </div>
           {breakdown && (
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
               {breakdown.filter((x) => x.count > 0).map((x) => (
-                <Badge key={x.role}>{x.role}: {x.count}</Badge>
+                <Badge key={x.role} bg={C.card}>{x.role}: {x.count}</Badge>
               ))}
             </div>
           )}
         </div>
       )}
 
-      {b.notes && <p style={{ fontSize: 13.5, color: C.tl, marginTop: 10, lineHeight: 1.5 }}>{b.notes}</p>}
+      {b.notes && <p style={{ fontSize: 13, color: C.tl, marginTop: 10, lineHeight: 1.5, overflowWrap: 'anywhere' }}>{b.notes}</p>}
     </Card>
+  )
+}
+
+const iconBtn = (C, bg) => ({
+  width: 40, height: 40, borderRadius: 11, background: bg, border: 'none',
+  display: 'grid', placeItems: 'center', cursor: 'pointer', flexShrink: 0,
+})
+
+// One heading style for the sections inside the day window, so "bookings" and
+// "venue events" read as two halves of the same thing.
+function SubHead({ C, icon, count, children }) {
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
+      <Icon name={icon} size={16} color={C.maroon} />
+      <span style={{ fontSize: 14, fontWeight: 800, color: C.text }}>{children}</span>
+      {count != null && (
+        <span style={{
+          fontSize: 11.5, fontWeight: 800, color: C.tl, background: C.cardAlt,
+          border: `1px solid ${C.border}`, borderRadius: 999, padding: '1px 8px',
+          fontVariantNumeric: 'tabular-nums',
+        }}>
+          {count}
+        </span>
+      )}
+    </div>
   )
 }
 
 function Meta({ C, icon, text }) {
   return (
-    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 13, color: C.tl }}>
-      <Icon name={icon} size={14} color={C.tl} /> {text}
+    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 13, color: C.tl, minWidth: 0, overflowWrap: 'anywhere' }}>
+      <Icon name={icon} size={14} color={C.tl} style={{ flexShrink: 0 }} /> {text}
     </span>
   )
 }
 
 // role tiles + total staff — shared by the calculator and the booking form
 function StaffBreakdown({ C, result }) {
+  const t = useT()
   return (
     <>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(108px, 1fr))', gap: 10 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(96px, 1fr))', gap: 8 }}>
         {result.breakdown.map((b) => {
           const on = b.count > 0
           return (
             <div key={b.role} style={{
               position: 'relative', overflow: 'hidden', background: C.card, border: `1px solid ${C.border}`,
-              borderRadius: 12, padding: '15px 10px 12px', textAlign: 'center',
+              borderRadius: 12, padding: '12px 8px 10px', textAlign: 'center', minWidth: 0,
             }}>
               <span style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 3, background: C.brandBg, opacity: on ? 1 : 0.15 }} />
-              <div style={{ fontSize: 30, fontWeight: 800, lineHeight: 1, letterSpacing: '-0.02em', color: on ? C.text : C.faint, fontVariantNumeric: 'tabular-nums' }}>{b.count}</div>
-              <div style={{ fontSize: 12.5, color: C.tl, fontWeight: 600, marginTop: 7 }}>{b.role}</div>
+              <div style={{ fontSize: 26, fontWeight: 800, lineHeight: 1, letterSpacing: '-0.02em', color: on ? C.text : C.faint, fontVariantNumeric: 'tabular-nums' }}>{b.count}</div>
+              <div style={{ fontSize: 12.5, color: C.tl, fontWeight: 600, marginTop: 6, overflowWrap: 'anywhere' }}>{b.role}</div>
             </div>
           )
         })}
       </div>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 12, background: C.maroonSoft, borderRadius: 12, padding: '12px 16px' }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginTop: 10, background: C.maroonSoft, borderRadius: 12, padding: '10px 14px' }}>
         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontWeight: 700, color: C.maroon }}>
-          <Icon name="team" size={18} color={C.maroon} /> Total staff
+          <Icon name="team" size={18} color={C.maroon} /> {t.totalStaff || 'Total staff'}
         </span>
         <span style={{ fontWeight: 800, color: C.maroon, fontSize: 24, letterSpacing: '-0.02em', fontVariantNumeric: 'tabular-nums' }}>{result.total}</span>
       </div>
@@ -1181,19 +1338,20 @@ function CreateModal({ C, t, lang, user, visibleProps, defaultProp, date, minDat
       }
     >
       {noneAvailable && (
-        <div style={{ background: C.rBg, color: C.red, fontSize: 13, fontWeight: 600, borderRadius: 10, padding: '10px 12px', marginBottom: 14 }}>
+        <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8, background: C.rBg, color: C.red, fontSize: 13, fontWeight: 600, borderRadius: 10, padding: '10px 12px', marginBottom: 14 }}>
+          <Icon name="warning" size={15} color={C.red} style={{ flexShrink: 0, marginTop: 1 }} />
           {t.dateFullyBooked}
         </div>
       )}
       <div style={{ display: 'flex', gap: 10 }}>
-        <div style={{ flex: 1 }}>
+        <div style={{ flex: 1, minWidth: 0 }}>
           <Field label={t.properties}>
             <select style={inputStyle(C)} value={form.property} onChange={set('property')} disabled={availableProps.length <= 1}>
               {availableProps.map((p) => <option key={p.code} value={p.code}>{propName(p.code, lang)}</option>)}
             </select>
           </Field>
         </div>
-        <div style={{ flex: 1 }}>
+        <div style={{ flex: 1, minWidth: 0 }}>
           <Field label={t.guestCount}>
             <input
               ref={fieldRef.guests}
@@ -1212,12 +1370,12 @@ function CreateModal({ C, t, lang, user, visibleProps, defaultProp, date, minDat
       )}
 
       <div style={{ display: 'flex', gap: 10 }}>
-        <div style={{ flex: 1 }}>
+        <div style={{ flex: 1, minWidth: 0 }}>
           <Field label={t.dateLabel} error={fieldErr.event_date}>
             <input ref={fieldRef.event_date} type="date" min={minDate} max={maxDate} style={inputStyle(C)} value={form.event_date} onChange={onDate} />
           </Field>
         </div>
-        <div style={{ flex: 1 }}>
+        <div style={{ flex: 1, minWidth: 0 }}>
           <Field label={`${t.eventTime} (${t.optional})`}>
             <input type="time" style={inputStyle(C)} value={to24h(form.event_time)} onChange={set('event_time')} />
           </Field>
@@ -1266,25 +1424,31 @@ function CreateModal({ C, t, lang, user, visibleProps, defaultProp, date, minDat
 
       {/* staffing breakdown from the matrix, with an admin edit/override option */}
       {(alloc || manual) && (
-        <div style={{ background: C.cardAlt, border: `1px solid ${C.border}`, borderRadius: 12, padding: 14, marginBottom: 14 }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 12 }}>
-            <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        <div style={{ background: C.cardAlt, border: `1px solid ${C.border}`, borderRadius: 12, padding: 12, marginBottom: 14 }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 10 }}>
+            <span style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
               <Icon name="valet" size={18} color={C.maroon} />
               <span style={{ fontSize: 14, fontWeight: 700, color: C.text }}>{t.staffNeeded}</span>
             </span>
-            {editStaff ? (
-              <button onClick={useAuto} style={{ background: 'transparent', color: C.maroon, fontSize: 12.5, fontWeight: 600 }}>{t.useAuto}</button>
-            ) : (
-              <button onClick={startEdit} style={{ background: 'transparent', color: C.maroon, fontSize: 12.5, fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                <Icon name="edit" size={14} color={C.maroon} /> {t.edit}
-              </button>
-            )}
+            {/* A real button, not bare text: it was a 16px-tall tap target. */}
+            <button
+              onClick={editStaff ? useAuto : startEdit}
+              style={{
+                display: 'inline-flex', alignItems: 'center', gap: 5, flexShrink: 0,
+                minHeight: 36, padding: '6px 12px', borderRadius: 999,
+                background: C.maroonSoft, color: C.maroon, border: 'none',
+                fontSize: 12.5, fontWeight: 700, cursor: 'pointer',
+              }}
+            >
+              {!editStaff && <Icon name="edit" size={14} color={C.maroon} />}
+              {editStaff ? t.useAuto : t.edit}
+            </button>
           </div>
 
           {/* What kind of night this is. Two named choices rather than an
               unlabelled switch: "heavy" alone does not say what the other
               position means, and this one changes the staffing below it. */}
-          <div style={{ display: 'flex', gap: 3, padding: 3, background: C.bg, border: `1px solid ${C.border}`, borderRadius: 999, marginBottom: 12 }}>
+          <div style={{ display: 'flex', gap: 3, padding: 3, background: C.card, border: `1px solid ${C.border}`, borderRadius: 999, marginBottom: 10 }}>
             {[
               { key: false, label: lang === 'hi' ? 'सामान्य तारीख़' : 'Light date' },
               { key: true, label: lang === 'hi' ? 'भारी तारीख़' : 'Heavy date' },
@@ -1297,8 +1461,8 @@ function CreateModal({ C, t, lang, user, visibleProps, defaultProp, date, minDat
                   onClick={() => setHeavy(o.key)}
                   aria-pressed={on}
                   style={{
-                    flex: 1, padding: '7px 10px', borderRadius: 999, whiteSpace: 'nowrap',
-                    fontSize: 12.5, fontWeight: on ? 700 : 600,
+                    flex: 1, minHeight: 36, padding: '7px 10px', borderRadius: 999, whiteSpace: 'nowrap',
+                    fontSize: 13, fontWeight: on ? 700 : 600,
                     background: on ? C.brandBg : 'transparent',
                     color: on ? '#fff' : C.tl,
                     border: 'none', cursor: 'pointer',
@@ -1312,9 +1476,9 @@ function CreateModal({ C, t, lang, user, visibleProps, defaultProp, date, minDat
 
           {editStaff ? (
             <>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(104px, 1fr))', gap: 10, marginBottom: 12 }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(96px, 1fr))', gap: 8, marginBottom: 12 }}>
                 {(manual || []).map((x, i) => (
-                  <div key={x.role} style={{ background: C.bg, borderRadius: 10, padding: 10, textAlign: 'center' }}>
+                  <div key={x.role} style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 12, padding: 8, textAlign: 'center', minWidth: 0 }}>
                     <input
                       {...wholeNumberField((v) => setRoleCount(i, v))}
                       value={x.count}
@@ -1324,8 +1488,8 @@ function CreateModal({ C, t, lang, user, visibleProps, defaultProp, date, minDat
                   </div>
                 ))}
               </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', padding: '12px 4px 0', borderTop: `1px solid ${C.border}` }}>
-                <span style={{ fontWeight: 700 }}>{t.totalStaff}</span>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 4px 0', borderTop: `1px solid ${C.border}` }}>
+                <span style={{ fontWeight: 700, color: C.text }}>{t.totalStaff}</span>
                 <span style={{ fontWeight: 800, color: C.maroon, fontSize: 20 }}>{effTotal ?? 0}</span>
               </div>
             </>
@@ -1365,17 +1529,25 @@ function CreateModal({ C, t, lang, user, visibleProps, defaultProp, date, minDat
           )}
           {!manual && alloc?.extrapolated && (
             <div style={{ fontSize: 11.5, color: C.tl, marginTop: 8 }}>
-              Estimated — beyond the staffing table; numbers scaled up.
+              {lang === 'hi'
+                ? 'अनुमान — स्टाफ़ टेबल से ज़्यादा मेहमान; संख्या बढ़ाकर निकाली गई।'
+                : 'Estimated — beyond the staffing table; numbers scaled up.'}
             </div>
           )}
         </div>
       )}
 
-      <Field label={`Notes (${t.optional})`}>
+      <Field label={`${t.notes || 'Notes'} (${t.optional})`}>
         <textarea rows={2} style={{ ...inputStyle(C), resize: 'vertical' }} value={form.notes} onChange={set('notes')} />
       </Field>
 
-      {err && <div style={{ color: C.red, fontSize: 13 }}>{err}</div>}
+      {/* Boxed, so a failed save is noticed at the bottom of a long form. */}
+      {err && (
+        <div role="alert" style={{ display: 'flex', alignItems: 'flex-start', gap: 8, background: C.rBg, color: C.red, fontSize: 13, fontWeight: 600, borderRadius: 10, padding: '10px 12px' }}>
+          <Icon name="warning" size={15} color={C.red} style={{ flexShrink: 0, marginTop: 1 }} />
+          {err}
+        </div>
+      )}
     </Modal>
   )
 }
@@ -1481,91 +1653,98 @@ function Calculator({ C, t, lang, visibleProps, defaultProp, matrix, canEdit, on
   const guestsOver = overGuestLimit(guests)
   const result = guests && !guestsOver ? allocateValet(property, guests, matrix) : null
 
+  // Side by side from 900px: the inputs and their answer read as one row
+  // instead of a short form sitting over a wide empty card.
+  const wideCalc = useMediaQuery('(min-width: 900px)')
+  const hi = lang === 'hi'
+
   return (
     <div>
-      <Card style={{ marginBottom: 16 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16 }}>
-          <span style={{ width: 40, height: 40, borderRadius: 11, background: C.maroonSoft, display: 'grid', placeItems: 'center' }}>
-            <Icon name="valet" size={22} color={C.maroon} />
-          </span>
-          <div>
-            <div style={{ fontWeight: 800, fontSize: 16, color: C.text, letterSpacing: '-0.01em' }}>{t.calculator}</div>
-            <div style={{ fontSize: 12.5, color: C.tl, marginTop: 1 }}>Estimate valet staff by property and guest count</div>
+      <div style={{
+        display: 'grid', gap: 12, alignItems: 'start', marginBottom: 12,
+        gridTemplateColumns: wideCalc ? 'minmax(0, 5fr) minmax(0, 7fr)' : 'minmax(0, 1fr)',
+      }}>
+        <Card>
+          <div style={{ fontSize: 13, color: C.tl, marginBottom: 12, lineHeight: 1.45 }}>
+            {hi ? 'प्रॉपर्टी और मेहमानों की गिनती से वैले स्टाफ़ का अनुमान' : 'Estimate valet staff by property and guest count'}
           </div>
-        </div>
-        <div style={{ display: 'flex', gap: 10 }}>
-          <div style={{ flex: 1 }}>
-            <Field label={t.properties}>
-              <select style={inputStyle(C)} value={property} onChange={(e) => { setProperty(e.target.value); setEditing(false) }} disabled={visibleProps.length <= 1}>
-                {visibleProps.map((p) => <option key={p.code} value={p.code}>{propName(p.code, lang)}</option>)}
-              </select>
-            </Field>
+          <div style={{ display: 'flex', gap: 10 }}>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <Field label={t.properties}>
+                <select style={inputStyle(C)} value={property} onChange={(e) => { setProperty(e.target.value); setEditing(false) }} disabled={visibleProps.length <= 1}>
+                  {visibleProps.map((p) => <option key={p.code} value={p.code}>{propName(p.code, lang)}</option>)}
+                </select>
+              </Field>
+            </div>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <Field label={t.guestCount}>
+                <input type="number" inputMode="numeric" min={0} max={MAX_GUESTS} style={inputStyle(C)} value={guests} onChange={(e) => setGuests(digitsOnly(e.target.value))} placeholder={`max ${MAX_GUESTS}`} />
+              </Field>
+            </div>
           </div>
-          <div style={{ flex: 1 }}>
-            <Field label={t.guestCount}>
-              <input type="number" min={0} max={MAX_GUESTS} style={inputStyle(C)} value={guests} onChange={(e) => setGuests(digitsOnly(e.target.value))} placeholder={`max ${MAX_GUESTS}`} />
-            </Field>
-          </div>
-        </div>
-        {guestsOver && (
-          <div style={{ display: 'flex', alignItems: 'center', gap: 7, color: C.red, fontSize: 12.5, fontWeight: 600, marginTop: 2 }}>
-            <Icon name="warning" size={14} color={C.red} /> {t.guestLimitExceeded}
-          </div>
-        )}
-      </Card>
-
-      {result ? (
-        <Card style={{ marginBottom: 16 }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 14 }}>
-            <span style={{ fontWeight: 800, fontSize: 15, color: C.text }}>{result.property}</span>
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 600, color: C.tl, background: C.cardAlt, border: `1px solid ${C.border}`, borderRadius: 999, padding: '4px 11px' }}>
-              <Icon name="team" size={14} color={C.tl} /> {guests} guests
-            </span>
-          </div>
-
-          {result.extrapolated && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: C.yBg, color: C.text, fontSize: 12.5, borderRadius: 10, padding: '9px 12px', marginBottom: 14 }}>
-              <Icon name="info" size={15} color={C.yellow} />
-              Estimated — guest count is beyond the staffing table; numbers are scaled up.
+          {guestsOver && (
+            <div style={{ display: 'flex', alignItems: 'center', gap: 7, color: C.red, fontSize: 12.5, fontWeight: 600, marginTop: -4 }}>
+              <Icon name="warning" size={14} color={C.red} /> {t.guestLimitExceeded}
             </div>
           )}
+        </Card>
 
-          <StaffBreakdown C={C} result={result} />
-        </Card>
-      ) : !guestsOver && (
-        <Card style={{ marginBottom: 16 }}>
-          <div style={{ textAlign: 'center', padding: '26px 16px', color: C.tl }}>
-            <div style={{ width: 52, height: 52, margin: '0 auto 12px', borderRadius: 14, background: C.cardAlt, border: `1px solid ${C.border}`, display: 'grid', placeItems: 'center', color: C.faint }}>
-              <Icon name="team" size={24} />
+        {result ? (
+          <Card>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 12, flexWrap: 'wrap' }}>
+              <span style={{ fontWeight: 800, fontSize: 15, color: C.text, minWidth: 0 }}>{result.property}</span>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 600, color: C.tl, background: C.cardAlt, border: `1px solid ${C.border}`, borderRadius: 999, padding: '4px 11px', whiteSpace: 'nowrap' }}>
+                <Icon name="team" size={14} color={C.tl} /> {guests} {hi ? 'मेहमान' : 'guests'}
+              </span>
             </div>
-            <div style={{ fontSize: 14, fontWeight: 700, color: C.text }}>{t.enterGuestCount}</div>
-            <div style={{ fontSize: 13, marginTop: 3 }}>See the recommended valet staff for this property.</div>
-          </div>
-        </Card>
-      )}
+
+            {result.extrapolated && (
+              <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8, background: C.yBg, color: C.text, fontSize: 12.5, lineHeight: 1.45, borderRadius: 10, padding: '9px 12px', marginBottom: 12 }}>
+                <Icon name="info" size={15} color={C.yellow} style={{ flexShrink: 0, marginTop: 1 }} />
+                {hi
+                  ? 'अनुमान — मेहमानों की गिनती स्टाफ़ टेबल से ज़्यादा है; संख्या बढ़ाकर निकाली गई है।'
+                  : 'Estimated — guest count is beyond the staffing table; numbers are scaled up.'}
+              </div>
+            )}
+
+            <StaffBreakdown C={C} result={result} />
+          </Card>
+        ) : !guestsOver && (
+          <Card style={{ padding: 0 }}>
+            <EmptyState
+              icon="team"
+              title={t.enterGuestCount}
+              hint={hi ? 'इस प्रॉपर्टी के लिए सुझाया गया वैले स्टाफ़ देखें।' : 'See the recommended valet staff for this property.'}
+            />
+          </Card>
+        )}
+      </div>
 
       {/* admins can edit the staffing logic (tier table) for the selected property */}
       {canEdit && (
         <Card>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: editing ? 14 : 0 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <Icon name="edit" size={18} color={C.maroon} />
-              <span style={{ fontWeight: 700, fontSize: 15 }}>{t.editStaffingLogic}</span>
+            <div style={{ minWidth: 0 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <Icon name="edit" size={17} color={C.maroon} />
+                <span style={{ fontWeight: 700, fontSize: 15, color: C.text }}>{t.editStaffingLogic}</span>
+              </div>
+              {!editing && (
+                <p style={{ fontSize: 13, color: C.tl, marginTop: 4, lineHeight: 1.45 }}>
+                  {t.editStaffingHint} <b style={{ color: C.text }}>{(matrix[property] || VALET_MATRIX[property])?.name}</b>.
+                </p>
+              )}
             </div>
             {!editing && (
-              <Button variant="soft" onClick={() => setEditing(true)}>{t.edit}</Button>
+              <Button variant="soft" onClick={() => setEditing(true)} style={{ flexShrink: 0, minHeight: 40 }}>{t.edit}</Button>
             )}
           </div>
-          {editing ? (
+          {editing && (
             <MatrixEditor
               C={C} t={t} property={property} matrix={matrix}
               onSaved={() => { setEditing(false); onMatrixSaved() }}
               onCancel={() => setEditing(false)}
             />
-          ) : (
-            <p style={{ fontSize: 13, color: C.tl, marginTop: 8 }}>
-              {t.editStaffingHint} <b>{(matrix[property] || VALET_MATRIX[property])?.name}</b>.
-            </p>
           )}
         </Card>
       )}
@@ -1600,26 +1779,29 @@ function MatrixEditor({ C, t, property, matrix, onSaved, onCancel }) {
   }
 
   // grid: "up to" column + one column per role + a remove column
-  const cols = `90px repeat(${roles.length}, minmax(64px, 1fr)) 40px`
+  // Narrow enough that three roles fit a phone without scrolling; four still
+  // scroll, inside this box only — and with a visible bar, so the last role
+  // is not simply missing from the screen.
+  const cols = `68px repeat(${roles.length}, minmax(52px, 1fr)) 40px`
 
   return (
     <div>
-      <div style={{ overflowX: 'auto' }} className="no-scrollbar">
-        <div style={{ minWidth: 90 + roles.length * 72 + 40 }}>
+      <div style={{ overflowX: 'auto', paddingBottom: 2 }}>
+        <div style={{ minWidth: 68 + roles.length * 58 + 40 + (roles.length + 1) * 6 }}>
           {/* header */}
-          <div style={{ display: 'grid', gridTemplateColumns: cols, gap: 8, alignItems: 'end', marginBottom: 8 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: cols, gap: 6, alignItems: 'end', marginBottom: 6 }}>
             <div style={{ fontSize: 11.5, fontWeight: 700, color: C.tl }}>{t.upToGuests}</div>
             {roles.map((r) => <div key={r} style={{ fontSize: 11.5, fontWeight: 700, color: C.tl, textAlign: 'center' }}>{r}</div>)}
             <div />
           </div>
           {/* rows */}
           {tiers.map((tr, i) => (
-            <div key={i} style={{ display: 'grid', gridTemplateColumns: cols, gap: 8, marginBottom: 8, alignItems: 'center' }}>
-              <input {...wholeNumberField((v) => setMax(i, v))} value={tr.max} style={{ ...inputStyle(C), padding: '8px 8px', textAlign: 'center' }} />
+            <div key={i} style={{ display: 'grid', gridTemplateColumns: cols, gap: 6, marginBottom: 6, alignItems: 'center' }}>
+              <input {...wholeNumberField((v) => setMax(i, v))} value={tr.max} style={{ ...inputStyle(C), padding: '9px 4px', textAlign: 'center', fontWeight: 700 }} />
               {roles.map((r, j) => (
-                <input key={r} {...wholeNumberField((v) => setVal(i, j, v))} value={tr.values[j]} style={{ ...inputStyle(C), padding: '8px 6px', textAlign: 'center' }} />
+                <input key={r} {...wholeNumberField((v) => setVal(i, j, v))} value={tr.values[j]} style={{ ...inputStyle(C), padding: '9px 4px', textAlign: 'center' }} />
               ))}
-              <button onClick={() => removeTier(i)} style={{ background: 'transparent', color: C.red }} aria-label={t.delete}>
+              <button onClick={() => removeTier(i)} style={iconBtn(C, C.rBg)} aria-label={t.delete} title={t.delete}>
                 <Icon name="trash" size={16} color={C.red} />
               </button>
             </div>
@@ -1627,7 +1809,7 @@ function MatrixEditor({ C, t, property, matrix, onSaved, onCancel }) {
         </div>
       </div>
 
-      <button onClick={addTier} style={{ background: 'transparent', color: C.maroon, fontSize: 13.5, fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 5, marginTop: 4 }}>
+      <button onClick={addTier} style={{ background: 'transparent', color: C.maroon, fontSize: 13.5, fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 5, marginTop: 2, minHeight: 40, padding: '0 4px' }}>
         <Icon name="plus" size={15} color={C.maroon} /> {t.addTier}
       </button>
 
@@ -1644,7 +1826,7 @@ function MatrixEditor({ C, t, property, matrix, onSaved, onCancel }) {
 /* ------------------------------- primitives ------------------------------- */
 function navBtn(C, disabled) {
   return {
-    width: 38, height: 38, borderRadius: 10, border: `1px solid ${C.border}`, background: C.card,
+    width: 40, height: 40, borderRadius: 11, border: `1px solid ${C.border}`, background: C.card,
     display: 'grid', placeItems: 'center', cursor: disabled ? 'not-allowed' : 'pointer',
     opacity: disabled ? 0.4 : 1,
   }

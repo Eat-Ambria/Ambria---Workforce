@@ -4,8 +4,9 @@ import { todayISO, fmtDate } from '../../../lib/time'
 import { useColors } from '../../../context/ThemeContext'
 import { useT, useLang } from '../../../context/LangContext'
 import { useAuth } from '../../../context/AuthContext'
+import { useIsMobile } from '../../../hooks/useMediaQuery'
 import { PROPERTIES, PROPERTY_MAP, propName, unitName, isAdminRole, canSeeAllProperties, scopedProperty, scopedDepartment } from '../../../constants/org'
-import { Card, Loader, EmptyState, Button, Field, inputStyle, SectionTitle, ChipRow } from '../../../components/common/UI'
+import { Card, Loader, EmptyState, Button, Field, inputStyle, ChipRow } from '../../../components/common/UI'
 import Modal from '../../../components/common/Modal'
 import Icon from '../../../components/common/Icon'
 import { useConfirm } from '../../../components/common/ConfirmDialog'
@@ -20,6 +21,7 @@ export default function ChemicalUsage() {
   const { lang } = useLang()
   const { user } = useAuth()
   const admin = isAdminRole(user?.role)
+  const phone = useIsMobile()
   const seeAll = canSeeAllProperties(user)
   // properties this user is allowed to see (all, or just their own)
   const visibleProps = useMemo(
@@ -67,7 +69,14 @@ export default function ChemicalUsage() {
   return (
     <div>
       {/* Chemical Guide (calculator + product guide) vs recorded Usage Log */}
-      <div style={{ display: 'flex', gap: 3, marginBottom: 16, background: C.maroonSoft, borderRadius: 12, padding: 3, width: 'fit-content' }}>
+      {/* A quiet segmented switch — it sits under the page's own tab row, so it
+          must not look like a second one. Full width on a phone, so each half
+          is a real thumb-sized target. */}
+      <div style={{
+        display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 3, marginBottom: 14,
+        background: C.cardAlt, border: `1px solid ${C.border}`, borderRadius: 12, padding: 3,
+        width: phone ? '100%' : 'fit-content',
+      }}>
         {[
           { id: 'guide', label: lang === 'hi' ? 'केमिकल गाइड' : 'Chemical Guide' },
           { id: 'log', label: lang === 'hi' ? 'उपयोग लॉग' : 'Usage Log' },
@@ -76,10 +85,11 @@ export default function ChemicalUsage() {
             key={m.id}
             onClick={() => setMode(m.id)}
             style={{
-              padding: '8px 18px', borderRadius: 9, border: 'none', cursor: 'pointer',
-              fontSize: 13.5, fontWeight: 700,
+              padding: '8px 18px', minHeight: 40, borderRadius: 9, border: 'none', cursor: 'pointer',
+              fontSize: 13.5, fontWeight: 700, whiteSpace: 'nowrap',
               background: mode === m.id ? C.brandBg : 'transparent',
-              color: mode === m.id ? '#fff' : C.maroon,
+              color: mode === m.id ? '#fff' : C.tl,
+              boxShadow: mode === m.id ? C.shadow : 'none',
             }}
           >
             {m.label}
@@ -94,27 +104,29 @@ export default function ChemicalUsage() {
       {mode === 'log' && !loading && (
       <>
       {/* Totals by property */}
-      <SectionTitle
-        right={<Button variant="soft" onClick={() => setAdding(true)}><Icon name="plus" size={16} style={{ display: 'inline', verticalAlign: 'middle', marginRight: 4 }} />{t.logUsage}</Button>}
-      >
-        {t.totalByProperty}
-      </SectionTitle>
+      {/* A sub-heading, not a second page title: the page already has one. */}
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 10 }}>
+        <h3 style={{ fontSize: 15.5, fontWeight: 800, color: C.text, letterSpacing: '-0.01em' }}>{t.totalByProperty}</h3>
+        <Button variant="soft" onClick={() => setAdding(true)} style={{ minHeight: 40, padding: '8px 14px', flexShrink: 0 }}>
+          <Icon name="plus" size={16} color={C.maroon} />{t.logUsage}
+        </Button>
+      </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px,1fr))', gap: 12, marginBottom: 20 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: `repeat(auto-fill, minmax(${phone ? 140 : 160}px, 1fr))`, gap: phone ? 8 : 10, marginBottom: 14 }}>
         {visibleProps.map((p) => {
           const totals = totalsByProperty[p.code] || {}
           const parts = Object.entries(totals)
           return (
-            <Card key={p.code}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
-                <Icon name="flask" size={18} color={C.maroon} />
-                <span style={{ fontWeight: 700, fontSize: 14 }}>{propName(p.code, lang)}</span>
+            <Card key={p.code} style={{ padding: '11px 13px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 7, marginBottom: 4 }}>
+                <Icon name="flask" size={16} color={C.maroon} />
+                <span style={{ fontWeight: 700, fontSize: 13.5, color: C.tl, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{propName(p.code, lang)}</span>
               </div>
               {parts.length === 0 ? (
                 <div style={{ fontSize: 13, color: C.tl }}>—</div>
               ) : (
                 parts.map(([u, q]) => (
-                  <div key={u} style={{ fontSize: 15, fontWeight: 700, color: C.text, fontVariantNumeric: 'tabular-nums' }}>
+                  <div key={u} style={{ fontSize: 17, fontWeight: 800, color: C.text, fontVariantNumeric: 'tabular-nums', lineHeight: 1.3 }}>
                     {q} <span style={{ fontSize: 12, color: C.tl, fontWeight: 600 }}>{unitName(u, lang)}</span>
                   </div>
                 ))
@@ -126,7 +138,7 @@ export default function ChemicalUsage() {
 
       {/* Property filter — only for users who oversee more than one property */}
       {seeAll && (
-        <ChipRow style={{ marginBottom: 14 }}>
+        <ChipRow style={{ marginBottom: 12 }}>
           <Chip C={C} active={propFilter === 'all'} onClick={() => setPropFilter('all')}>{t.all}</Chip>
           {visibleProps.map((p) => (
             <Chip key={p.code} C={C} active={propFilter === p.code} onClick={() => setPropFilter(p.code)}>{propName(p.code, lang)}</Chip>
@@ -140,10 +152,10 @@ export default function ChemicalUsage() {
       ) : (
         <div style={{ display: 'grid', gap: 10 }}>
           {visible.map((r) => (
-            <Card key={r.id} onClick={() => setEditing(r)} style={{ cursor: 'pointer' }}>
+            <Card key={r.id} onClick={() => setEditing(r)} style={{ cursor: 'pointer', padding: phone ? '12px 14px' : '14px 16px' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10 }}>
-                <div style={{ minWidth: 0 }}>
-                  <div style={{ fontWeight: 700, fontSize: 15 }}>
+                <div style={{ minWidth: 0, flex: 1 }}>
+                  <div style={{ fontWeight: 700, fontSize: 15, color: C.text, overflowWrap: 'anywhere' }}>
                     {lang === 'hi' && r.chemical_name_hi ? r.chemical_name_hi : r.chemical_name}
                   </div>
                   {/* brand / category, when they were recorded */}
@@ -166,7 +178,7 @@ export default function ChemicalUsage() {
                   </div>
                   <div style={{ fontSize: 12, color: C.tl, marginTop: 2 }}>{fmtDate(r.usage_date)}{r.used_by_name ? ` · ${r.used_by_name}` : ''}</div>
                 </div>
-                <div style={{ textAlign: 'right', whiteSpace: 'nowrap', display: 'flex', alignItems: 'baseline', gap: 4 }}>
+                <div style={{ textAlign: 'right', whiteSpace: 'nowrap', display: 'flex', alignItems: 'baseline', gap: 4, flexShrink: 0 }}>
                   <span style={{ fontSize: 18, fontWeight: 800, color: C.maroon, fontVariantNumeric: 'tabular-nums' }}>{r.quantity}</span>
                   <span style={{ fontSize: 12, color: C.tl, fontWeight: 600 }}>{unitName(r.unit, lang)}</span>
                 </div>
@@ -196,7 +208,7 @@ export default function ChemicalUsage() {
 function Chip({ children, active, onClick, C }) {
   return (
     <button onClick={onClick} style={{
-      padding: '7px 11px', borderRadius: 999, fontSize: 13.5, fontWeight: 600, lineHeight: 1.3,
+      padding: '7px 11px', minHeight: 40, borderRadius: 999, fontSize: 13.5, fontWeight: 600, lineHeight: 1.3,
       background: active ? C.brandBg : C.card, color: active ? '#fff' : C.tl, border: `1px solid ${active ? C.brandBg : C.border}`,
     }}>{children}</button>
   )

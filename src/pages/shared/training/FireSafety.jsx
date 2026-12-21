@@ -20,22 +20,22 @@ const addDays = (iso, n) => { const d = new Date(iso); d.setDate(d.getDate() + n
 const TYPE_OPTIONS = ['ABC Dry Powder', 'CO2', 'Water', 'Mechanical Foam', 'Clean Agent', 'Water Mist']
 
 // refill/expiry status
-function extStatus(e) {
+function extStatus(e, hi) {
   if (!e.expiry_date) return { key: 'active', color: 'green', bg: 'gBg', label: 'OK' }
   const days = daysUntil(e.expiry_date)
-  if (days < 0) return { key: 'expired', color: 'red', bg: 'rBg', label: 'Expired' }
-  if (days <= 15) return { key: 'expiring', color: 'yellow', bg: 'yBg', label: `${days}d left` }
+  if (days < 0) return { key: 'expired', color: 'red', bg: 'rBg', label: hi ? 'एक्सपायर' : 'Expired' }
+  if (days <= 15) return { key: 'expiring', color: 'yellow', bg: 'yBg', label: hi ? `${days} दिन बाकी` : `${days}d left` }
   return { key: 'ok', color: 'green', bg: 'gBg', label: 'OK' }
 }
 
 // periodic inspection status (based on next_inspection vs today)
-function inspectStatus(e) {
-  if (!e.last_inspection && !e.next_inspection) return { color: 'tl', label: 'Not inspected' }
-  if (!e.next_inspection) return { color: 'tl', label: 'No next date set' }
+function inspectStatus(e, hi) {
+  if (!e.last_inspection && !e.next_inspection) return { color: 'tl', label: hi ? 'जाँच नहीं हुई' : 'Not inspected' }
+  if (!e.next_inspection) return { color: 'tl', label: hi ? 'अगली तारीख तय नहीं' : 'No next date set' }
   const days = daysUntil(e.next_inspection)
-  if (days < 0) return { color: 'red', label: `Overdue by ${Math.abs(days)}d` }   // past the due date, not inspected
-  if (days <= 7) return { color: 'yellow', label: `Due in ${days}d` }
-  return { color: 'green', label: 'Up to date' }                                  // inspected & within due date
+  if (days < 0) return { color: 'red', label: hi ? `${Math.abs(days)} दिन देर` : `Overdue by ${Math.abs(days)}d` }   // past the due date, not inspected
+  if (days <= 7) return { color: 'yellow', label: hi ? `${days} दिन में जाँच` : `Due in ${days}d` }
+  return { color: 'green', label: hi ? 'जाँच समय पर' : 'Up to date' }                                  // inspected & within due date
 }
 
 export default function FireSafety() {
@@ -54,6 +54,7 @@ export default function FireSafety() {
   // desktop has the room to show every venue at once; a dropdown there hides
   // the choices behind a click for no reason
   const wide = useMediaQuery('(min-width: 900px)')
+  const hi = lang === 'hi'
 
   const load = useCallback(async () => {
     let q = supabase.from('fire_extinguishers').select('*').order('expiry_date')
@@ -111,12 +112,12 @@ export default function FireSafety() {
             })}
           </div>
         ) : (
-          <div style={{ width: 260, maxWidth: '100%' }}>
+          <div style={{ flex: '1 1 180px', maxWidth: 260, minWidth: 0 }}>
             <MultiSelect C={C} placeholder={t.properties || 'All properties'} options={propOptions} selected={propSel} onChange={setPropSel} />
           </div>
         ))}
-        <Button variant="primary" onClick={() => setAdding(true)} style={{ marginLeft: 'auto' }}>
-          <Icon name="plus" size={16} color="#fff" style={{ marginRight: 4 }} /> {t.addCylinder}
+        <Button variant="primary" onClick={() => setAdding(true)} style={{ marginLeft: 'auto', minHeight: 42, flexShrink: 0 }}>
+          <Icon name="plus" size={16} color="#fff" /> {t.addCylinder}
         </Button>
       </div>
 
@@ -125,45 +126,49 @@ export default function FireSafety() {
       ) : (
         <div style={{ display: 'grid', gap: 10 }}>
           {visible.map((e) => {
-        const s = extStatus(e)
-        const insp = inspectStatus(e)
-        return (
-          <Card key={e.id} onClick={() => setEditing(e)} style={{ borderLeft: `4px solid ${C[s.color]}`, cursor: 'pointer' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10 }}>
-              <div style={{ minWidth: 0 }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 700, fontSize: 15 }}>
-                  <Icon name="fire" size={17} color={C.red} /> {(lang === 'hi' && e.location_hi) || e.location}
+            const st = extStatus(e, hi)
+            const insp = inspectStatus(e, hi)
+            return (
+              <Card key={e.id} onClick={() => setEditing(e)} style={{ borderLeft: `4px solid ${C[st.color]}`, cursor: 'pointer', padding: '13px 14px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 }}>
+                  <div style={{ minWidth: 0, flex: 1 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 7, fontWeight: 700, fontSize: 15, color: C.text }}>
+                      <Icon name="fire" size={16} color={C.red} style={{ flexShrink: 0 }} />
+                      <span style={{ minWidth: 0, overflowWrap: 'anywhere' }}>{(lang === 'hi' && e.location_hi) || e.location}</span>
+                    </div>
+                    <div style={{ fontSize: 13, color: C.tl, marginTop: 3 }}>
+                      {propName(e.property, lang)} · {e.type}{e.capacity ? ` · ${e.capacity}` : ''}{e.quantity > 1 ? ` · ×${e.quantity}` : ''}
+                    </div>
+                    <div style={{ fontSize: 12.5, color: C.tl, marginTop: 2 }}>
+                      {hi ? 'एक्सपायरी' : 'Expiry'}: <b style={{ color: C.text, fontWeight: 600 }}>{fmtDate(e.expiry_date)}</b>
+                    </div>
+                  </div>
+                  <Badge color={C[st.color]} bg={C[st.bg]}>{st.label}</Badge>
                 </div>
-                <div style={{ fontSize: 13, color: C.tl, marginTop: 2 }}>
-                  {propName(e.property, lang)} · {e.type}{e.capacity ? ` · ${e.capacity}` : ''}{e.quantity > 1 ? ` · ×${e.quantity}` : ''}
-                </div>
-                <div style={{ fontSize: 12, color: C.tl, marginTop: 2 }}>Expiry: {fmtDate(e.expiry_date)}</div>
-              </div>
-              <Badge color={C[s.color]} bg={C[s.bg]}>{s.label}</Badge>
-            </div>
 
-            {/* inspection row */}
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap', marginTop: 12, paddingTop: 12, borderTop: `1px solid ${C.border}` }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
-                <Icon name="check" size={15} color={C[insp.color]} />
-                <div style={{ minWidth: 0 }}>
-                  <div style={{ fontSize: 12.5, fontWeight: 700, color: C[insp.color] }}>{insp.label}</div>
-                  <div style={{ fontSize: 12, color: C.faint }}>
-                    Last inspected: {e.last_inspection ? fmtDate(e.last_inspection) : '—'}
-                    {e.next_inspection ? ` · Due: ${fmtDate(e.next_inspection)}` : ''}
+                {/* inspection row — the status on the left, its two actions on
+                    the right; on a phone the actions drop under it at full width */}
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap', marginTop: 10, paddingTop: 10, borderTop: `1px solid ${C.border}` }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0, flex: '1 1 180px' }}>
+                    <Icon name="check" size={15} color={C[insp.color]} style={{ flexShrink: 0 }} />
+                    <div style={{ minWidth: 0 }}>
+                      <div style={{ fontSize: 12.5, fontWeight: 700, color: C[insp.color] }}>{insp.label}</div>
+                      <div style={{ fontSize: 12, color: C.tl }}>
+                        {hi ? 'पिछली जाँच' : 'Last inspected'}: {e.last_inspection ? fmtDate(e.last_inspection) : '—'}
+                        {e.next_inspection ? ` · ${hi ? 'अगली' : 'Due'}: ${fmtDate(e.next_inspection)}` : ''}
+                      </div>
+                    </div>
+                  </div>
+                  <div style={{ display: 'flex', gap: 8, flex: '0 1 auto', marginLeft: 'auto' }}>
+                    <Button variant="soft" onClick={(ev) => { ev.stopPropagation(); setLogging(e) }} style={{ padding: '8px 12px', minHeight: 40, fontSize: 13 }}>
+                      <Icon name="check" size={15} color={C.maroon} /> {hi ? 'जाँच दर्ज करें' : 'Log inspection'}
+                    </Button>
+                    <Button variant="ghost" onClick={(ev) => { ev.stopPropagation(); removeExt(e) }} aria-label={t.deleteCylinder} title={t.deleteCylinder} style={{ padding: 0, width: 40, minHeight: 40, fontSize: 13 }}>
+                      <Icon name="trash" size={15} color={C.red} />
+                    </Button>
                   </div>
                 </div>
-              </div>
-              <div style={{ display: 'flex', gap: 8 }}>
-                <Button variant="soft" onClick={(ev) => { ev.stopPropagation(); setLogging(e) }} style={{ padding: '8px 12px', fontSize: 13 }}>
-                  <Icon name="check" size={15} color={C.maroon} style={{ marginRight: 4 }} /> Log inspection
-                </Button>
-                <Button variant="ghost" onClick={(ev) => { ev.stopPropagation(); removeExt(e) }} aria-label={t.deleteCylinder} style={{ padding: '8px 12px', fontSize: 13 }}>
-                  <Icon name="trash" size={15} color={C.red} />
-                </Button>
-              </div>
-            </div>
-          </Card>
+              </Card>
             )
           })}
         </div>
@@ -258,20 +263,20 @@ function AddModal({ record, propScope, onClose, onSaved }) {
       <Field label={`${t.location} (हिंदी)`} hint={t.hindiOptionalHint}>
         <input style={inputStyle(C)} value={form.location_hi} onChange={set('location_hi')} placeholder="जैसे मुख्य लॉबी, किचन, गेट 2" />
       </Field>
+      {/* Type on its own line: "ABC Dry Powder" was clipped at a third of a
+          phone's width. Size and count are short and share the next one. */}
+      <Field label={t.typeLabel}>
+        <select style={inputStyle(C)} value={form.type} onChange={set('type')}>
+          {TYPE_OPTIONS.map((x) => <option key={x} value={x}>{x}</option>)}
+        </select>
+      </Field>
       <div style={{ display: 'flex', gap: 10 }}>
-        <div style={{ flex: 1 }}>
-          <Field label={t.typeLabel}>
-            <select style={inputStyle(C)} value={form.type} onChange={set('type')}>
-              {TYPE_OPTIONS.map((x) => <option key={x} value={x}>{x}</option>)}
-            </select>
-          </Field>
-        </div>
-        <div style={{ flex: 1 }}>
+        <div style={{ flex: 1, minWidth: 0 }}>
           <Field label={t.sizeKg}>
             <input style={inputStyle(C)} value={form.capacity} onChange={set('capacity')} placeholder="e.g. 6 kg" />
           </Field>
         </div>
-        <div style={{ flex: 1 }}>
+        <div style={{ flex: 1, minWidth: 0 }}>
           <Field label={t.quantity}>
             <input type="number" min="1" style={inputStyle(C)} value={form.quantity} onChange={set('quantity')} placeholder={t.howManyCylinders} />
           </Field>
@@ -281,12 +286,12 @@ function AddModal({ record, propScope, onClose, onSaved }) {
         <input style={inputStyle(C)} value={form.serial_number} onChange={set('serial_number')} />
       </Field>
       <div style={{ display: 'flex', gap: 10 }}>
-        <div style={{ flex: 1 }}>
+        <div style={{ flex: 1, minWidth: 0 }}>
           <Field label={`${t.installDate} (${t.optional})`}>
             <input type="date" max={todayISO()} style={inputStyle(C)} value={form.install_date} onChange={set('install_date')} />
           </Field>
         </div>
-        <div style={{ flex: 1 }}>
+        <div style={{ flex: 1, minWidth: 0 }}>
           <Field label={t.expiryRefill}>
             <input type="date" style={inputStyle(C)} value={form.expiry_date} onChange={set('expiry_date')} />
           </Field>
@@ -309,7 +314,7 @@ function LogModal({ ext, onClose, onSaved }) {
 
   async function save() {
     if (!date) { setErr(`${t.inspectionDate} ${t.isRequired}`); return }
-    if (next && next < date) { setErr('Next inspection must be after the inspection date'); return }
+    if (next && next < date) { setErr(lang === 'hi' ? 'अगली जाँच, जाँच की तारीख के बाद होनी चाहिए' : 'Next inspection must be after the inspection date'); return }
     setBusy(true); setErr('')
     const { error } = await supabase
       .from('fire_extinguishers')
@@ -322,7 +327,7 @@ function LogModal({ ext, onClose, onSaved }) {
 
   return (
     <Modal
-      open onClose={onClose} title={`Log inspection — ${ext.location}`}
+      open onClose={onClose} title={`${lang === 'hi' ? 'जाँच दर्ज करें' : 'Log inspection'} — ${(lang === 'hi' && ext.location_hi) || ext.location}`}
       footer={
         <>
           <Button variant="ghost" onClick={onClose} style={{ flex: 1 }}>{t.cancel}</Button>
@@ -336,7 +341,7 @@ function LogModal({ ext, onClose, onSaved }) {
       <Field label={t.inspectionDate}>
         <input type="date" max={todayISO()} style={inputStyle(C)} value={date} onChange={(e) => setDate(e.target.value)} />
       </Field>
-      <Field label={t.nextInspection} hint="Defaults to 3 months from today.">
+      <Field label={t.nextInspection} hint={lang === 'hi' ? 'अपने आप आज से 3 महीने बाद।' : 'Defaults to 3 months from today.'}>
         <input type="date" min={date} style={inputStyle(C)} value={next} onChange={(e) => setNext(e.target.value)} />
       </Field>
       {err && <div style={{ color: C.red, fontSize: 13 }}>{err}</div>}

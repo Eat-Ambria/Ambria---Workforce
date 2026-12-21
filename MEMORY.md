@@ -98,6 +98,155 @@ never learns about it.
 
 ## Session log
 
+### 2026-12-19 — Valet: 15-Day Plan tab
+Not committed. No migration. **Needs two GitHub secrets before it shows
+functions on the live site:** `VITE_FNB_SUPABASE_URL` and
+`VITE_FNB_SUPABASE_ANON_KEY` (the F&B project's URL and anon key — local
+`.env` already has them).
+
+**Source changed the same day:** the plan first read LMS contracts; the user
+wanted the F&B app's Function Plans ("FP") instead. It now reads the F&B
+project's no-login `public-fp-view` edge function (`action: 'list'`: id, date,
+time, guest, venue, pax + which FPs are sent to kitchen) via
+[fnbFp.js](src/lib/fnbFp.js). Venue text is mapped by word (pushpanjali /
+exotica / manaktala / restro / janakpuri); ODC and unknown venues go to an
+"Outdoor / other" row. A booking hides its function by guest name at that
+venue and date — F&B times are edited to the minute (19:03), so no time match.
+Then: "valet timing from the FP's Valet start–end, pax from LMS". The F&B
+`event_function_plans` table turned out to be readable with its anon key, so
+`valet_start_time`/`valet_end_time` are read directly (three columns, all rows).
+Pax comes from LMS via `withLmsPax`: F&B ids carry the LMS entry and date
+(`LMS-V-00836-2026-11-01`), matched to the contract on entry + date, nearest
+time when one entry has two functions that day; no match (ODC "LMS-C-…", or a
+hand-made F&B function) falls back to F&B pax, labelled "pax from F&B". A
+function with no valet time in its FP shows "No valet time · fn <time>".
+**Worth telling the F&B owner:** that anon read means anyone with the F&B
+public key can read the whole FP table (signatures, notes, contacts), not only
+through the audited `public-fp-view` — an RLS gap on their side.
+
+
+Asked for a tab laid out like the F&B app's function prospectus: venues down
+the side, the next 15 days across, pax and timing in each cell. New
+[ValetPlan.jsx](src/pages/admin/ValetPlan.jsx), second tab on Valet.
+
+**Layout, third pass (user: "confusing, looks odd"):** the earlier versions,
+with pills, "~N" estimates, "valet time ?" tags, FP tags and names in every
+card, were too busy. Now each function is one small box with only two lines:
+pax on top and the FP valet time below ("7 PM–1 AM"), or the function time in
+grey if the FP has no valet time. The colour gives the status: green = valet
+booked (including a function covered by its venue's booking for the day),
+white = not booked yet. Columns are `minmax(78px,1fr)` so the fortnight fits
+one laptop screen. Tapping a box opens a Modal in plain words (venue, date,
+pax + source, valet time, function time, staff booked or "about N needed", FP
+sent or not) with **Book valet** (prefilled) or **Edit booking**. Above the
+grid: three numbers (functions / valet booked / still to book) and a
+two-swatch legend. Tests need ThemeProvider + LangProvider because of Modal.
+Follow-up: times were being cut off ("2 PM–2 A…") in the narrow columns, so the
+valet time now wraps onto a second line ("2 PM" / "– 2 AM"), never an
+ellipsis. A start-only time reads "from 7 PM", an end-only one "till 1 AM".
+Then "make the data inside better": every box now has the same left-aligned
+shape: pax, then a car icon with the valet start and "to <end>" on the line below,
+or a grey clock icon with the function time when the FP has no valet time. The
+legend names both icons.
+Then the user sent a mockup ("make it like this"), now matched: icon-tile
+stat cards; a "Venue" corner; each venue row shows a dot, the name, and
+"N functions · pax" underneath; unbooked boxes are tinted in the venue's colour
+with a 4px left edge in that colour (booked boxes stay green); the time is
+inline ("11 AM – 5:30 PM") and wraps; the today column is shaded maroon.
+Then, at the user's request, a function with no valet time in its FP shows
+only its pax in the grid, with no clock and no function time (the detail
+window still lists the function time). The clock legend entry is gone.
+The venue name column now takes each venue's own colour: a light tint, kept
+opaque by layering the tint over the card colour so the sticky column hides
+the dates scrolling under it, plus a 4px strip on the left; the dot is gone.
+2026-12-21: "2:30 AM" was still being cut off, so the car icon left the boxes
+(the time gets the full width), the time is "4 PM–2:30 AM" and breaks only
+after the dash, "from 7 PM" stays on one line, and 0 pax shows as "—". The
+legend now says "In each box: pax, and the valet time below it".
+The detail window for a booked function now has a **Cancel booking** button
+next to Edit booking (`cancelPlanBooking` in Valet.jsx): it asks first, shows
+the error if the delete fails (the day modal's own `del` still ignores
+errors), and reloads both the calendar and the plan.
+"Booked valet, but nothing shows the way the legend says": the light green
+tint for booked was too close to Manaktala's own green, and unbooked boxes
+were venue-tinted, not white as the legend says. Now booked = SOLID green
+(`successBg`), white text and a "✓ Booked" line; not booked = white with the
+venue colour only on the left edge. The legend swatches use the same `look()`.
+Then, after a cancel, the box looked "green" again: that was Manaktala's green
+venue edge. Boxes now carry no venue colour at all: booked = solid green,
+not booked = plain white with a grey border. Venue colour stays on the row label.
+Print: two buttons, **PDF with pax** and **PDF without pax**, via
+`openPrintable` (lib/printable.js: a new tab plus the browser's print dialog,
+"Save as PDF"). The same venues × dates grid on A4 landscape; each function
+shows only pax (with-pax version) and the valet time, plus "✓ Booked". There
+are no guest names on paper, at the user's request; a box with neither shows "—". The pax-less one is meant to hand to the valet vendor. A blocked
+pop-up shows a red note under the buttons.
+Custom dates: `planStart` in Valet.jsx (today by default). The plan has ‹ / ›
+(a fortnight each), a date picker (any date, past too) and a Today button.
+`loadPlan` reads that window, and a request counter drops stale answers. Past
+dates are view-only, the same as the day modal: no "+", no Book valet; Edit and
+Cancel stay. The F&B list and the LMS contracts are fetched whole, so nothing
+else had to change for past windows.
+Boxes and both PDFs now show only the valet START ("from 6:30 PM"), by
+request; the end time appears only in the detail window. An FP with only an
+end time shows just pax.
+Phone layout (`useIsMobile`): a 96px venue column showing only pax, 80px days,
+three small stats in a row, no "+" boxes, and the long legend hints hidden.
+The PDF subtitle is just the date range now (the counts and the "pax not
+shown / Valet times from…" note were removed at the user's request).
+
+### 2026-12-21 — Site-wide smoothness
+Not committed. "Make the whole site smooth." Routes were already lazy, warmed
+and precached, so the jank was in navigation: the only `Suspense` sat at the
+App root, outside AppLayout, so opening a page whose chunk was not ready yet
+blanked the whole screen (sidebar too) to a spinner. Now:
+`BrowserRouter future={{ v7_startTransition: true }}` (main.jsx), so the old
+page stays until the new one is ready; a second `Suspense` around `<Outlet/>`
+inside AppLayout, so the shell never blanks; each page fades in (`.page-in`,
+opacity only — a transform would trap position:fixed dialogs while it runs;
+off under reduced motion); and the window scrolls to the top on a path
+change (it used to open the next page at the old scroll position).
+
+Same day: "proper black" dark theme and less wasted space. Dark palette is now
+true black: bg #000, card #111113, cardAlt #1A1A1D, neutral greys (the old
+navy #0B1017 / #141B24 is gone), status tints darkened to match. Contrast
+was re-measured on #111113 and is equal or better for every tone (comment in
+colors.js); index.css dark overrides were updated too. Space: Loader padding
+48→32, EmptyState 56→36, SectionTitle bottom margin 18→12, phone page and
+header side padding 16→12 (kept in step so the edges line up), bottom padding
+trimmed. A page-by-page pass still needs screenshots from the user: the code has
+few oversized values, so most remaining waste is per-screen layout.
+
+Then "every tab": four parallel agents did presentation-only passes, each
+owning its own files:
+(1) Dashboard/Account/Login; (2) AdminTasks/MyTasks/StaffProgress/RosterModal
+toolbar; (3) TaskBoard and every Training tab; (4) Valet Calendar, Calculator,
+day modal, booking form, ValetAnalytics, ValetRecords (phone cards instead of
+an 820px table), Vendors and Users. Mostly 40px tap targets, phone fit, merged
+rows, Hindi for English-only strings, and theme tokens in place of hard-coded
+colours. Analytics and ValetPlan were left out. A diff scan found no
+data/permission changes. Shared change: `inputStyle` fontSize 15→16 (stops
+iOS zoom on tap).
+Dashboard filter row: Members sits beside the venue bar at the same 46px
+height with the same border and background (it had stretched full width, then
+sat far right with a gap).
+Unadopted shared suggestions: Button size="sm" (40px), filterStyle min 40px on
+phone, a theme `orange` token (#EA580C is hard-coded in several files),
+SectionTitle size="sm", and the valetScope venue dropdown at 40px.
+F&B auto-sync: on the 15-Day Plan, the F&B functions and FP valet times now
+re-fetch (`loadFnbFunctions({ force: true })`) every 2 min (`FNB_POLL_MS`)
+while visible, and again when the app returns to the front, with no spinner on
+background refreshes. So a valet time typed in F&B appears within about 2
+minutes. LMS pax already synced itself (45s check, 3-min cache).
+
+**Decisions:** an event is hidden once booked, on the same customer + 24h time
+key the day view uses (`slotKey`). An unbooked event in a cell whose venue is
+already booked that day is NOT tappable — one booking per venue per day, and
+the form would otherwise drop it on another venue (the 15 Feb 2027 bug). Events
+the CRM cannot place (venue 20 / unknown) get an "Any venue" row, shown only to
+all-venue admins. The plan loads its own 15-day window of bookings (it crosses
+month ends), and a form opened from it returns to the plan, not the day view.
+
 ### 2026-12-06 — Analytics simplified to the Ambria Ops layout, day figures corrected
 Not committed. No migration.
 

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { Suspense, useEffect, useState } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
 import { useColors } from '../../context/ThemeContext'
@@ -10,6 +10,7 @@ import Header from './Header'
 import PullToRefresh from './PullToRefresh'
 import PoweredBy from '../common/PoweredBy'
 import Icon from '../common/Icon'
+import { Loader } from '../common/UI'
 
 // Almost every page here is a table, a board, or a grid of cards, and all three
 // use whatever width they are given. So width is the default and narrow is the
@@ -56,6 +57,8 @@ export default function AppLayout() {
 
   // close the mobile drawer whenever the route changes
   useEffect(() => { setDrawerOpen(false) }, [location.pathname])
+  // a new page opens at its top, not wherever the last one was scrolled to
+  useEffect(() => { window.scrollTo(0, 0) }, [location.pathname])
 
   return (
     <div style={{ display: 'flex', minHeight: '100vh', background: C.bg, color: C.text }}>
@@ -102,8 +105,9 @@ export default function AppLayout() {
           className="no-scrollbar"
           style={{
             flex: 1,
-            padding: 16,
-            paddingBottom: isMobile ? 'calc(20px + env(safe-area-inset-bottom, 0px))' : 24,
+            // 12 on a phone: every pixel of width counts there
+            padding: isMobile ? 12 : 16,
+            paddingBottom: isMobile ? 'calc(16px + env(safe-area-inset-bottom, 0px))' : 20,
             // wide mode drops the cap entirely — the report is two tables of
             // figures and uses every pixel it is given
             maxWidth: wideMode
@@ -113,7 +117,15 @@ export default function AppLayout() {
             margin: '0 auto',
           }}
         >
-          <Outlet />
+          {/* Loading stays INSIDE the layout: the sidebar and header never
+              blank out while a page downloads. Keyed on the path so each page
+              fades in once as it arrives (opacity only: a transform here would
+              trap position:fixed dialogs for the length of the animation). */}
+          <Suspense fallback={<Loader />}>
+            <div key={location.pathname} className="page-in">
+              <Outlet />
+            </div>
+          </Suspense>
         </main>
         <PoweredBy />
       </div>

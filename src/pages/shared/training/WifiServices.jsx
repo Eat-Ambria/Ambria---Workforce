@@ -47,8 +47,10 @@ function dueStatus(due, hi) {
   return { color: 'green', label: hi ? 'ठीक है' : 'On track' }
 }
 
-const thCell = {
-  padding: '11px 10px', fontSize: 10.5, fontWeight: 700, color: '#94A3B8',
+// The heading colour follows the theme: the fixed slate it used to be was the
+// light theme's `faint`, and on the dark sheet it sat a step too bright.
+const thBase = {
+  padding: '11px 10px', fontSize: 10.5, fontWeight: 700,
   textTransform: 'uppercase', letterSpacing: '0.1em', textAlign: 'left',
 }
 const tdCell = { padding: '9px 10px', minWidth: 0 }
@@ -496,6 +498,7 @@ export default function WifiServices() {
     : '200px 190px 156px 170px 160px 155px 152px 185px 46px'
   // 200+190+156+170+160+155+152+185+46 — 26px of button plus the cell's padding
   const gridMin = wide ? 0 : 1414
+  const thCell = { ...thBase, color: C.faint }
 
   return (
     <div>
@@ -678,7 +681,7 @@ export default function WifiServices() {
                         onClick={() => copyPassword(r)}
                         title={hi ? 'कॉपी करें' : 'Copy'}
                         aria-label={hi ? 'कॉपी करें' : 'Copy'}
-                        style={{ background: 'transparent', padding: 3, lineHeight: 0, flexShrink: 0 }}
+                        style={{ background: 'transparent', width: 30, height: 30, display: 'grid', placeItems: 'center', borderRadius: 8, flexShrink: 0 }}
                       >
                         <Icon name={copied === r.key ? 'check' : 'copy'} size={14}
                               color={copied === r.key ? C.green : C.tl} />
@@ -750,7 +753,7 @@ export default function WifiServices() {
                           href={`tel:${r.contact}`}
                           title={hi ? 'कॉल करें' : 'Call'}
                           aria-label={hi ? 'कॉल करें' : 'Call'}
-                          style={{ padding: 3, lineHeight: 0, flexShrink: 0 }}
+                          style={{ width: 30, height: 30, display: 'grid', placeItems: 'center', borderRadius: 8, flexShrink: 0 }}
                         >
                           <Icon name="phone" size={14} color={C.maroon} />
                         </a>
@@ -877,13 +880,13 @@ export default function WifiServices() {
       )}
 
       {(dirty.length > 0 || toast) && (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginTop: 14 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginTop: 12 }}>
           {dirty.length > 0 && (
             <>
-              <Button variant="ghost" onClick={() => setRows(saved)} disabled={busy}>
+              <Button variant="ghost" onClick={() => setRows(saved)} disabled={busy} style={{ flex: wide ? '0 0 auto' : '1 1 0', background: C.card }}>
                 {hi ? 'बदलाव छोड़ें' : 'Discard changes'}
               </Button>
-              <Button variant="primary" onClick={saveAll} disabled={busy}>
+              <Button variant="primary" onClick={saveAll} disabled={busy} style={{ flex: wide ? '0 0 auto' : '2 1 0' }}>
                 {t.save} ({dirty.length})
               </Button>
             </>

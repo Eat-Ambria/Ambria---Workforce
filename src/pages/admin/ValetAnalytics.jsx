@@ -22,7 +22,7 @@ import { useColors } from '../../context/ThemeContext'
 import { useLang } from '../../context/LangContext'
 import { Card, Button, Loader, EmptyState } from '../../components/common/UI'
 import Icon from '../../components/common/Icon'
-import { useMediaQuery } from '../../hooks/useMediaQuery'
+import { useMediaQuery, useIsMobile } from '../../hooks/useMediaQuery'
 import { valetReport, allValetRecords, EXPORT_CAP } from '../../lib/valetReport'
 import { downloadCsv } from '../../lib/csv'
 import { openPrintable, esc } from '../../lib/printable'
@@ -45,6 +45,10 @@ export default function ValetAnalytics({ visibleProps, scopeAll }) {
   const { lang } = useLang()
   const hi = lang === 'hi'
   const wide = useMediaQuery('(min-width: 1000px)')
+  const isMobile = useIsMobile()
+  // 40px tall, and on a phone they share whatever row they land on evenly
+  // rather than hugging the right edge.
+  const dlBtn = { padding: '8px 13px', minHeight: 40, fontSize: 13, whiteSpace: 'nowrap', ...(isMobile ? { flex: '1 1 auto' } : {}) }
 
   const scope = useValetScope()
   const { period, setPeriod, customFrom, setCustomFrom, customTo, setCustomTo,
@@ -206,19 +210,19 @@ export default function ValetAnalytics({ visibleProps, scopeAll }) {
       />
 
       {/* venue + the two downloads ----------------------------------------- */}
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', marginBottom: 14 }}>
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', marginBottom: 12 }}>
         <VenuePicker C={C} hi={hi} props={props} myProps={myProps} scopeAll={scopeAll} propId={propId} setPropId={setPropId} />
 
-        <span style={{ flex: 1 }} />
+        {!isMobile && <span style={{ flex: 1 }} />}
 
-        <Button variant="ghost" disabled={!summary || !!busy} onClick={exportPdf} style={{ padding: '8px 13px', fontSize: 13 }}>
-          <Icon name="download" size={15} color={C.tl} style={{ marginRight: 5 }} />
+        <Button variant="ghost" disabled={!summary || !!busy} onClick={exportPdf} style={dlBtn}>
+          <Icon name="download" size={15} color={C.tl} />
           {hi ? 'प्रिंट PDF' : 'Print PDF'}
         </Button>
         {/* The guest list behind the figures. A file rather than a printout
             because this one gets sorted and filtered, not read. */}
-        <Button variant="ghost" disabled={!summary || !!busy} onClick={exportCsv} style={{ padding: '8px 13px', fontSize: 13 }}>
-          <Icon name="download" size={15} color={C.tl} style={{ marginRight: 5 }} />
+        <Button variant="ghost" disabled={!summary || !!busy} onClick={exportCsv} style={dlBtn}>
+          <Icon name="download" size={15} color={C.tl} />
           {busy === 'csv' ? (hi ? 'बन रहा है…' : 'Preparing…') : (hi ? 'गेस्ट लिस्ट (CSV)' : 'Guest list (CSV)')}
         </Button>
       </div>
@@ -248,17 +252,17 @@ export default function ValetAnalytics({ visibleProps, scopeAll }) {
         <EmptyState icon={null} title={hi ? 'कोई आँकड़ा नहीं' : 'No figures'} />
       ) : (
         <>
-          <Kpis C={C} hi={hi} s={summary} />
+          <Kpis C={C} hi={hi} s={summary} compact={isMobile} />
 
           <div style={{
-            display: 'grid', gap: 14, alignItems: 'start', marginTop: 18,
+            display: 'grid', gap: 14, alignItems: 'start', marginTop: 16,
             gridTemplateColumns: wide ? 'minmax(0, 7fr) minmax(0, 5fr)' : '1fr',
           }}>
-            <Panel C={C} title={hi ? 'दिन-ब-दिन गाड़ियाँ' : 'Cars per day'}>
+            <Panel C={C} compact={isMobile} title={hi ? 'दिन-ब-दिन गाड़ियाँ' : 'Cars per day'}>
               <DayBars C={C} hi={hi} rows={summary.per_day || []} />
             </Panel>
             <Panel
-              C={C}
+              C={C} compact={isMobile}
               title={hi ? 'किस घंटे भीड़' : 'Busiest hours'}
               note={hi ? 'गाड़ी आने का समय (IST)' : 'By arrival hour, IST'}
             >
@@ -270,14 +274,15 @@ export default function ValetAnalytics({ visibleProps, scopeAll }) {
             C={C}
             title={hi ? 'हर कर्मचारी का काम' : 'Work per operator'}
             count={data.operators.length}
-            style={{ marginTop: 18 }}
+            compact={isMobile}
+            style={{ marginTop: 16 }}
           >
-            <Operators C={C} hi={hi} rows={data.operators} />
+            <Operators C={C} hi={hi} rows={data.operators} compact={isMobile} />
           </Panel>
 
           {!propId && data.byProperty.length > 1 && (
-            <Panel C={C} title={hi ? 'प्रॉपर्टी की तुलना' : 'Venue by venue'} style={{ marginTop: 18 }}>
-              <ByProperty C={C} hi={hi} rows={data.byProperty} />
+            <Panel C={C} compact={isMobile} title={hi ? 'प्रॉपर्टी की तुलना' : 'Venue by venue'} style={{ marginTop: 16 }}>
+              <ByProperty C={C} hi={hi} rows={data.byProperty} compact={isMobile} />
             </Panel>
           )}
 
@@ -294,7 +299,7 @@ export default function ValetAnalytics({ visibleProps, scopeAll }) {
 
 /* ------------------------------------------------------------------ parts -- */
 
-function Panel({ C, title, note, count, children, style }) {
+function Panel({ C, title, note, count, children, style, compact }) {
   return (
     <div style={{ minWidth: 0, ...style }}>
       <div style={{ display: 'flex', alignItems: 'baseline', gap: 9, marginBottom: 9, flexWrap: 'wrap' }}>
@@ -309,12 +314,12 @@ function Panel({ C, title, note, count, children, style }) {
         )}
         {note && <span style={{ fontSize: 11.5, color: C.faint }}>{note}</span>}
       </div>
-      <Card>{children}</Card>
+      <Card style={compact ? { padding: 12 } : undefined}>{children}</Card>
     </div>
   )
 }
 
-function Kpis({ C, hi, s }) {
+function Kpis({ C, hi, s, compact }) {
   // `days` is inclusive of both ends — a single day is 1, not 0 — so this never
   // divides by zero and never doubles a one-day figure.
   const perDay = s.days ? (s.cars / s.days) : null
@@ -357,9 +362,11 @@ function Kpis({ C, hi, s }) {
 
   return (
     <>
-      <div style={{ display: 'grid', gap: 10, gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))' }}>
+      {/* Two across a phone, as many as fit above that. auto-fit at 140px left a
+          lone sixth tile on some widths. */}
+      <div style={{ display: 'grid', gap: compact ? 8 : 10, gridTemplateColumns: compact ? 'repeat(2, minmax(0, 1fr))' : 'repeat(auto-fit, minmax(140px, 1fr))' }}>
         {cells.map((c) => (
-          <Card key={c.label} style={{ padding: '12px 14px' }}>
+          <Card key={c.label} style={{ padding: compact ? '10px 12px' : '12px 14px', minWidth: 0 }}>
             <div style={{
               fontSize: 10.5, fontWeight: 800, letterSpacing: '0.05em',
               textTransform: 'uppercase', color: C.faint,
@@ -481,8 +488,21 @@ function HourBars({ C, hi, rows }) {
 }
 
 const TABLE_GRID = 'minmax(0, 1.6fr) repeat(4, 62px)'
+// A phone has about 300px inside the card. Narrower number columns let the
+// table fit it, instead of the name column being pushed off the right edge.
+const TABLE_GRID_COMPACT = 'minmax(0, 1fr) repeat(4, 46px)'
+const tableHead = (C, compact) => ({
+  display: 'grid', gridTemplateColumns: compact ? TABLE_GRID_COMPACT : TABLE_GRID, gap: compact ? 6 : 8,
+  padding: '0 2px 6px', alignItems: 'end',
+  fontSize: compact ? 9.5 : 10, fontWeight: 800, letterSpacing: compact ? '0.02em' : '0.05em', textTransform: 'uppercase', color: C.faint,
+  lineHeight: 1.25,
+})
+const tableRow = (C, compact) => ({
+  display: 'grid', gridTemplateColumns: compact ? TABLE_GRID_COMPACT : TABLE_GRID, gap: compact ? 6 : 8, alignItems: 'center',
+  padding: compact ? '8px 2px' : '6px 2px', borderTop: `1px solid ${C.border}`,
+})
 
-function Operators({ C, hi, rows }) {
+function Operators({ C, hi, rows, compact }) {
   if (!rows.length) {
     return (
       <EmptyState
@@ -497,20 +517,14 @@ function Operators({ C, hi, rows }) {
 
   return (
     <div className="no-bar" style={{ overflowX: 'auto' }}>
-      <div style={{ minWidth: 420 }}>
-        <div style={{
-          display: 'grid', gridTemplateColumns: TABLE_GRID, gap: 8, padding: '0 2px 6px',
-          fontSize: 10, fontWeight: 800, letterSpacing: '0.05em', textTransform: 'uppercase', color: C.faint,
-        }}>
+      <div style={{ minWidth: compact ? 0 : 420 }}>
+        <div style={tableHead(C, compact)}>
           <span>{hi ? 'नाम' : 'Name'}</span>
           {head.map((h) => <span key={h} style={{ textAlign: 'right' }}>{h}</span>)}
         </div>
 
         {sorted.map((o) => (
-          <div key={o.operator_id} style={{
-            display: 'grid', gridTemplateColumns: TABLE_GRID, gap: 8, alignItems: 'center',
-            padding: '6px 2px', borderTop: `1px solid ${C.border}`,
-          }}>
+          <div key={o.operator_id} style={tableRow(C, compact)}>
             <span style={{ minWidth: 0, display: 'flex', alignItems: 'center', gap: 6 }}>
               <span style={{
                 fontSize: 13, fontWeight: 600, color: C.text,
@@ -544,26 +558,20 @@ function Operators({ C, hi, rows }) {
   )
 }
 
-function ByProperty({ C, hi, rows }) {
+function ByProperty({ C, hi, rows, compact }) {
   const sorted = [...rows].sort((a, b) => (b.cars || 0) - (a.cars || 0))
   const head = [hi ? 'गाड़ियाँ' : 'Cars', hi ? 'लौटाई' : 'Delivered', hi ? 'नहीं आए' : 'No-show', hi ? 'इंतज़ार' : 'Wait']
 
   return (
     <div className="no-bar" style={{ overflowX: 'auto' }}>
-      <div style={{ minWidth: 420 }}>
-        <div style={{
-          display: 'grid', gridTemplateColumns: TABLE_GRID, gap: 8, padding: '0 2px 6px',
-          fontSize: 10, fontWeight: 800, letterSpacing: '0.05em', textTransform: 'uppercase', color: C.faint,
-        }}>
+      <div style={{ minWidth: compact ? 0 : 420 }}>
+        <div style={tableHead(C, compact)}>
           <span>{hi ? 'प्रॉपर्टी' : 'Venue'}</span>
           {head.map((h) => <span key={h} style={{ textAlign: 'right' }}>{h}</span>)}
         </div>
 
         {sorted.map((p) => (
-          <div key={p.property_id} style={{
-            display: 'grid', gridTemplateColumns: TABLE_GRID, gap: 8, alignItems: 'center',
-            padding: '6px 2px', borderTop: `1px solid ${C.border}`,
-          }}>
+          <div key={p.property_id} style={tableRow(C, compact)}>
             <span style={{
               fontSize: 13, fontWeight: 600, color: C.text,
               overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',

@@ -58,9 +58,9 @@ export const light = {
   shadowLg: '0 18px 40px rgba(15,23,42,0.14)',
 }
 
-// Every text tone below was checked against the card surface: maroon 5.80,
-// text 14.73, tl 7.09, green 9.94, red 6.26, blue 6.82, yellow 10.38,
-// indigo 5.81 — all AA. `faint` sits at 3.96, which is AA-large only, and it is
+// Every text tone below was checked against the card surface (#111113):
+// maroon 6.31, text 16.13, tl 7.36, green 10.82, red 6.82, blue 7.42, yellow
+// 11.30, indigo 6.32 — all AA. `faint` sits at 3.90, which is AA-large only, and it is
 // used for hints and placeholders rather than for anything you have to read.
 export const dark = {
   // brand
@@ -69,7 +69,7 @@ export const dark = {
   // the public page's header band, its two callers in the app. So it is a deep
   // tone here rather than a rose one: those banners carry white text.
   maroonDark: '#6E1E2E',
-  maroonSoft: '#3A1A24',    // the tinted surface behind maroon text
+  maroonSoft: '#301520',    // the tinted surface behind maroon text
   accent: '#D98324',
   brandBg: '#9E2C42',       // white on it: 7.26
   successBg: '#15803D',     // white on it: 5.02
@@ -77,35 +77,39 @@ export const dark = {
 
   // surfaces. `white` is a badly named token but it is only ever an input or a
   // sheet surface — four call sites, none of them meaning the colour white.
-  white: '#111823',
-  bg: '#0B1017',
-  card: '#141B24',
-  cardAlt: '#1B2430',
-  headerBg: 'rgba(11,16,23,0.85)',
+  //
+  // True black, by request: the page is #000 (pixels off on an OLED phone) and
+  // the greys above it are neutral, not the old navy (#0B1017 / #141B24).
+  // Cards sit one step up so they still read as surfaces.
+  white: '#0B0B0C',
+  bg: '#000000',
+  card: '#111113',
+  cardAlt: '#1A1A1D',
+  headerBg: 'rgba(0,0,0,0.85)',
 
   // text
-  text: '#E8EDF4',
-  tl: '#9AA7B8',
-  faint: '#6B7A8D',
+  text: '#EDEDEF',
+  tl: '#A1A1AA',
+  faint: '#71717A',
 
   // lines
-  border: '#232E3C',
-  borderStrong: '#33404F',
+  border: '#242428',
+  borderStrong: '#36363C',
 
   // status — lightened for text, with dark tints behind them
   green: '#4ADE80',
-  gBg: '#10251A',
+  gBg: '#0D2015',
   blue: '#60A5FA',
-  bBg: '#0F1D33',
+  bBg: '#0C1728',
   red: '#F87171',
-  rBg: '#2A1315',
+  rBg: '#261112',
   yellow: '#FBBF24',
-  yBg: '#2A1F0D',
+  yBg: '#261C0B',
   purple: '#A78BFA',
   cyan: '#22D3EE',
   indigo: '#818CF8',
   pink: '#F472B6',
-  pkBg: '#2E1626',   // pink 6.30 on it
+  pkBg: '#2A1422',   // pink 6.30 on it
 
   // effects — deeper, because a light shadow is invisible on a dark ground
   overlay: 'rgba(0,0,0,0.62)',

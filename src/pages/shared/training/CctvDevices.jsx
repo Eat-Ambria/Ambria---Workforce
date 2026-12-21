@@ -32,7 +32,12 @@ import { useMediaQuery } from '../../../hooks/useMediaQuery'
 // shortcut for the common case, not a restriction.
 const COMPANY_OPTIONS = ['CP Plus', 'Hik Connect']
 
-const iconBtn = { background: 'transparent', padding: 2, lineHeight: 0, flexShrink: 0 }
+// 36px square — the icon is 15px, but a thumb is not. Pulled in by negative
+// margins so the bigger target does not push the text around.
+const iconBtn = {
+  background: 'transparent', width: 36, height: 36, margin: '-9px -2px',
+  display: 'grid', placeItems: 'center', borderRadius: 10, flexShrink: 0,
+}
 
 /**
  * One labelled detail on a device card.
@@ -52,9 +57,9 @@ const iconBtn = { background: 'transparent', padding: 2, lineHeight: 0, flexShri
 // adds. Copy is right there for anyone who needs it character-perfect.
 const CODE = { fontVariantNumeric: 'tabular-nums', letterSpacing: '0.03em' }
 
-function Cell({ C, label, value, code, children }) {
+function Cell({ C, label, value, code, children, style }) {
   return (
-    <div style={{ minWidth: 0 }}>
+    <div style={{ minWidth: 0, ...style }}>
       <div style={{
         fontSize: 10.5, fontWeight: 700, color: C.faint,
         textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 5,
@@ -84,6 +89,7 @@ export default function CctvDevices() {
   const { user } = useAuth()
   const propScope = scopedProperty(user)   // null = may see every venue
   const wide = useMediaQuery('(min-width: 900px)')
+  const phone = useMediaQuery('(max-width: 768px)')
 
   const [rows, setRows] = useState([])
   const [loading, setLoading] = useState(true)
@@ -158,12 +164,12 @@ export default function CctvDevices() {
             })}
           </div>
         ) : (
-          <div style={{ width: 260, maxWidth: '100%' }}>
+          <div style={{ flex: '1 1 180px', maxWidth: 260, minWidth: 0 }}>
             <MultiSelect C={C} placeholder={t.properties} options={propOptions} selected={propSel} onChange={setPropSel} />
           </div>
         ))}
-        <Button variant="primary" onClick={() => setAdding(true)} style={{ marginLeft: 'auto' }}>
-          <Icon name="plus" size={16} color="#fff" style={{ marginRight: 4 }} /> {t.addDevice}
+        <Button variant="primary" onClick={() => setAdding(true)} style={{ marginLeft: 'auto', minHeight: 42, flexShrink: 0 }}>
+          <Icon name="plus" size={16} color="#fff" /> {t.addDevice}
         </Button>
       </div>
 
@@ -172,19 +178,20 @@ export default function CctvDevices() {
       ) : (
         <div style={{ display: 'grid', gap: 10 }}>
           {visible.map((d) => (
-            <Card key={d.id} onClick={() => setEditing(d)} style={{ cursor: 'pointer' }}>
+            <Card key={d.id} onClick={() => setEditing(d)} style={{ cursor: 'pointer', padding: '12px 14px 14px' }}>
               {/* Venue, brand, bin. The brand is a chip rather than a second
                   grey line — it is the one thing that tells two otherwise
                   identical cards apart at a glance. */}
               <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <Icon name="camera" size={18} color={C.maroon} />
-                <span style={{ fontWeight: 800, fontSize: 16, letterSpacing: '-0.01em', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                <Icon name="camera" size={18} color={C.maroon} style={{ flexShrink: 0 }} />
+                <span style={{ fontWeight: 800, fontSize: 16, color: C.text, letterSpacing: '-0.01em', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                   {placeName(d.property, lang)}
                 </span>
                 {d.company && <Badge color={C.maroon} bg={C.maroonSoft}>{d.company}</Badge>}
                 <Button variant="ghost" onClick={(ev) => { ev.stopPropagation(); removeDevice(d) }}
                         aria-label={t.deleteDevice}
-                        style={{ padding: '6px 10px', marginLeft: 'auto', flexShrink: 0 }}>
+                        title={t.deleteDevice}
+                        style={{ padding: 0, width: 40, minHeight: 40, marginLeft: 'auto', flexShrink: 0 }}>
                   <Icon name="trash" size={15} color={C.red} />
                 </Button>
               </div>
@@ -194,14 +201,17 @@ export default function CctvDevices() {
                   and leaving the rest of the card empty; on a phone they stack.
                   Unlike the wifi key next door a recorder password is not
                   written to be handed out, so it stays masked until asked for. */}
+              {/* On a phone: serial and username side by side, the password
+                  (with its two buttons) across the full width under them —
+                  three stacked rows made every card twice as tall. */}
               <div style={{
-                display: 'grid', gap: 12,
-                gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
-                marginTop: 12, paddingTop: 12, borderTop: `1px solid ${C.border}`,
+                display: 'grid', gap: phone ? '12px 14px' : 12,
+                gridTemplateColumns: phone ? 'repeat(2, minmax(0, 1fr))' : 'repeat(auto-fit, minmax(180px, 1fr))',
+                marginTop: 10, paddingTop: 12, borderTop: `1px solid ${C.border}`,
               }}>
                 <Cell C={C} label={t.serialNo} value={d.serial_number} code />
                 <Cell C={C} label={t.username} value={d.username} />
-                <Cell C={C} label={t.password}>
+                <Cell C={C} label={t.password} style={phone ? { gridColumn: '1 / -1' } : undefined}>
                   {!d.password ? (
                     <span style={{ color: C.faint }}>—</span>
                   ) : (
@@ -221,6 +231,7 @@ export default function CctvDevices() {
                           ●●●●●●●●
                         </span>
                       )}
+                      <span style={{ flex: 1 }} />
                       <button
                         type="button"
                         onClick={(ev) => { ev.stopPropagation(); setShown((s) => (s === d.id ? null : d.id)) }}
@@ -383,7 +394,7 @@ function DeviceModal({ record, propScope, onClose, onSaved }) {
         <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
           <input
             type={reveal ? 'text' : 'password'}
-            style={{ ...inputStyle(C), flex: 1 }}
+            style={{ ...inputStyle(C), flex: 1, minWidth: 0 }}
             value={form.password}
             onChange={set('password')}
             autoComplete="new-password"
@@ -392,7 +403,7 @@ function DeviceModal({ record, propScope, onClose, onSaved }) {
             type="button"
             onClick={() => setReveal((v) => !v)}
             aria-label={reveal ? t.hidePassword : t.showPassword}
-            style={{ background: 'transparent', padding: 8, lineHeight: 0 }}
+            style={{ background: 'transparent', width: 42, height: 42, display: 'grid', placeItems: 'center', borderRadius: 10, flexShrink: 0 }}
           >
             <Icon name={reveal ? 'eye' : 'eyeOff'} size={17} color={C.tl} />
           </button>

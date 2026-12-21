@@ -18,7 +18,7 @@ import StaffProgress from './StaffProgress'
 import MyTasks from '../employee/MyTasks'
 import PhotoViewer from '../../components/common/PhotoViewer'
 import { useConfirm } from '../../components/common/ConfirmDialog'
-import { useMediaQuery } from '../../hooks/useMediaQuery'
+import { useMediaQuery, useIsMobile } from '../../hooks/useMediaQuery'
 import VoiceRecorder from '../../components/common/VoiceRecorder'
 import { deleteStorageFile } from '../../lib/storage'
 import { translateToHindi } from '../../lib/translate'
@@ -68,6 +68,11 @@ export default function AdminTasks() {
   // and five cards in a row need what is left; below it every control here
   // stays exactly as it was, which is what the phone view is.
   const wide = useMediaQuery('(min-width: 900px)')
+  // The shell's own padding: 12 on a phone, 16 above. The sticky tab row bleeds
+  // out over exactly that much — a fixed -16 pushed it 4px past both edges of a
+  // phone and the page could be dragged sideways.
+  const isMobile = useIsMobile()
+  const edge = isMobile ? 12 : 16
   const t = useT()
   const { lang } = useLang()
   const { user } = useAuth()
@@ -328,6 +333,10 @@ export default function AdminTasks() {
 
   if (loading) return <Loader label={t.loading} />
 
+  // The filter selects at a 40px tap height; filterStyle alone is ~34.
+  const filterBox = { ...filterStyle(C), minHeight: 40 }
+  const filterCount = (canSeeAllProps ? 1 : 0) + (scopedDepartment(user) ? 0 : 1) + 1
+
   const total = counts[tab] || 0
   const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE))
 
@@ -347,7 +356,13 @@ export default function AdminTasks() {
         data-tabs-bar
         style={{
           position: 'sticky', top: appHeaderH, zIndex: 70,
-          display: 'flex', gap: 8, flexWrap: 'wrap',
+          // Narrow: one row — three equal views and the Issues pill at its own
+          // width. Free wrapping left Issues alone on a second line, which made
+          // the stuck bar twice as tall on exactly the screens that can least
+          // spare it. A leftover review pill takes a row of its own below.
+          ...(wide
+            ? { display: 'flex', gap: 8, flexWrap: 'wrap' }
+            : { display: 'grid', gap: 6, gridTemplateColumns: 'repeat(3, minmax(0, 1fr)) auto', alignItems: 'stretch' }),
           background: C.bg,
           // The bar has to start at the very top of <main>, not 16px into it.
           // main's own padding was a transparent strip above this row, and while
@@ -359,7 +374,10 @@ export default function AdminTasks() {
           //
           // -16 rather than the -12 it was: main's padding is 16, so 12 left a
           // 4px sliver down each side doing the same thing more quietly.
-          padding: '26px 16px 10px', margin: '-16px -16px 8px',
+          //
+          // Top padding is the page's own gap (12 / 16) rather than the 26 it
+          // was: once stuck, every pixel of it is a blank band under the header.
+          padding: `${edge}px ${edge}px 10px`, margin: `-${edge}px -${edge}px ${isMobile ? 4 : 8}px`,
         }}
       >
         {/* Wide: three equal segments across the page. Narrow: the chips it has
@@ -372,9 +390,9 @@ export default function AdminTasks() {
           </>
         ) : (
           <>
-            <PropChip C={C} full active={allTasksOn} onClick={openAllTasks}>{t.allTasks}</PropChip>
-            <PropChip C={C} full active={scope === 'mine'} onClick={() => setScope('mine')}>{t.myTasks}</PropChip>
-            <PropChip C={C} full active={scope === 'roster'} onClick={() => setScope('roster')}>{t.roster}</PropChip>
+            <PropChip C={C} active={allTasksOn} onClick={openAllTasks}>{t.allTasks}</PropChip>
+            <PropChip C={C} active={scope === 'mine'} onClick={() => setScope('mine')}>{t.myTasks}</PropChip>
+            <PropChip C={C} active={scope === 'roster'} onClick={() => setScope('roster')}>{t.roster}</PropChip>
           </>
         )}
 
@@ -387,7 +405,11 @@ export default function AdminTasks() {
             finger — and an issue does not stop being the first thing to see
             because you are looking at the roster. The queue itself lives under
             All tasks, so from the other two it takes you there. */}
-        <span style={{ display: 'flex', gap: 8, marginLeft: 'auto', flexWrap: 'wrap', ...(wide ? { flex: 1 } : null) }}>
+        {/* Narrow: 'contents', so both pills join the bar's grid directly —
+            Issues as the fourth cell, a leftover review pill on a row of its own. */}
+        <span style={wide
+          ? { display: 'flex', gap: 8, marginLeft: 'auto', flexWrap: 'wrap', flex: 1 }
+          : { display: 'contents' }}>
             {staleReview && (
               <button
                 onClick={() => {
@@ -397,7 +419,8 @@ export default function AdminTasks() {
                 aria-pressed={reviewOn}
                 style={{
                   whiteSpace: 'nowrap', flexShrink: 0,
-                  display: 'inline-flex', alignItems: 'center', gap: 7,
+                  display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 7,
+                  ...(wide ? null : { gridColumn: '1 / -1', order: 1, minHeight: 40 }),
                   padding: '9px 14px', borderRadius: 999, fontSize: 14, fontWeight: 700,
                   background: reviewOn ? C.brandBg : C.cardAlt,
                   color: reviewOn ? '#fff' : C.tl,
@@ -418,8 +441,8 @@ export default function AdminTasks() {
                 display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 7,
                 ...(wide
                   ? { width: '100%', padding: '12px 14px', borderRadius: 12 }
-                  : { padding: '9px 14px', borderRadius: 999 }),
-                fontSize: 14, fontWeight: 700,
+                  : { padding: '8px 11px', borderRadius: 999, minHeight: 40 }),
+                fontSize: wide ? 14 : 13.5, fontWeight: 700,
                 background: issuesOn ? C.red : C.rBg,
                 color: issuesOn ? '#fff' : C.red,
                 // A border like the three tabs beside it. It had none, so on the
@@ -456,11 +479,14 @@ export default function AdminTasks() {
           department sees only two of them. */}
       <div style={{
         display: 'grid', gap: 8, marginBottom: 12,
-        gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
+        // A phone gets two columns, and the name filter — the one whose
+        // values are longest — takes the full row when it would otherwise sit
+        // beside a hole.
+        gridTemplateColumns: isMobile ? 'repeat(2, minmax(0, 1fr))' : 'repeat(auto-fit, minmax(150px, 1fr))',
       }}>
         {canSeeAllProps && (
           <FilterField label={t.properties}>
-            <select style={filterStyle(C)} value={propFilter} onChange={(e) => changeProp(e.target.value)}>
+            <select style={filterBox} value={propFilter} onChange={(e) => changeProp(e.target.value)}>
               <option value="all">{t.all}</option>
               {PROPERTIES.map((p) => <option key={p.code} value={p.code}>{propName(p.code, lang)}</option>)}
             </select>
@@ -470,18 +496,20 @@ export default function AdminTasks() {
             choice to make */}
         {!scopedDepartment(user) && (
           <FilterField label={t.department}>
-            <select style={filterStyle(C)} value={deptFilter} onChange={(e) => changeDept(e.target.value)}>
+            <select style={filterBox} value={deptFilter} onChange={(e) => changeDept(e.target.value)}>
               <option value="all">{t.all}</option>
               {DEPARTMENTS.map((d) => <option key={d.code} value={d.code}>{deptName(d.code, lang)}</option>)}
             </select>
           </FilterField>
         )}
-        <FilterField label={t.members}>
-          <select style={filterStyle(C)} value={memberFilter} onChange={(e) => changeMember(e.target.value)}>
-            <option value="all">{t.all}</option>
-            {memberOptions.map((m) => <option key={m.id} value={m.id}>{personName(m, lang)}</option>)}
-          </select>
-        </FilterField>
+        <div style={{ minWidth: 0, gridColumn: isMobile && filterCount % 2 === 1 ? '1 / -1' : undefined }}>
+          <FilterField label={t.members}>
+            <select style={filterBox} value={memberFilter} onChange={(e) => changeMember(e.target.value)}>
+              <option value="all">{t.all}</option>
+              {memberOptions.map((m) => <option key={m.id} value={m.id}>{personName(m, lang)}</option>)}
+            </select>
+          </FilterField>
+        </div>
       </div>
 
       {/* One setting with five values, made to fit rather than made to scroll.
@@ -584,8 +612,10 @@ export default function AdminTasks() {
               key={v.key}
               type="button"
               onClick={() => changeTab(v.key)}
+              aria-pressed={tab === v.key}
               style={{
-                padding: '7px 14px', borderRadius: 999, fontSize: 13, fontWeight: 700,
+                flex: isMobile ? 1 : undefined, minHeight: 40,
+                padding: '8px 16px', borderRadius: 999, fontSize: 13.5, fontWeight: 700,
                 background: tab === v.key ? v.tone : C.card,
                 color: tab === v.key ? '#fff' : C.tl,
                 border: `1px solid ${tab === v.key ? v.tone : C.border}`,
@@ -601,16 +631,17 @@ export default function AdminTasks() {
       {/* Arriving from a dashboard tile used to leave no sign of what was being
           filtered, and no way back to the day's progress. */}
       {!issueView && (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 14, flexWrap: 'wrap' }}>
-          <span style={{ fontSize: 14, fontWeight: 700, color: C.text }}>
-            {tabLabel} ({counts[tab] || 0})
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12, flexWrap: 'wrap' }}>
+          <span style={{ fontSize: 15, fontWeight: 800, color: C.text, letterSpacing: '-0.01em' }}>
+            {tabLabel} <span style={{ color: C.tl, fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>({counts[tab] || 0})</span>
           </span>
           <button
             type="button"
             onClick={() => changeTab('all')}
             style={{
+              marginLeft: 'auto', minHeight: 40,
               display: 'inline-flex', alignItems: 'center', gap: 6,
-              padding: '6px 12px', borderRadius: 999, fontSize: 12.5, fontWeight: 700,
+              padding: '8px 14px', borderRadius: 999, fontSize: 13, fontWeight: 700,
               background: C.card, color: C.tl, border: `1px solid ${C.border}`,
             }}
           >
@@ -624,73 +655,80 @@ export default function AdminTasks() {
       ) : list.length === 0 ? (
         <EmptyState icon={null} title={t.noData} />
       ) : (
-        <div style={{ display: 'grid', gap: 12, opacity: listLoading ? 0.6 : 1, transition: 'opacity .15s' }}>
+        <div style={{ display: 'grid', gap: isMobile ? 10 : 12, opacity: listLoading ? 0.6 : 1, transition: 'opacity .15s' }}>
           {list.map((task) => {
             const sc = statusColors(task.status, C)
             const isc = task.issue_status ? statusColors(task.issue_status, C) : null
             const od = isTaskOverdue(task, today)
             return (
-              <Card key={task.id} onClick={() => setReview(task)} style={{ cursor: 'pointer', borderLeft: `4px solid ${sc.color}` }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
-                  <div style={{ minWidth: 0 }}>
-                    <div style={{ fontWeight: 700, fontSize: 15 }}>{task.title}</div>
+              <Card key={task.id} onClick={() => setReview(task)} style={{ cursor: 'pointer', padding: isMobile ? 14 : 16, borderLeft: `4px solid ${od ? TR_ORANGE : sc.color}` }}>
+                {/* Title and state on one line when they fit; on a phone with two
+                    badges the badges drop under the title instead of squeezing it
+                    into a column a word wide. */}
+                <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8, flexWrap: 'wrap' }}>
+                  <div style={{ flex: '1 1 180px', minWidth: 0 }}>
+                    <div style={{ fontWeight: 700, fontSize: 15, lineHeight: 1.35, overflowWrap: 'anywhere' }}>{task.title}</div>
                     <div style={{ fontSize: 13, color: C.tl, marginTop: 2 }}>
                       <span style={{ fontSize: 13.5, fontWeight: 700, color: C.text }}>{nameOf(task.assigned_to, task.assignee_name)}</span>
                       {task.area ? ` · ${task.area}` : ''}
                     </div>
-                    {task.department && (
-                      <div style={{ fontSize: 12, color: C.tl, marginTop: 3, display: 'flex', alignItems: 'center', gap: 5 }}>
-                        <span style={{ width: 7, height: 7, borderRadius: '50%', flexShrink: 0, background: DEPARTMENT_MAP[task.department]?.color || C.tl }} />
-                        {deptName(task.department, lang)}
-                      </div>
-                    )}
-                    {canSeeAllProps && (
-                      <div style={{ fontSize: 12, color: C.faint, marginTop: 3, display: 'flex', alignItems: 'center', gap: 4 }}>
-                        <Icon name="pin" size={12} /> {propName(task.property, lang)}
-                      </div>
-                    )}
-                    {/* Why it is late, in words. This line used to render only
-                        when the row carried a due_date — and almost none do, so a
-                        weekly round three days past its Monday sat in the Overdue
-                        tab with nothing on it to say so. */}
-                    {(() => {
-                      const why = overdueReason(task, today)
-                      if (!why) {
-                        return task.due_date ? (
-                          <div style={{ fontSize: 12, marginTop: 3, display: 'flex', alignItems: 'center', gap: 4, color: C.faint }}>
-                            <Icon name="clock" size={12} color={C.faint} />
-                            {t.dueDate}: {fmtDate(task.due_date)}
-                          </div>
-                        ) : null
-                      }
-                      // Monthly work is 'today' here, not a kind of its own — a
-                      // job pinned to one exact date is same-day work, like
-                      // daily and alternate; see the comment on overdueReason.
-                      const say = why.kind === 'date' ? fmtDate(why.date)
-                        : why.kind === 'weekday' ? t.lateWasDue.replace('{d}', dayName(why.day, lang))
-                        : t.lateToday.replace('{h}', dailyOverdueLabel())
-                      // how far past, when that is a number worth reading
-                      const by = why.kind === 'weekday' && why.late > 0 ? t.lateDays.replace('{n}', why.late) : ''
-                      return (
-                        <div style={{ fontSize: 12, marginTop: 3, display: 'flex', alignItems: 'center', gap: 4, color: TR_ORANGE, fontWeight: 700 }}>
-                          <Icon name="warning" size={12} color={TR_ORANGE} />
-                          {t.overdue} · {say}{by ? ` · ${by}` : ''}
-                        </div>
-                      )
-                    })()}
                   </div>
-                  {/* right column: status + fixed-width category badge, vertically centered,
-                      so Daily/Weekly/Monthly line up in one straight column across cards */}
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', flexShrink: 0 }}>
                     <Badge color={sc.color} bg={sc.bg}>{t[sc.key]}</Badge>
                     {isc && <Badge color={isc.color} bg={isc.bg}>{t[isc.key]}</Badge>}
+                  </div>
+                </div>
+                {/* How often, which team, which venue — one wrapping line of
+                    small facts instead of three stacked lines. */}
+                {(task.category || task.department || canSeeAllProps) && (
+                  <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '4px 12px', marginTop: 8, fontSize: 12, color: C.tl }}>
                     {task.category && (
-                      <span style={{ minWidth: 62, textAlign: 'center', fontSize: 11, fontWeight: 700, color: C.maroon, background: C.maroonSoft, padding: '3px 6px', borderRadius: 999, whiteSpace: 'nowrap' }}>
+                      <span style={{ fontSize: 11, fontWeight: 700, color: C.maroon, background: C.maroonSoft, padding: '2px 8px', borderRadius: 999, whiteSpace: 'nowrap' }}>
                         {t[task.category]}
                       </span>
                     )}
+                    {task.department && (
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                        <span style={{ width: 7, height: 7, borderRadius: '50%', flexShrink: 0, background: DEPARTMENT_MAP[task.department]?.color || C.tl }} />
+                        {deptName(task.department, lang)}
+                      </span>
+                    )}
+                    {canSeeAllProps && (
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: C.faint }}>
+                        <Icon name="pin" size={12} /> {propName(task.property, lang)}
+                      </span>
+                    )}
                   </div>
-                </div>
+                )}
+                {/* Why it is late, in words. This line used to render only
+                    when the row carried a due_date — and almost none do, so a
+                    weekly round three days past its Monday sat in the Overdue
+                    tab with nothing on it to say so. */}
+                {(() => {
+                  const why = overdueReason(task, today)
+                  if (!why) {
+                    return task.due_date ? (
+                      <div style={{ fontSize: 12, marginTop: 6, display: 'flex', alignItems: 'center', gap: 4, color: C.faint }}>
+                        <Icon name="clock" size={12} color={C.faint} />
+                        {t.dueDate}: {fmtDate(task.due_date)}
+                      </div>
+                    ) : null
+                  }
+                  // Monthly work is 'today' here, not a kind of its own — a
+                  // job pinned to one exact date is same-day work, like
+                  // daily and alternate; see the comment on overdueReason.
+                  const say = why.kind === 'date' ? fmtDate(why.date)
+                    : why.kind === 'weekday' ? t.lateWasDue.replace('{d}', dayName(why.day, lang))
+                    : t.lateToday.replace('{h}', dailyOverdueLabel())
+                  // how far past, when that is a number worth reading
+                  const by = why.kind === 'weekday' && why.late > 0 ? t.lateDays.replace('{n}', why.late) : ''
+                  return (
+                    <div style={{ fontSize: 12, marginTop: 6, display: 'flex', alignItems: 'center', gap: 4, color: TR_ORANGE, fontWeight: 700 }}>
+                      <Icon name="warning" size={12} color={TR_ORANGE} />
+                      {t.overdue} · {say}{by ? ` · ${by}` : ''}
+                    </div>
+                  )
+                })()}
               </Card>
             )
           })}
@@ -739,18 +777,20 @@ export default function AdminTasks() {
   )
 }
 
-function PropChip({ children, active, onClick, C, full }) {
+function PropChip({ children, active, onClick, C }) {
   return (
     <button
       onClick={onClick}
+      aria-pressed={active}
       style={{
-        whiteSpace: 'nowrap', padding: '8px 14px', borderRadius: 999, fontSize: 13.5, fontWeight: 600,
+        // One third of a phone row each. The label may take a second line
+        // rather than be cut — "सबके टास्क" at 360px is about the edge.
+        minWidth: 0, minHeight: 40, padding: '6px 6px', borderRadius: 999,
+        fontSize: 13, lineHeight: 1.2, fontWeight: active ? 700 : 600,
+        overflowWrap: 'anywhere', textAlign: 'center',
         background: active ? C.brandBg : C.card, color: active ? '#fff' : C.tl,
         border: `1px solid ${active ? C.maroon : C.border}`,
-        // grow to share a wide row, but keep a readable minimum and wrap to the
-        // next line instead of squeezing the label away on a phone
-        flex: full ? '1 1 auto' : undefined,
-        minWidth: full ? 86 : undefined,
+        boxShadow: active ? C.shadow : 'none',
       }}
     >
       {children}
@@ -969,22 +1009,24 @@ function ReviewModal({ task, user, assigneeName, onEdit, onClose, onSaved }) {
           {/* while an issue is open the bin clears the issue; the task is never
               deleted from here. Once resolved, the bin deletes the task again. */}
           {!ownWork && (
-            <Button variant="ghost" onClick={() => onEdit?.(task)} disabled={busy} style={{ flexShrink: 0 }}>
+            // Grow to fill the row they land on. Fixed-width, they left the
+            // wrapped second row of a phone footer ragged with a gap at the end.
+            <Button variant="ghost" onClick={() => onEdit?.(task)} disabled={busy} style={{ flex: '1 1 auto' }}>
               <Icon name="edit" size={15} color={C.text} style={{ marginRight: 4 }} />{t.edit}
             </Button>
           )}
           {!ownWork && !isQueue && sc.key !== 'completed' && (
-            <Button variant="success" onClick={completeForStaff} disabled={busy} style={{ flexShrink: 0 }}>
+            <Button variant="success" onClick={completeForStaff} disabled={busy} style={{ flex: '1 1 auto' }}>
               <Icon name="check" size={15} color="#fff" style={{ marginRight: 4 }} />{t.markDone}
             </Button>
           )}
           {!ownWork && hasOpenIssue && (
-            <Button variant="danger" onClick={clearIssue} disabled={busy} title={t.removeIssue} aria-label={t.removeIssue} style={{ flexShrink: 0 }}>
+            <Button variant="danger" onClick={clearIssue} disabled={busy} title={t.removeIssue} aria-label={t.removeIssue} style={{ flexShrink: 0, minWidth: 46 }}>
               <Icon name="trash" size={16} color="#fff" />
             </Button>
           )}
           {!ownWork && !hasOpenIssue && (
-            <Button variant="danger" onClick={del} disabled={busy} title={t.delete} aria-label={t.delete} style={{ flexShrink: 0 }}>
+            <Button variant="danger" onClick={del} disabled={busy} title={t.delete} aria-label={t.delete} style={{ flexShrink: 0, minWidth: 46 }}>
               <Icon name="trash" size={16} color="#fff" />
             </Button>
           )}
@@ -996,8 +1038,11 @@ function ReviewModal({ task, user, assigneeName, onEdit, onClose, onSaved }) {
         {isc && <Badge color={isc.color} bg={isc.bg}>{t[isc.key]}</Badge>}
         {task.category && <Badge>{t[task.category]}</Badge>}
       </div>
-      <div style={{ fontSize: 14, marginBottom: 6 }}>{t.members}: <b>{assigneeName || task.assignee_name || '—'}</b></div>
-      {task.completion_requested_at && <div style={{ fontSize: 13, color: C.tl, marginBottom: 12 }}>{fmtDateTime(task.completion_requested_at)}</div>}
+      {/* who, and when they finished — one line, not two */}
+      <div style={{ display: 'flex', alignItems: 'baseline', gap: '2px 10px', flexWrap: 'wrap', marginBottom: 12 }}>
+        <span style={{ fontSize: 14 }}>{t.members}: <b>{assigneeName || task.assignee_name || '—'}</b></span>
+        {task.completion_requested_at && <span style={{ fontSize: 13, color: C.tl }}>{fmtDateTime(task.completion_requested_at)}</span>}
+      </div>
 
       {/* staff-reported issue text */}
       {isIssueState && task.notes && (
@@ -1221,8 +1266,8 @@ function CreateModal({ user, members, record, onClose, onSaved }) {
                   type="button"
                   onClick={() => setExtraProps((prev) => (on ? prev.filter((c) => c !== p.code) : [...prev, p.code]))}
                   style={{
-                    display: 'inline-flex', alignItems: 'center', gap: 6,
-                    padding: '7px 12px', borderRadius: 999, fontSize: 13, fontWeight: 600,
+                    display: 'inline-flex', alignItems: 'center', gap: 6, minHeight: 40,
+                    padding: '7px 14px', borderRadius: 999, fontSize: 13, fontWeight: 600,
                     border: `1.5px solid ${on ? C.maroon : C.border}`,
                     background: on ? C.maroonSoft : C.card,
                     color: on ? C.maroon : C.tl,

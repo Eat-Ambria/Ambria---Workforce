@@ -7,6 +7,7 @@ import NotificationBell from './NotificationBell'
 import Icon from '../common/Icon'
 import BrandMark from '../common/BrandMark'
 import { initials, avatarTint } from '../../lib/avatar'
+import { useIsMobile } from '../../hooks/useMediaQuery'
 
 export default function Header({ showBrand, onMenu }) {
   const C = useColors()
@@ -16,6 +17,7 @@ export default function Header({ showBrand, onMenu }) {
   const { user } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
+  const isMobile = useIsMobile()
 
   const prop = propName(user?.property, lang) || ''
   const onAccount = location.pathname === '/account'
@@ -35,8 +37,9 @@ export default function Header({ showBrand, onMenu }) {
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-between',
-        padding: '10px 16px',
-        gap: 12,
+        // the same side padding as the page below it, so edges line up
+        padding: isMobile ? '8px 12px' : '10px 16px',
+        gap: isMobile ? 10 : 12,
       }}
     >
       <div style={{ display: 'flex', alignItems: 'center', gap: 11, minWidth: 0 }}>

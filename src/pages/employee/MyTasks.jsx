@@ -336,7 +336,7 @@ export default function MyTasks() {
           two different questions, so reading them one under the other costs
           nothing. */}
       <div style={{
-        display: 'grid', gap: 10, marginBottom: 10,
+        display: 'grid', gap: 10, marginBottom: 12,
         gridTemplateColumns: 'minmax(0, 1fr)',
       }}>
         <FilterField label={t.taskStatus}>
@@ -361,7 +361,7 @@ export default function MyTasks() {
           So it tightens on narrow and shortens the one long label there, exactly
           as the same row does on Daily Task. */}
       <div className="no-bar" style={{
-        display: 'flex', gap: 2, marginBottom: 16, padding: 3,
+        display: 'flex', gap: 2, marginBottom: 14, padding: 3,
         background: C.cardAlt, border: `1px solid ${C.border}`, borderRadius: 11,
         overflowX: 'auto', WebkitOverflowScrolling: 'touch',
       }}>
@@ -405,9 +405,9 @@ export default function MyTasks() {
       ) : sorted.length === 0 ? (
         <EmptyState icon={null} title={emptyState.title} hint={emptyState.hint} />
       ) : (
-        <div style={{ display: 'grid', gap: 18 }}>
+        <div style={{ display: 'grid', gap: 16 }}>
           {bands.map(({ band, tasks }) => (
-            <div key={band} style={{ display: 'grid', gap: 12 }}>
+            <div key={band} style={{ display: 'grid', gap: roomy ? 12 : 10 }}>
               {/* Only worth a heading when there is more than one band on
                   screen — under a frequency chip the list is already that one
                   band, and the chip above says so. */}
@@ -463,9 +463,9 @@ export default function MyTasks() {
                     // A grouped card for a single job would be a heading and one
                     // row where a card already says it.
                     ? <TaskRow key={rows[0].id} task={rows[0]} C={C} t={t} today={today} hi={lang === 'hi'}
-                        showVenue={showVenue} onOpen={() => setActive(rows[0])} />
+                        showVenue={showVenue} onOpen={() => setActive(rows[0])} pad={roomy ? 16 : 14} />
                     : <TaskGroup key={key} rows={rows} C={C} t={t} today={today} hi={lang === 'hi'}
-                        onOpen={setActive} />
+                        onOpen={setActive} pad={roomy ? 16 : 14} />
                 ))
               })()}
             </div>
@@ -497,14 +497,19 @@ const taskTitle = (task, hi) => (hi && task.title_lang === 'hi' ? task.title_hi 
 // `counts` is optional: Task Status has a figure worth showing on each option,
 // Issue Status mostly reads zero and a row of zeros is noise.
 function StatusPills({ options, value, onChange, counts, wide, C, hi }) {
+  // Narrow: two rows, never three. Five options go three over two on a
+  // six-column grid (so the second row fills its width instead of leaving a
+  // hole); four go two by two. "All" used to take a whole row to itself, which
+  // with both filters stacked spent six rows of a phone on filters.
+  const five = options.length === 5
   return (
     <div style={{
       display: 'grid', gap: 6,
       gridTemplateColumns: wide
         ? `repeat(${options.length}, minmax(0, 1fr))`
-        : 'repeat(2, minmax(0, 1fr))',
+        : `repeat(${five ? 6 : 2}, minmax(0, 1fr))`,
     }}>
-      {options.map((o) => {
+      {options.map((o, i) => {
         const on = value === o.key
         const n = counts ? (counts[o.key] || 0) : null
         return (
@@ -516,17 +521,16 @@ function StatusPills({ options, value, onChange, counts, wide, C, hi }) {
             title={on && o.key !== 'all' ? (hi ? 'फ़िल्टर हटाएँ' : 'clear this filter') : o.label}
             style={{
               display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6,
-              padding: '7px 11px', borderRadius: 999, minWidth: 0,
-              // On one line every option is a peer. Stacked, All spans the row —
-              // it is not another subset, it is the set the others divide up.
-              gridColumn: !wide && o.key === 'all' ? '1 / -1' : undefined,
+              padding: '6px 11px', borderRadius: 999, minWidth: 0, minHeight: 40,
+              gridColumn: !wide && five ? (i < 3 ? 'span 2' : 'span 3') : undefined,
               background: on ? C.maroonSoft : 'transparent',
               border: `1px solid ${on ? C.maroon : C.border}`,
               color: on ? C.maroon : C.tl,
               fontSize: 12.5, fontWeight: on ? 800 : 600, cursor: 'pointer',
             }}
           >
-            <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+            {/* wraps rather than truncating: a cut-off status is a guess */}
+            <span style={{ minWidth: 0, textAlign: 'left', lineHeight: 1.2, overflowWrap: 'anywhere' }}>
               {o.label}
             </span>
             {n != null && (
@@ -546,7 +550,7 @@ function StatusPills({ options, value, onChange, counts, wide, C, hi }) {
 
 // One job, several venues. The shared fields are stated once at the top and each
 // venue gets a line with its own state and its own way in.
-function TaskGroup({ rows, C, t, today, onOpen, hi }) {
+function TaskGroup({ rows, C, t, today, onOpen, hi, pad = 16 }) {
   const first = rows[0]
   const fk = taskFrequency(first)
   const freq = FREQUENCY_MAP[fk] || FREQUENCY_MAP.daily
@@ -555,10 +559,10 @@ function TaskGroup({ rows, C, t, today, onOpen, hi }) {
   const late = rows.some((r) => isTaskOverdue(r, today))
 
   return (
-    <Card style={{ borderLeft: `4px solid ${late ? TR_ORANGE : (done === rows.length ? C.green : C.borderStrong)}` }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
-        <div style={{ minWidth: 0 }}>
-          <div style={{ fontWeight: 700, fontSize: 15 }}>{taskTitle(first, hi)}</div>
+    <Card style={{ padding: pad, borderLeft: `4px solid ${late ? TR_ORANGE : (done === rows.length ? C.green : C.borderStrong)}` }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10 }}>
+        <div style={{ minWidth: 0, flex: 1 }}>
+          <div style={{ fontWeight: 700, fontSize: 15, lineHeight: 1.35, overflowWrap: 'anywhere' }}>{taskTitle(first, hi)}</div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginTop: 4 }}>
             <span style={{ fontSize: 11, fontWeight: 800, letterSpacing: '0.02em', textTransform: 'uppercase', padding: '2px 7px', borderRadius: 999, background: freq.tint, color: freq.ink }}>
               {frequencyLabel(fk, hi ? 'hi' : 'en')}
@@ -585,7 +589,7 @@ function TaskGroup({ rows, C, t, today, onOpen, hi }) {
           was the same waste as five separate cards, one level down. The hollow
           circle already says "not done", so the status word and the chevron go —
           the whole chip is the target. */}
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 7, marginTop: 10 }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
         {rows.map((task) => {
           const isDone = task.status === TASK_STATUS.COMPLETED
           const od = isTaskOverdue(task, today)
@@ -597,8 +601,9 @@ function TaskGroup({ rows, C, t, today, onOpen, hi }) {
               onClick={() => onOpen(task)}
               title={`${propName(task.property, hi ? 'hi' : 'en')} · ${t[statusColors(task.status, C).key]}`}
               style={{
-                display: 'inline-flex', alignItems: 'center', gap: 7,
-                padding: '5px 12px 5px 7px', borderRadius: 999,
+                // a full finger's height: these are the buttons of the card
+                display: 'inline-flex', alignItems: 'center', gap: 7, minHeight: 40,
+                padding: '6px 14px 6px 9px', borderRadius: 999,
                 background: isDone ? `${C.green}14` : 'transparent',
                 border: `1.5px solid ${isDone ? C.green : od ? `${TR_ORANGE}88` : C.border}`,
                 cursor: 'pointer', whiteSpace: 'nowrap',
@@ -641,7 +646,7 @@ function TaskGroup({ rows, C, t, today, onOpen, hi }) {
   )
 }
 
-function TaskRow({ task, C, t, today, onOpen, hi, showVenue }) {
+function TaskRow({ task, C, t, today, onOpen, hi, showVenue, pad = 16 }) {
   const sc = statusColors(task.status, C)
   const isc = task.issue_status ? statusColors(task.issue_status, C) : null
   const od = isTaskOverdue(task, today)
@@ -649,10 +654,10 @@ function TaskRow({ task, C, t, today, onOpen, hi, showVenue }) {
   const freq = FREQUENCY_MAP[fk] || FREQUENCY_MAP.daily
   const sched = scheduleText(task, hi ? 'hi' : 'en')
   return (
-    <Card onClick={onOpen} style={{ cursor: 'pointer', borderLeft: `4px solid ${od ? TR_ORANGE : sc.color}` }}>
+    <Card onClick={onOpen} style={{ cursor: 'pointer', padding: pad, borderLeft: `4px solid ${od ? TR_ORANGE : sc.color}` }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10 }}>
-        <div style={{ minWidth: 0 }}>
-          <div style={{ fontWeight: 700, fontSize: 15 }}>{taskTitle(task, hi)}</div>
+        <div style={{ minWidth: 0, flex: 1 }}>
+          <div style={{ fontWeight: 700, fontSize: 15, lineHeight: 1.35, overflowWrap: 'anywhere' }}>{taskTitle(task, hi)}</div>
           {/* the roster's own wording for how often this comes back */}
           <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginTop: 4 }}>
             {/* Leads the row: two cards identical in every other field are two
@@ -669,8 +674,13 @@ function TaskRow({ task, C, t, today, onOpen, hi, showVenue }) {
             {/* which days it actually comes round on — "Every Monday", "Mon · Wed · Fri" */}
             {sched && <span style={{ fontSize: 11.5, fontWeight: 700, color: C.tl }}>{sched}</span>}
           </div>
-          {task.area && <div style={metaLine(C)}><Icon name="pin" size={14} /> {task.area}</div>}
-          {task.time_block && <div style={metaLine(C)}><Icon name="clock" size={14} /> {task.time_block}</div>}
+          {/* where and when share a line — two short facts, two lines was a waste */}
+          {(task.area || task.time_block) && (
+            <div style={{ ...metaLine(C), flexWrap: 'wrap', gap: '2px 12px', marginTop: 4 }}>
+              {task.area && <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}><Icon name="pin" size={14} /> {task.area}</span>}
+              {task.time_block && <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}><Icon name="clock" size={14} /> {task.time_block}</span>}
+            </div>
+          )}
           {task.due_date && (
             <div style={{ ...metaLine(C), color: od ? TR_ORANGE : C.tl, fontWeight: od ? 700 : 500 }}>
               <Icon name={od ? 'warning' : 'clock'} size={14} color={od ? TR_ORANGE : C.tl} />
@@ -927,15 +937,15 @@ function WorkModal({ task, onClose, onSaved, user }) {
 
       {/* report an issue — independent of task status; hidden once one is open/being worked */}
       {!isDone && !isWaiting && !hasActiveIssue && (
-        <div style={{ marginTop: 16 }}>
+        <div style={{ marginTop: 10 }}>
           {!issueMode ? (
-            <button onClick={() => setIssueMode(true)} style={{ background: 'transparent', color: C.red, fontSize: 14, fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+            <button onClick={() => setIssueMode(true)} style={{ background: 'transparent', color: C.red, fontSize: 14, fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 6, minHeight: 40, padding: '0 2px' }}>
               <Icon name="warning" size={16} /> {t.reportIssue}
             </button>
           ) : (
             <Field label={t.reportIssue}>
               <textarea rows={3} style={{ ...inputStyle(C), resize: 'vertical' }} value={issueText} onChange={(e) => setIssueText(e.target.value)} autoFocus />
-              <button onClick={() => setIssueMode(false)} style={{ background: 'transparent', color: C.tl, fontSize: 13, marginTop: 6 }}>{t.cancel}</button>
+              <button onClick={() => setIssueMode(false)} style={{ background: 'transparent', color: C.tl, fontSize: 13, fontWeight: 600, marginTop: 2, minHeight: 40, padding: '0 2px' }}>{t.cancel}</button>
             </Field>
           )}
         </div>

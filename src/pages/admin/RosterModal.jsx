@@ -1799,6 +1799,7 @@ export default function RosterModal({ user, members, canSeeAllProps, defaultProp
             style={{
               display: 'inline-flex', alignItems: 'center', gap: 6, flexShrink: 0,
               padding: '8px 13px', borderRadius: 999, fontSize: 13, fontWeight: 700,
+              minHeight: wide ? undefined : 40,
               background: picking ? C.brandBg : C.card,
               color: picking ? '#fff' : C.tl,
               border: `1px solid ${picking ? C.maroon : C.borderStrong}`,
@@ -1818,6 +1819,7 @@ export default function RosterModal({ user, members, canSeeAllProps, defaultProp
               style={{
                 display: 'inline-flex', alignItems: 'center', gap: 6, flexShrink: 0,
                 padding: '8px 13px', borderRadius: 999, fontSize: 13, fontWeight: 700,
+                minHeight: wide ? undefined : 40,
                 background: C.card, color: C.tl,
                 border: `1px solid ${C.borderStrong}`, cursor: 'pointer',
               }}
@@ -1842,6 +1844,7 @@ export default function RosterModal({ user, members, canSeeAllProps, defaultProp
               style={{
                 display: 'inline-flex', alignItems: 'center', gap: 6, flexShrink: 0,
                 padding: '8px 13px', borderRadius: 999, fontSize: 13, fontWeight: 700,
+                minHeight: wide ? undefined : 40,
                 background: allShownPicked ? C.brandBg : C.card,
                 color: allShownPicked ? '#fff' : C.maroon,
                 border: `1px solid ${allShownPicked ? C.maroon : C.borderStrong}`,
@@ -1897,7 +1900,8 @@ export default function RosterModal({ user, members, canSeeAllProps, defaultProp
               onChange={(e) => setNameQuery(e.target.value)}
               placeholder={lang === 'hi' ? 'नाम से खोजें' : 'Search a name'}
               aria-label={lang === 'hi' ? 'नाम से खोजें' : 'Search a name'}
-              style={{ ...filterStyle(C), paddingLeft: 31, paddingRight: nameQuery ? 28 : 12 }}
+              // full row of its own on a phone, so it can take a thumb's height
+              style={{ ...filterStyle(C), paddingLeft: 31, paddingRight: nameQuery ? 36 : 12, minHeight: wide ? undefined : 40 }}
             />
             {/* A search that has hidden most of the sheet needs an obvious way out */}
             {nameQuery && (
@@ -1907,8 +1911,8 @@ export default function RosterModal({ user, members, canSeeAllProps, defaultProp
                 title={t.clearFilters}
                 aria-label={t.clearFilters}
                 style={{
-                  position: 'absolute', right: 7, top: '50%', transform: 'translateY(-50%)',
-                  background: 'transparent', padding: 2, lineHeight: 0,
+                  position: 'absolute', right: 3, top: '50%', transform: 'translateY(-50%)',
+                  background: 'transparent', padding: 8, lineHeight: 0,
                 }}
               >
                 <Icon name="close" size={13} color={C.tl} />
@@ -1934,7 +1938,7 @@ export default function RosterModal({ user, members, canSeeAllProps, defaultProp
         <span style={{ fontSize: 11.5, color: C.faint, lineHeight: 1.5, flex: '1 1 320px', minWidth: 0 }}>
           {t.rosterNote}
         </span>
-        <Button variant="primary" onClick={addRow} style={{ padding: '8px 14px', fontSize: 13, flexShrink: 0 }}>
+        <Button variant="primary" onClick={addRow} style={{ padding: '8px 14px', fontSize: 13, flexShrink: 0, minHeight: 40 }}>
           <Icon name="plus" size={14} color="#fff" style={{ marginRight: 4 }} />{t.addTaskRow}
         </Button>
       </div>
