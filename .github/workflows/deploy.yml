@@ -52,6 +52,10 @@ jobs:
           # work in production. Safe to expose (it ships in the client bundle).
           # Prefer a secret/variable; falls back to this literal if unset.
           VITE_VAPID_PUBLIC_KEY: ${{ secrets.VITE_VAPID_PUBLIC_KEY || 'BMV038-UnoWkekRm7pIbko36dT0cuzlm1rbhz4tVj4FSYI_M1wtX_xVhfLlJi6y2NmMxyNdUWilmIXXFq2p22JE' }}
+          # The F&B app's Supabase project — Valet's 15-Day Plan reads its Function
+          # Plans list through the public-fp-view edge function. Anon key only.
+          VITE_FNB_SUPABASE_URL: ${{ secrets.VITE_FNB_SUPABASE_URL }}
+          VITE_FNB_SUPABASE_ANON_KEY: ${{ secrets.VITE_FNB_SUPABASE_ANON_KEY }}
 
       # SPA fallback: GitHub Pages serves 404.html for unknown paths. Making it a
       # copy of index.html lets deep links (e.g. /fix-request) load the app so
