@@ -127,7 +127,7 @@ const SUM_SHORT = {
 // visible width and sat over the day ticks — the columns you scroll sideways
 // to reach were the ones it was covering.
 const thCell = {
-  padding: '13px 14px', fontSize: 10.5, fontWeight: 700, color: '#94A3B8',
+  padding: '13px 14px', fontSize: 11.5, fontWeight: 700, color: '#94A3B8',
   textTransform: 'uppercase', letterSpacing: '0.1em',
 }
 const tdCell = { padding: '13px 14px' }
@@ -140,7 +140,7 @@ const freqCell = { padding: '13px 6px' }
 const miniInput = (C) => ({
   width: '100%', background: C.white, color: C.text,
   border: `1px solid ${C.border}`, borderRadius: 7,
-  padding: '5px 4px', fontSize: 11.5, outline: 'none',
+  padding: '5px 4px', fontSize: 13, outline: 'none',
 })
 
 // The sheet writes 12-hour times — "4:30-5:00 PM", "9:00 AM-5:00 PM" — while
@@ -396,7 +396,7 @@ const TimeCell = memo(function TimeCell({ C, gKey, from, to, pick, empty, onPatc
           onClick={() => setEditing(true)}
           style={{
             width: '100%', textAlign: 'left', background: 'transparent',
-            padding: 0, fontSize: 11.5, fontWeight: 600,
+            padding: 0, fontSize: 13, fontWeight: 600,
             // maroon when set: it is the one editable value in the row drawn as
             // plain text, and in ink it read as part of the description
             color: from ? C.maroon : C.faint, fontVariantNumeric: 'tabular-nums',
@@ -1798,7 +1798,7 @@ export default function RosterModal({ user, members, canSeeAllProps, defaultProp
             aria-pressed={picking}
             style={{
               display: 'inline-flex', alignItems: 'center', gap: 6, flexShrink: 0,
-              padding: '8px 13px', borderRadius: 999, fontSize: 13, fontWeight: 700,
+              padding: '8px 13px', borderRadius: 999, fontSize: 14.5, fontWeight: 700,
               minHeight: wide ? undefined : 40,
               background: picking ? C.brandBg : C.card,
               color: picking ? '#fff' : C.tl,
@@ -1818,7 +1818,7 @@ export default function RosterModal({ user, members, canSeeAllProps, defaultProp
               onClick={() => setTransferring(true)}
               style={{
                 display: 'inline-flex', alignItems: 'center', gap: 6, flexShrink: 0,
-                padding: '8px 13px', borderRadius: 999, fontSize: 13, fontWeight: 700,
+                padding: '8px 13px', borderRadius: 999, fontSize: 14.5, fontWeight: 700,
                 minHeight: wide ? undefined : 40,
                 background: C.card, color: C.tl,
                 border: `1px solid ${C.borderStrong}`, cursor: 'pointer',
@@ -1843,7 +1843,7 @@ export default function RosterModal({ user, members, canSeeAllProps, defaultProp
               aria-pressed={allShownPicked}
               style={{
                 display: 'inline-flex', alignItems: 'center', gap: 6, flexShrink: 0,
-                padding: '8px 13px', borderRadius: 999, fontSize: 13, fontWeight: 700,
+                padding: '8px 13px', borderRadius: 999, fontSize: 14.5, fontWeight: 700,
                 minHeight: wide ? undefined : 40,
                 background: allShownPicked ? C.brandBg : C.card,
                 color: allShownPicked ? '#fff' : C.maroon,
@@ -1935,10 +1935,10 @@ export default function RosterModal({ user, members, canSeeAllProps, defaultProp
         display: 'flex', alignItems: 'center', justifyContent: 'space-between',
         gap: 16, flexWrap: 'wrap', marginBottom: 12,
       }}>
-        <span style={{ fontSize: 11.5, color: C.faint, lineHeight: 1.5, flex: '1 1 320px', minWidth: 0 }}>
+        <span style={{ fontSize: 13, color: C.faint, lineHeight: 1.5, flex: '1 1 320px', minWidth: 0 }}>
           {t.rosterNote}
         </span>
-        <Button variant="primary" onClick={addRow} style={{ padding: '8px 14px', fontSize: 13, flexShrink: 0, minHeight: 40 }}>
+        <Button variant="primary" onClick={addRow} style={{ padding: '8px 14px', fontSize: 14.5, flexShrink: 0, minHeight: 40 }}>
           <Icon name="plus" size={14} color="#fff" style={{ marginRight: 4 }} />{t.addTaskRow}
         </Button>
       </div>
@@ -1981,7 +1981,7 @@ export default function RosterModal({ user, members, canSeeAllProps, defaultProp
                     }))]
                     if (!vs.length) return null
                     return (
-                      <div style={{ fontSize: 11.5, color: C.tl, lineHeight: 1.5, marginBottom: 8 }}>
+                      <div style={{ fontSize: 13, color: C.tl, lineHeight: 1.5, marginBottom: 8 }}>
                         {t.willCoverAt} {vs.map((v) => propName(v, lang)).join(', ')}
                       </div>
                     )
@@ -2021,7 +2021,7 @@ export default function RosterModal({ user, members, canSeeAllProps, defaultProp
       {loading ? <Loader label={t.loading} /> : (
         <>
           {shownGroups.length === 0 ? (
-            <div style={{ fontSize: 13.5, color: C.tl, padding: '14px 2px' }}>{t.rosterEmpty}</div>
+            <div style={{ fontSize: 15, color: C.tl, padding: '14px 2px' }}>{t.rosterEmpty}</div>
           ) : (
             <div style={{ display: 'grid', gap: 8 }}>
               {/* One flat sheet. Every column the roster is read by is a column:
@@ -2112,12 +2112,12 @@ export default function RosterModal({ user, members, canSeeAllProps, defaultProp
                             }}
                           >
                             <span style={{ width: 3, height: 16, borderRadius: 2, background: dc, flexShrink: 0 }} />
-                            <span style={{ fontSize: 14.5, fontWeight: 700, color: C.text }}>
+                            <span style={{ fontSize: 16, fontWeight: 700, color: C.text }}>
                               {item.dept === '_' ? t.unassigned : deptName(item.dept, lang)}
                             </span>
                             {/* The count stays while the band is shut — a closed
                                 band should still say what is inside it. */}
-                            <span style={{ fontSize: 12, color: C.faint, fontVariantNumeric: 'tabular-nums' }}>{item.n}</span>
+                            <span style={{ fontSize: 13.5, color: C.faint, fontVariantNumeric: 'tabular-nums' }}>{item.n}</span>
                             <Icon
                               name="chevronRight"
                               size={15}
@@ -2169,7 +2169,7 @@ export default function RosterModal({ user, members, canSeeAllProps, defaultProp
                             </span>
                           )}
 
-                          <span style={{ ...tdCell, textAlign: 'center', fontSize: 12, fontWeight: 600, color: C.faint, fontVariantNumeric: 'tabular-nums' }}>
+                          <span style={{ ...tdCell, textAlign: 'center', fontSize: 13.5, fontWeight: 600, color: C.faint, fontVariantNumeric: 'tabular-nums' }}>
                             {item.no}
                           </span>
 
@@ -2177,13 +2177,13 @@ export default function RosterModal({ user, members, canSeeAllProps, defaultProp
                             {g.isNew ? (
                               <input
                                 autoFocus
-                                style={{ ...miniInput(C), fontSize: 13, fontWeight: 700, padding: '6px 8px' }}
+                                style={{ ...miniInput(C), fontSize: 14.5, fontWeight: 700, padding: '6px 8px' }}
                                 value={g.title}
                                 placeholder={t.newTaskTitle}
                                 onChange={(e) => setGroupTime(g.key, { title: e.target.value })}
                               />
                             ) : (
-                              <div style={{ fontSize: 13.5, fontWeight: 700, color: C.text, lineHeight: 1.35 }}>
+                              <div style={{ fontSize: 15, fontWeight: 700, color: C.text, lineHeight: 1.35 }}>
                                 {lang === 'hi' && g.title_hi ? g.title_hi : g.title}
                               </div>
                             )}
@@ -2199,7 +2199,7 @@ export default function RosterModal({ user, members, canSeeAllProps, defaultProp
                                   and being told "ALTERNATE DAYS" reads as the
                                   button having done something else. */}
                               <span style={{
-                                fontSize: 9.5, fontWeight: 800, letterSpacing: '0.07em',
+                                fontSize: 10.5, fontWeight: 800, letterSpacing: '0.07em',
                                 color: f.ink, background: f.tint,
                                 borderRadius: 999, padding: '1px 7px', whiteSpace: 'nowrap',
                               }}>
@@ -2213,7 +2213,7 @@ export default function RosterModal({ user, members, canSeeAllProps, defaultProp
                                   // The badge names a rule; these are the actual
                                   // days the work happens, and they were the
                                   // smallest thing in the cell.
-                                  fontSize: 11.5, fontWeight: 700, color: C.text,
+                                  fontSize: 13, fontWeight: 700, color: C.text,
                                   whiteSpace: 'nowrap',
                                 }}>
                                   {chip.days}
@@ -2223,7 +2223,7 @@ export default function RosterModal({ user, members, canSeeAllProps, defaultProp
                             {/* the Hindi line when the sheet is in Hindi, falling
                                 back to the English until one has been written */}
                             {(lang === 'hi' ? (g.sopHi || g.sop) : g.sop) && (
-                              <div style={{ fontSize: 11, color: C.tl, lineHeight: 1.4, marginTop: 3 }}>
+                              <div style={{ fontSize: 12.5, color: C.tl, lineHeight: 1.4, marginTop: 3 }}>
                                 {lang === 'hi' ? (g.sopHi || g.sop) : g.sop}
                               </div>
                             )}
@@ -2316,7 +2316,7 @@ export default function RosterModal({ user, members, canSeeAllProps, defaultProp
                               type="button"
                               onClick={(e) => openAssign(e, g.key)}
                               style={{
-                                width: '100%', textAlign: 'center', fontSize: 11.5, lineHeight: 1.35,
+                                width: '100%', textAlign: 'center', fontSize: 13, lineHeight: 1.35,
                                 background: 'transparent', color: names.length ? C.text : C.faint,
                                 fontWeight: 600, padding: 0,
                               }}
@@ -2328,7 +2328,7 @@ export default function RosterModal({ user, members, canSeeAllProps, defaultProp
                             {g.staffing && (
                               <span style={{ display: 'flex', justifyContent: 'center', marginTop: 3 }}>
                                 <span style={{
-                                  fontSize: 10.5, fontWeight: 700, letterSpacing: '0.04em',
+                                  fontSize: 11.5, fontWeight: 700, letterSpacing: '0.04em',
                                   color: C.tl, background: C.cardAlt,
                                   border: `1px solid ${C.border}`,
                                   borderRadius: 999, padding: '1px 7px', whiteSpace: 'nowrap',
@@ -2394,7 +2394,7 @@ export default function RosterModal({ user, members, canSeeAllProps, defaultProp
             />
           )}
 
-          {err && <div style={{ color: C.red, fontSize: 13, marginTop: 10 }}>{err}</div>}
+          {err && <div style={{ color: C.red, fontSize: 14.5, marginTop: 10 }}>{err}</div>}
         </>
       )}
       {transferring && (
@@ -2517,10 +2517,10 @@ function PeoplePicker({ C, t, lang, staff, chosen, onToggle, isVisiting, autoFoc
           value={q}
           onChange={(e) => setQ(e.target.value)}
           placeholder={t.searchPerson}
-          style={{ ...inputStyle(C), padding: '8px 11px', fontSize: 13 }}
+          style={{ ...inputStyle(C), padding: '8px 11px', fontSize: 14.5 }}
         />
         {chosen.length > 0 && (
-          <span style={{ fontSize: 12, fontWeight: 700, color: C.maroon, whiteSpace: 'nowrap' }}>
+          <span style={{ fontSize: 13.5, fontWeight: 700, color: C.maroon, whiteSpace: 'nowrap' }}>
             {chosen.length}
           </span>
         )}
@@ -2538,17 +2538,17 @@ function PeoplePicker({ C, t, lang, staff, chosen, onToggle, isVisiting, autoFoc
         // the search row above it, plus the panel's own padding
         maxHeight: Math.max(180, (listMax || 360) - 70), overflowY: 'auto', paddingRight: 2,
       }}>
-        {staff.length === 0 && <span style={{ fontSize: 12.5, color: C.tl }}>{t.noStaffInScope}</span>}
+        {staff.length === 0 && <span style={{ fontSize: 14, color: C.tl }}>{t.noStaffInScope}</span>}
         {staff.length > 0 && !needle && suggested.length === 0 && (
-          <span style={{ fontSize: 12.5, color: C.faint }}>{t.typeToFindPerson}</span>
+          <span style={{ fontSize: 14, color: C.faint }}>{t.typeToFindPerson}</span>
         )}
         {suggested.length > 0 && shift && (
-          <span style={{ width: '100%', fontSize: 11, fontWeight: 800, letterSpacing: '0.03em', textTransform: 'uppercase', color: C.tl }}>
+          <span style={{ width: '100%', fontSize: 12.5, fontWeight: 800, letterSpacing: '0.03em', textTransform: 'uppercase', color: C.tl }}>
             {t.onThisShift} · {shiftLabel(shift, lang)}
           </span>
         )}
         {needle && matches.length === 0 && (
-          <span style={{ fontSize: 12.5, color: C.faint }}>{t.noMatch}</span>
+          <span style={{ fontSize: 14, color: C.faint }}>{t.noMatch}</span>
         )}
         {shown.map((m) => {
           const on = chosen.includes(m.id)
@@ -2560,7 +2560,7 @@ function PeoplePicker({ C, t, lang, staff, chosen, onToggle, isVisiting, autoFoc
               title={[m.department ? deptName(m.department, lang) : null, propName(m.property, lang)].filter(Boolean).join(' · ')}
               style={{
                 display: 'inline-flex', alignItems: 'center', gap: 5,
-                padding: '5px 10px', borderRadius: 999, fontSize: 12.5, fontWeight: 600,
+                padding: '5px 10px', borderRadius: 999, fontSize: 14, fontWeight: 600,
                 border: `1.5px solid ${on ? C.maroon : C.border}`,
                 background: on ? C.brandBg : C.card,
                 color: on ? '#fff' : C.tl,
@@ -2575,21 +2575,21 @@ function PeoplePicker({ C, t, lang, staff, chosen, onToggle, isVisiting, autoFoc
                 {personName(m, lang)}
               </span>
               {m.inactive && (
-                <span style={{ fontSize: 11, fontWeight: 700, opacity: 0.85 }}>
+                <span style={{ fontSize: 12.5, fontWeight: 700, opacity: 0.85 }}>
                   · {t.inactiveStaff}
                 </span>
               )}
               {/* Their home venue — but not when the row carries a venue select,
                   which states the venue for this job right beside it. */}
               {!m.inactive && !canSetShift && isVisiting(m) && (
-                <span style={{ fontSize: 11, fontWeight: 700, opacity: 0.85, flexShrink: 0 }}>
+                <span style={{ fontSize: 12.5, fontWeight: 700, opacity: 0.85, flexShrink: 0 }}>
                   · {propName(m.property, lang)}
                 </span>
               )}
               {/* Off a Security row there is no switch, so a mismatch is said in
                   words instead. Doubling a shift is allowed either way. */}
               {!canSetShift && !m.inactive && shift && sh && sh !== shift && (
-                <span style={{ fontSize: 11, fontWeight: 700, opacity: 0.85 }}>
+                <span style={{ fontSize: 12.5, fontWeight: 700, opacity: 0.85 }}>
                   · {shiftLabel(sh, lang)} ({t.otherShift})
                 </span>
               )}
@@ -2645,7 +2645,7 @@ function PeoplePicker({ C, t, lang, staff, chosen, onToggle, isVisiting, autoFoc
                         title={`${t.staffShift}: ${shiftLabel(s2.key, lang)}`}
                         aria-pressed={active}
                         style={{
-                          border: 'none', padding: '4px 8px', fontSize: 11, fontWeight: 800,
+                          border: 'none', padding: '4px 8px', fontSize: 12.5, fontWeight: 800,
                           background: active ? C.brandBg : 'transparent',
                           color: active ? '#fff' : C.faint, cursor: 'pointer',
                         }}
@@ -2664,7 +2664,7 @@ function PeoplePicker({ C, t, lang, staff, chosen, onToggle, isVisiting, autoFoc
               {showVenues && (
                 <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 5 }}>
                   <span style={{
-                    fontSize: 10, fontWeight: 800, letterSpacing: '0.04em',
+                    fontSize: 11, fontWeight: 800, letterSpacing: '0.04em',
                     textTransform: 'uppercase', color: C.faint, marginRight: 1,
                   }}>
                     {t.properties}
@@ -2679,7 +2679,7 @@ function PeoplePicker({ C, t, lang, staff, chosen, onToggle, isVisiting, autoFoc
                         aria-pressed={lit}
                         style={{
                           flexShrink: 0, border: `1.5px solid ${lit ? C.maroon : C.border}`,
-                          borderRadius: 999, padding: '3px 9px', fontSize: 11,
+                          borderRadius: 999, padding: '3px 9px', fontSize: 12.5,
                           fontWeight: 700, cursor: 'pointer', lineHeight: 1.45,
                           background: lit ? C.brandBg : 'transparent',
                           color: lit ? '#fff' : C.tl,
@@ -2800,7 +2800,7 @@ function JobForm({ value, staff, onChange, onCancel, onSubmit, busy, shiftOf, on
                   aria-pressed={active}
                   style={{
                     flex: 1, padding: '10px 12px', borderRadius: 10, cursor: 'pointer',
-                    fontSize: 13.5, fontWeight: 700,
+                    fontSize: 15, fontWeight: 700,
                     background: active ? C.maroonSoft : C.card,
                     color: active ? C.maroon : C.tl,
                     border: `1.5px solid ${active ? C.maroon : C.border}`,
@@ -2839,7 +2839,7 @@ function JobForm({ value, staff, onChange, onCancel, onSubmit, busy, shiftOf, on
                 aria-label={dayName(d, lang)}
                 style={{
                   minWidth: 44, padding: '8px 6px', borderRadius: 9,
-                  fontSize: 12.5, fontWeight: 700, cursor: 'pointer',
+                  fontSize: 14, fontWeight: 700, cursor: 'pointer',
                   border: `1.5px solid ${on ? FREQ_MAP.alternate.ink : C.border}`,
                   background: on ? FREQ_MAP.alternate.ink : C.card,
                   color: on ? '#fff' : C.tl,
@@ -2851,7 +2851,7 @@ function JobForm({ value, staff, onChange, onCancel, onSubmit, busy, shiftOf, on
           })}
         </div>
         {/* what those ticks add up to, in the sheet's words, before you save */}
-        <div style={{ fontSize: 12, fontWeight: 700, color: FREQ_MAP.alternate.ink, marginTop: 7 }}>
+        <div style={{ fontSize: 13.5, fontWeight: 700, color: FREQ_MAP.alternate.ink, marginTop: 7 }}>
           {preview.text}
           {preview.days && <span style={{ fontWeight: 500, color: C.tl }}>{`  ${preview.days}`}</span>}
         </div>
@@ -2962,7 +2962,7 @@ function JobForm({ value, staff, onChange, onCancel, onSubmit, busy, shiftOf, on
       />
 
       <Field label={t.photoRequired} hint={t.photoRequiredHint}>
-        <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 13.5, color: C.text, cursor: 'pointer' }}>
+        <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 15, color: C.text, cursor: 'pointer' }}>
           <input
             type="checkbox"
             checked={value.photoRequired !== false}

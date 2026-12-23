@@ -48,7 +48,7 @@ function ScopeTab({ C, active, onClick, children }) {
       aria-pressed={active}
       style={{
         flex: 1, minWidth: 0, padding: '12px 14px', borderRadius: 12,
-        fontSize: 14, fontWeight: active ? 800 : 600,
+        fontSize: 15.5, fontWeight: active ? 800 : 600,
         color: active ? '#fff' : C.tl,
         background: active ? C.brandBg : C.card,
         border: `1px solid ${active ? C.brandBg : C.border}`,
@@ -421,7 +421,7 @@ export default function AdminTasks() {
                   whiteSpace: 'nowrap', flexShrink: 0,
                   display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 7,
                   ...(wide ? null : { gridColumn: '1 / -1', order: 1, minHeight: 40 }),
-                  padding: '9px 14px', borderRadius: 999, fontSize: 14, fontWeight: 700,
+                  padding: '9px 14px', borderRadius: 999, fontSize: 15.5, fontWeight: 700,
                   background: reviewOn ? C.brandBg : C.cardAlt,
                   color: reviewOn ? '#fff' : C.tl,
                   border: `1px solid ${reviewOn ? C.maroon : C.border}`,
@@ -442,7 +442,7 @@ export default function AdminTasks() {
                 ...(wide
                   ? { width: '100%', padding: '12px 14px', borderRadius: 12 }
                   : { padding: '8px 11px', borderRadius: 999, minHeight: 40 }),
-                fontSize: wide ? 14 : 13.5, fontWeight: 700,
+                fontSize: wide ? 15.5 : 15, fontWeight: 700,
                 background: issuesOn ? C.red : C.rBg,
                 color: issuesOn ? '#fff' : C.red,
                 // A border like the three tabs beside it. It had none, so on the
@@ -555,7 +555,7 @@ export default function AdminTasks() {
                 flex: '1 1 auto', minWidth: 0, whiteSpace: 'nowrap',
                 display: 'grid', justifyItems: 'center', gap: 1,
                 padding: roomy ? '6px 16px' : '5px 6px', borderRadius: 9,
-                fontSize: roomy ? 13.5 : 13, fontWeight: on ? 700 : 600,
+                fontSize: roomy ? 15 : 14.5, fontWeight: on ? 700 : 600,
                 ...(on ? { background: C.card, color: C.maroon } : null),
                 '--seg-ink': C.tl, '--seg-hover': C.card, '--seg-hover-ink': C.text,
                 border: 'none', boxShadow: on ? C.shadow : 'none', cursor: 'pointer',
@@ -566,7 +566,7 @@ export default function AdminTasks() {
                   empty band is an answer, and leaving it blank makes the row jump
                   as the counts land. */}
               <span style={{
-                fontSize: roomy ? 11 : 10.5, fontWeight: 700, lineHeight: 1.1,
+                fontSize: roomy ? 12.5 : 11.5, fontWeight: 700, lineHeight: 1.1,
                 fontVariantNumeric: 'tabular-nums',
                 color: (catCounts[cat] || 0) ? (on ? C.maroon : C.faint) : C.faint,
                 opacity: (catCounts[cat] || 0) ? 1 : 0.55,
@@ -615,7 +615,7 @@ export default function AdminTasks() {
               aria-pressed={tab === v.key}
               style={{
                 flex: isMobile ? 1 : undefined, minHeight: 40,
-                padding: '8px 16px', borderRadius: 999, fontSize: 13.5, fontWeight: 700,
+                padding: '8px 16px', borderRadius: 999, fontSize: 15, fontWeight: 700,
                 background: tab === v.key ? v.tone : C.card,
                 color: tab === v.key ? '#fff' : C.tl,
                 border: `1px solid ${tab === v.key ? v.tone : C.border}`,
@@ -632,7 +632,7 @@ export default function AdminTasks() {
           filtered, and no way back to the day's progress. */}
       {!issueView && (
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12, flexWrap: 'wrap' }}>
-          <span style={{ fontSize: 15, fontWeight: 800, color: C.text, letterSpacing: '-0.01em' }}>
+          <span style={{ fontSize: 16, fontWeight: 800, color: C.text, letterSpacing: '-0.01em' }}>
             {tabLabel} <span style={{ color: C.tl, fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>({counts[tab] || 0})</span>
           </span>
           <button
@@ -641,7 +641,7 @@ export default function AdminTasks() {
             style={{
               marginLeft: 'auto', minHeight: 40,
               display: 'inline-flex', alignItems: 'center', gap: 6,
-              padding: '8px 14px', borderRadius: 999, fontSize: 13, fontWeight: 700,
+              padding: '8px 14px', borderRadius: 999, fontSize: 14.5, fontWeight: 700,
               background: C.card, color: C.tl, border: `1px solid ${C.border}`,
             }}
           >
@@ -667,9 +667,9 @@ export default function AdminTasks() {
                     into a column a word wide. */}
                 <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8, flexWrap: 'wrap' }}>
                   <div style={{ flex: '1 1 180px', minWidth: 0 }}>
-                    <div style={{ fontWeight: 700, fontSize: 15, lineHeight: 1.35, overflowWrap: 'anywhere' }}>{task.title}</div>
-                    <div style={{ fontSize: 13, color: C.tl, marginTop: 2 }}>
-                      <span style={{ fontSize: 13.5, fontWeight: 700, color: C.text }}>{nameOf(task.assigned_to, task.assignee_name)}</span>
+                    <div style={{ fontWeight: 700, fontSize: 16, lineHeight: 1.35, overflowWrap: 'anywhere' }}>{task.title}</div>
+                    <div style={{ fontSize: 14.5, color: C.tl, marginTop: 2 }}>
+                      <span style={{ fontSize: 15, fontWeight: 700, color: C.text }}>{nameOf(task.assigned_to, task.assignee_name)}</span>
                       {task.area ? ` · ${task.area}` : ''}
                     </div>
                   </div>
@@ -681,9 +681,9 @@ export default function AdminTasks() {
                 {/* How often, which team, which venue — one wrapping line of
                     small facts instead of three stacked lines. */}
                 {(task.category || task.department || canSeeAllProps) && (
-                  <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '4px 12px', marginTop: 8, fontSize: 12, color: C.tl }}>
+                  <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '4px 12px', marginTop: 8, fontSize: 13.5, color: C.tl }}>
                     {task.category && (
-                      <span style={{ fontSize: 11, fontWeight: 700, color: C.maroon, background: C.maroonSoft, padding: '2px 8px', borderRadius: 999, whiteSpace: 'nowrap' }}>
+                      <span style={{ fontSize: 12.5, fontWeight: 700, color: C.maroon, background: C.maroonSoft, padding: '2px 8px', borderRadius: 999, whiteSpace: 'nowrap' }}>
                         {t[task.category]}
                       </span>
                     )}
@@ -708,7 +708,7 @@ export default function AdminTasks() {
                   const why = overdueReason(task, today)
                   if (!why) {
                     return task.due_date ? (
-                      <div style={{ fontSize: 12, marginTop: 6, display: 'flex', alignItems: 'center', gap: 4, color: C.faint }}>
+                      <div style={{ fontSize: 13.5, marginTop: 6, display: 'flex', alignItems: 'center', gap: 4, color: C.faint }}>
                         <Icon name="clock" size={12} color={C.faint} />
                         {t.dueDate}: {fmtDate(task.due_date)}
                       </div>
@@ -723,7 +723,7 @@ export default function AdminTasks() {
                   // how far past, when that is a number worth reading
                   const by = why.kind === 'weekday' && why.late > 0 ? t.lateDays.replace('{n}', why.late) : ''
                   return (
-                    <div style={{ fontSize: 12, marginTop: 6, display: 'flex', alignItems: 'center', gap: 4, color: TR_ORANGE, fontWeight: 700 }}>
+                    <div style={{ fontSize: 13.5, marginTop: 6, display: 'flex', alignItems: 'center', gap: 4, color: TR_ORANGE, fontWeight: 700 }}>
                       <Icon name="warning" size={12} color={TR_ORANGE} />
                       {t.overdue} · {say}{by ? ` · ${by}` : ''}
                     </div>
@@ -741,7 +741,7 @@ export default function AdminTasks() {
           <Button variant="ghost" disabled={page <= 0 || listLoading} onClick={() => setPage((p) => Math.max(0, p - 1))}>
             <Icon name="chevronRight" size={16} style={{ transform: 'rotate(180deg)' }} /> {t.prev || 'Prev'}
           </Button>
-          <span style={{ fontSize: 13, color: C.tl, fontWeight: 600 }}>{page + 1} / {pageCount}</span>
+          <span style={{ fontSize: 14.5, color: C.tl, fontWeight: 600 }}>{page + 1} / {pageCount}</span>
           <Button variant="ghost" disabled={page >= pageCount - 1 || listLoading} onClick={() => setPage((p) => Math.min(pageCount - 1, p + 1))}>
             {t.next || 'Next'} <Icon name="chevronRight" size={16} />
           </Button>
@@ -786,7 +786,7 @@ function PropChip({ children, active, onClick, C }) {
         // One third of a phone row each. The label may take a second line
         // rather than be cut — "सबके टास्क" at 360px is about the edge.
         minWidth: 0, minHeight: 40, padding: '6px 6px', borderRadius: 999,
-        fontSize: 13, lineHeight: 1.2, fontWeight: active ? 700 : 600,
+        fontSize: 14.5, lineHeight: 1.2, fontWeight: active ? 700 : 600,
         overflowWrap: 'anywhere', textAlign: 'center',
         background: active ? C.brandBg : C.card, color: active ? '#fff' : C.tl,
         border: `1px solid ${active ? C.maroon : C.border}`,
@@ -802,7 +802,7 @@ function PhotoCol({ C, label, photos }) {
   const [at, setAt] = useState(null)   // index open in the lightbox
   return (
     <div>
-      <div style={{ fontSize: 12.5, fontWeight: 700, color: C.tl, marginBottom: 6 }}>{label}</div>
+      <div style={{ fontSize: 14, fontWeight: 700, color: C.tl, marginBottom: 6 }}>{label}</div>
       {photos && photos.length ? (
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
           {photos.map((u, i) => (
@@ -816,7 +816,7 @@ function PhotoCol({ C, label, photos }) {
             <PhotoViewer photos={photos} index={at} onIndex={setAt} onClose={() => setAt(null)} />
           )}
         </div>
-      ) : <div style={{ fontSize: 13, color: C.faint }}>—</div>}
+      ) : <div style={{ fontSize: 14.5, color: C.faint }}>—</div>}
     </div>
   )
 }
@@ -1040,19 +1040,19 @@ function ReviewModal({ task, user, assigneeName, onEdit, onClose, onSaved }) {
       </div>
       {/* who, and when they finished — one line, not two */}
       <div style={{ display: 'flex', alignItems: 'baseline', gap: '2px 10px', flexWrap: 'wrap', marginBottom: 12 }}>
-        <span style={{ fontSize: 14 }}>{t.members}: <b>{assigneeName || task.assignee_name || '—'}</b></span>
-        {task.completion_requested_at && <span style={{ fontSize: 13, color: C.tl }}>{fmtDateTime(task.completion_requested_at)}</span>}
+        <span style={{ fontSize: 15.5 }}>{t.members}: <b>{assigneeName || task.assignee_name || '—'}</b></span>
+        {task.completion_requested_at && <span style={{ fontSize: 14.5, color: C.tl }}>{fmtDateTime(task.completion_requested_at)}</span>}
       </div>
 
       {/* staff-reported issue text */}
       {isIssueState && task.notes && (
         <div style={{ background: C.rBg, border: `1px solid ${C.red}22`, borderRadius: 10, padding: 12, marginBottom: 12 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: C.red, fontWeight: 700, fontSize: 13.5 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: C.red, fontWeight: 700, fontSize: 15 }}>
             <Icon name="warning" size={16} /> {t.issue}
           </div>
-          <div style={{ fontSize: 14, color: C.text, marginTop: 6 }}>{task.notes}</div>
+          <div style={{ fontSize: 15.5, color: C.text, marginTop: 6 }}>{task.notes}</div>
           {task.issue_status !== TASK_STATUS.ISSUE_RESOLVED && (
-            <div style={{ fontSize: 11.5, color: C.tl, marginTop: 8, lineHeight: 1.5 }}>
+            <div style={{ fontSize: 13, color: C.tl, marginTop: 8, lineHeight: 1.5 }}>
               {t.resolveKeepsTask}<br />{t.cannotDeleteWithIssue}
             </div>
           )}
@@ -1063,11 +1063,11 @@ function ReviewModal({ task, user, assigneeName, onEdit, onClose, onSaved }) {
       {durMs != null && (
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: C.cardAlt, border: `1px solid ${C.border}`, borderRadius: 10, padding: '9px 12px', marginBottom: 12 }}>
           <Icon name="clock" size={16} color={C.tl} />
-          <span style={{ fontSize: 13.5 }}>{t.timeTaken}: <b style={{ fontVariantNumeric: 'tabular-nums' }}>{fmtDur(durMs)}</b></span>
+          <span style={{ fontSize: 15 }}>{t.timeTaken}: <b style={{ fontVariantNumeric: 'tabular-nums' }}>{fmtDur(durMs)}</b></span>
         </div>
       )}
 
-      {task.completion_note && <p style={{ fontSize: 14, color: C.tl, marginBottom: 12 }}>{task.completion_note}</p>}
+      {task.completion_note && <p style={{ fontSize: 15.5, color: C.tl, marginBottom: 12 }}>{task.completion_note}</p>}
 
       {/* before / after comparison */}
       {(beforePhotos.length > 0 || photos.length > 0) && (
@@ -1090,12 +1090,12 @@ function ReviewModal({ task, user, assigneeName, onEdit, onClose, onSaved }) {
 
       {/* explain the missing admin buttons on work assigned to me */}
       {ownWork && (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 12.5, color: C.tl, marginTop: 12 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 14, color: C.tl, marginTop: 12 }}>
           <Icon name="warning" size={14} color={C.tl} /> {t.ownWorkLocked}
         </div>
       )}
 
-      {err && <div style={{ color: C.red, fontSize: 13, marginTop: 8 }}>{err}</div>}
+      {err && <div style={{ color: C.red, fontSize: 14.5, marginTop: 8 }}>{err}</div>}
     </Modal>
   )
 }
@@ -1267,7 +1267,7 @@ function CreateModal({ user, members, record, onClose, onSaved }) {
                   onClick={() => setExtraProps((prev) => (on ? prev.filter((c) => c !== p.code) : [...prev, p.code]))}
                   style={{
                     display: 'inline-flex', alignItems: 'center', gap: 6, minHeight: 40,
-                    padding: '7px 14px', borderRadius: 999, fontSize: 13, fontWeight: 600,
+                    padding: '7px 14px', borderRadius: 999, fontSize: 14.5, fontWeight: 600,
                     border: `1.5px solid ${on ? C.maroon : C.border}`,
                     background: on ? C.maroonSoft : C.card,
                     color: on ? C.maroon : C.tl,
@@ -1326,7 +1326,7 @@ function CreateModal({ user, members, record, onClose, onSaved }) {
         <div style={{ flex: 1 }}><Field label={`${t.area} (${t.optional})`}><input style={inputStyle(C)} value={form.area} onChange={set('area')} /></Field></div>
         <div style={{ flex: 1 }}><Field label={`${t.timeBlock} (${t.optional})`}><input style={inputStyle(C)} value={form.time_block} onChange={set('time_block')} placeholder="e.g. 9-10 AM" /></Field></div>
       </div>
-      {err && <div style={{ color: C.red, fontSize: 13 }}>{err}</div>}
+      {err && <div style={{ color: C.red, fontSize: 14.5 }}>{err}</div>}
     </Modal>
   )
 }

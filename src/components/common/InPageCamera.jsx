@@ -389,7 +389,7 @@ export default function InPageCamera({ onCapture, onClose, onUnavailable }) {
         {mode === 'live' && !ready && (
           <div style={{
             position: 'absolute', inset: 0, display: 'grid', placeItems: 'center',
-            color: '#fff', fontSize: 14, pointerEvents: 'none',
+            color: '#fff', fontSize: 15.5, pointerEvents: 'none',
           }}>
             {hi ? 'कैमरा खुल रहा है…' : 'Opening camera…'}
           </div>
@@ -411,7 +411,7 @@ export default function InPageCamera({ onCapture, onClose, onUnavailable }) {
                   style={{
                     minWidth: 40, height: 36, padding: '0 8px', borderRadius: 999, border: 'none',
                     background: on ? 'rgba(255,255,255,0.25)' : 'transparent',
-                    color: on ? '#FFD54F' : '#fff', fontSize: 13, fontWeight: 600,
+                    color: on ? '#FFD54F' : '#fff', fontSize: 14.5, fontWeight: 600,
                   }}
                 >
                   {on && Math.abs(zoom - p) > 0.05 ? zoom.toFixed(1) : p}×
@@ -424,7 +424,7 @@ export default function InPageCamera({ onCapture, onClose, onUnavailable }) {
         {mode === 'review' && (
           <div style={{
             position: 'absolute', top: 12, left: 0, right: 0, textAlign: 'center',
-            color: '#fff', fontSize: 13, pointerEvents: 'none', textShadow: '0 1px 3px #000',
+            color: '#fff', fontSize: 14.5, pointerEvents: 'none', textShadow: '0 1px 3px #000',
           }}>
             {hi ? 'काटने के लिए कोने खींचें' : 'Drag the corners to crop'}
           </div>

@@ -25,6 +25,7 @@ const page = {
   training: () => import('./pages/shared/Training'),
   valet: () => import('./pages/admin/Valet'),
   vendors: () => import('./pages/admin/Vendors'),
+  equipment: () => import('./pages/admin/Equipment'),
   users: () => import('./pages/admin/Users'),
   analytics: () => import('./pages/admin/Analytics'),
   account: () => import('./pages/Account'),
@@ -38,6 +39,7 @@ const TaskBoard = lazy(page.taskBoard)
 const Training = lazy(page.training)
 const Valet = lazy(page.valet)
 const Vendors = lazy(page.vendors)
+const EquipmentPage = lazy(page.equipment)
 const Users = lazy(page.users)
 const Analytics = lazy(page.analytics)
 const Account = lazy(page.account)
@@ -48,7 +50,7 @@ const Account = lazy(page.account)
 // from outside rather than by a tap in here.
 const WARM = [
   page.dashboard, page.adminTasks, page.myTasks, page.taskBoard,
-  page.account, page.valet, page.vendors, page.training,
+  page.account, page.valet, page.vendors, page.equipment, page.training,
   page.users, page.analytics,
 ]
 
@@ -144,6 +146,7 @@ export default function App() {
         {/* admin only */}
         <Route path="/valet" element={<RoleRoute allow={isAdminRole}><Valet /></RoleRoute>} />
         <Route path="/vendors" element={<RoleRoute allow={isAdminRole}><Vendors /></RoleRoute>} />
+        <Route path="/equipment" element={<RoleRoute allow={isAdminRole}><EquipmentPage /></RoleRoute>} />
 
         {/* super admin only — user management + org-wide performance analytics */}
         <Route path="/users" element={<RoleRoute allow={isSuperAdmin}><Users /></RoleRoute>} />

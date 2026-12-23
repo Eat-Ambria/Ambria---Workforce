@@ -60,7 +60,7 @@ export default function Sidebar({ mobile = false, onNavigate }) {
               gap: 12,
               padding: '11px 13px',
               borderRadius: 11,
-              fontSize: 14.5,
+              fontSize: 16,
               fontWeight: isActive ? 700 : 600,
               // Filled, not tinted. The tint plus a separate left bar was two
               // markers saying one thing, and neither of them loudly.
@@ -80,7 +80,7 @@ export default function Sidebar({ mobile = false, onNavigate }) {
                     // On the filled row the brand background would be the same
                     // colour as the row it sits on, so the badge disappears.
                     background: isActive ? 'rgba(255,255,255,0.24)' : C.brandBg,
-                    color: '#fff', fontSize: 11.5, fontWeight: 700,
+                    color: '#fff', fontSize: 13, fontWeight: 700,
                     display: 'inline-flex', alignItems: 'center', justifyContent: 'center', lineHeight: 1,
                   }}>
                     {fixCount > 99 ? '99+' : fixCount}
@@ -99,7 +99,7 @@ export default function Sidebar({ mobile = false, onNavigate }) {
           className="side-link"
           style={{
             display: 'flex', alignItems: 'center', gap: 12, width: '100%', textAlign: 'left',
-            padding: '11px 13px', borderRadius: 11, fontSize: 14.5, fontWeight: 600,
+            padding: '11px 13px', borderRadius: 11, fontSize: 16, fontWeight: 600,
             border: 'none', cursor: 'pointer',
           }}
         >
@@ -116,19 +116,19 @@ export default function Sidebar({ mobile = false, onNavigate }) {
         }}>
           <span style={{
             width: 34, height: 34, borderRadius: '50%', flexShrink: 0,
-            display: 'grid', placeItems: 'center', fontSize: 12.5, fontWeight: 800,
+            display: 'grid', placeItems: 'center', fontSize: 14, fontWeight: 800,
             ...avatarTint(user?.id || user?.name, C),
           }}>
             {initials(personName(user, lang) || user?.name)}
           </span>
           <div style={{ minWidth: 0, flex: 1 }}>
             <div style={{
-              fontSize: 13.5, fontWeight: 700, color: C.text,
+              fontSize: 15, fontWeight: 700, color: C.text,
               overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
             }}>
               {personName(user, lang)}
             </div>
-            <div style={{ fontSize: 12, color: C.faint }}>{roleLabels(t)[user?.role] || ''}</div>
+            <div style={{ fontSize: 13.5, color: C.faint }}>{roleLabels(t)[user?.role] || ''}</div>
             {/* the team they head — repair requests for this department route to them */}
             {user?.department && (
               <div style={{ display: 'flex', alignItems: 'center', gap: 5, marginTop: 3 }}>
@@ -136,7 +136,7 @@ export default function Sidebar({ mobile = false, onNavigate }) {
                   width: 6, height: 6, borderRadius: '50%', flexShrink: 0,
                   background: DEPARTMENT_MAP[user.department]?.color || C.brandBg,
                 }} />
-                <span style={{ fontSize: 11.5, fontWeight: 700, color: C.tl }}>
+                <span style={{ fontSize: 13, fontWeight: 700, color: C.tl }}>
                   {deptName(user.department, lang)}
                   {isAdminRole(user?.role) ? ` · ${t.headLabel}` : ''}
                 </span>

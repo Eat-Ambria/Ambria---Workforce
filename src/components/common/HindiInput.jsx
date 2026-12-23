@@ -63,7 +63,7 @@ export default function HindiInput({ label, source, value, onChange, rows, place
         {rows ? <textarea rows={rows} {...common} /> : <input {...common} />}
         {busy && !rows && <span style={{ position: 'absolute', right: 10, top: 11 }}><Spinner size={16} /></span>}
       </div>
-      <div style={{ fontSize: 12, marginTop: 5, color: failed ? C.red : C.tl, display: 'flex', alignItems: 'center', gap: 5, flexWrap: 'wrap' }}>
+      <div style={{ fontSize: 13.5, marginTop: 5, color: failed ? C.red : C.tl, display: 'flex', alignItems: 'center', gap: 5, flexWrap: 'wrap' }}>
         {busy ? t.autoTranslating
           : failed ? t.autoTranslateFailed
           : auto ? <><Icon name="check" size={13} color={C.green} /> {t.autoTranslatedHint}</>

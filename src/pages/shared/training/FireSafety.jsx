@@ -132,14 +132,14 @@ export default function FireSafety() {
               <Card key={e.id} onClick={() => setEditing(e)} style={{ borderLeft: `4px solid ${C[st.color]}`, cursor: 'pointer', padding: '13px 14px' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 }}>
                   <div style={{ minWidth: 0, flex: 1 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 7, fontWeight: 700, fontSize: 15, color: C.text }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 7, fontWeight: 700, fontSize: 16, color: C.text }}>
                       <Icon name="fire" size={16} color={C.red} style={{ flexShrink: 0 }} />
                       <span style={{ minWidth: 0, overflowWrap: 'anywhere' }}>{(lang === 'hi' && e.location_hi) || e.location}</span>
                     </div>
-                    <div style={{ fontSize: 13, color: C.tl, marginTop: 3 }}>
+                    <div style={{ fontSize: 14.5, color: C.tl, marginTop: 3 }}>
                       {propName(e.property, lang)} · {e.type}{e.capacity ? ` · ${e.capacity}` : ''}{e.quantity > 1 ? ` · ×${e.quantity}` : ''}
                     </div>
-                    <div style={{ fontSize: 12.5, color: C.tl, marginTop: 2 }}>
+                    <div style={{ fontSize: 14, color: C.tl, marginTop: 2 }}>
                       {hi ? 'एक्सपायरी' : 'Expiry'}: <b style={{ color: C.text, fontWeight: 600 }}>{fmtDate(e.expiry_date)}</b>
                     </div>
                   </div>
@@ -152,18 +152,18 @@ export default function FireSafety() {
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0, flex: '1 1 180px' }}>
                     <Icon name="check" size={15} color={C[insp.color]} style={{ flexShrink: 0 }} />
                     <div style={{ minWidth: 0 }}>
-                      <div style={{ fontSize: 12.5, fontWeight: 700, color: C[insp.color] }}>{insp.label}</div>
-                      <div style={{ fontSize: 12, color: C.tl }}>
+                      <div style={{ fontSize: 14, fontWeight: 700, color: C[insp.color] }}>{insp.label}</div>
+                      <div style={{ fontSize: 13.5, color: C.tl }}>
                         {hi ? 'पिछली जाँच' : 'Last inspected'}: {e.last_inspection ? fmtDate(e.last_inspection) : '—'}
                         {e.next_inspection ? ` · ${hi ? 'अगली' : 'Due'}: ${fmtDate(e.next_inspection)}` : ''}
                       </div>
                     </div>
                   </div>
                   <div style={{ display: 'flex', gap: 8, flex: '0 1 auto', marginLeft: 'auto' }}>
-                    <Button variant="soft" onClick={(ev) => { ev.stopPropagation(); setLogging(e) }} style={{ padding: '8px 12px', minHeight: 40, fontSize: 13 }}>
+                    <Button variant="soft" onClick={(ev) => { ev.stopPropagation(); setLogging(e) }} style={{ padding: '8px 12px', minHeight: 40, fontSize: 14.5 }}>
                       <Icon name="check" size={15} color={C.maroon} /> {hi ? 'जाँच दर्ज करें' : 'Log inspection'}
                     </Button>
-                    <Button variant="ghost" onClick={(ev) => { ev.stopPropagation(); removeExt(e) }} aria-label={t.deleteCylinder} title={t.deleteCylinder} style={{ padding: 0, width: 40, minHeight: 40, fontSize: 13 }}>
+                    <Button variant="ghost" onClick={(ev) => { ev.stopPropagation(); removeExt(e) }} aria-label={t.deleteCylinder} title={t.deleteCylinder} style={{ padding: 0, width: 40, minHeight: 40, fontSize: 14.5 }}>
                       <Icon name="trash" size={15} color={C.red} />
                     </Button>
                   </div>
@@ -297,7 +297,7 @@ function AddModal({ record, propScope, onClose, onSaved }) {
           </Field>
         </div>
       </div>
-      {err && <div style={{ color: C.red, fontSize: 13 }}>{err}</div>}
+      {err && <div style={{ color: C.red, fontSize: 14.5 }}>{err}</div>}
     </Modal>
   )
 }
@@ -335,7 +335,7 @@ function LogModal({ ext, onClose, onSaved }) {
         </>
       }
     >
-      <div style={{ fontSize: 13, color: C.tl, marginBottom: 14 }}>
+      <div style={{ fontSize: 14.5, color: C.tl, marginBottom: 14 }}>
         {propName(ext.property, lang)} · {ext.type}{ext.capacity ? ` · ${ext.capacity}` : ''}{ext.quantity > 1 ? ` · ×${ext.quantity}` : ''}
       </div>
       <Field label={t.inspectionDate}>
@@ -344,7 +344,7 @@ function LogModal({ ext, onClose, onSaved }) {
       <Field label={t.nextInspection} hint={lang === 'hi' ? 'अपने आप आज से 3 महीने बाद।' : 'Defaults to 3 months from today.'}>
         <input type="date" min={date} style={inputStyle(C)} value={next} onChange={(e) => setNext(e.target.value)} />
       </Field>
-      {err && <div style={{ color: C.red, fontSize: 13 }}>{err}</div>}
+      {err && <div style={{ color: C.red, fontSize: 14.5 }}>{err}</div>}
     </Modal>
   )
 }

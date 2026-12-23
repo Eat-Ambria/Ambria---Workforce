@@ -208,7 +208,7 @@ export default function YTPlayer({ videoId, resumeKey, onProgress, unlocked = fa
         <button onClick={toggle} style={{ width: 34, height: 34, borderRadius: 9, background: C.maroonSoft, display: 'grid', placeItems: 'center', flexShrink: 0 }}>
           <Icon name={playing ? 'pause' : 'play'} size={16} color={C.maroon} fill={C.maroon} />
         </button>
-        <span style={{ fontSize: 12, color: C.tl, fontVariantNumeric: 'tabular-nums', minWidth: 82, flexShrink: 0 }}>{fmt(cur)} / {fmt(dur)}</span>
+        <span style={{ fontSize: 13.5, color: C.tl, fontVariantNumeric: 'tabular-nums', minWidth: 82, flexShrink: 0 }}>{fmt(cur)} / {fmt(dur)}</span>
 
         <div
           onClick={(e) => seekFromEvent(e.clientX, e.currentTarget)}
@@ -227,7 +227,7 @@ export default function YTPlayer({ videoId, resumeKey, onProgress, unlocked = fa
         <select
           value={rate}
           onChange={(e) => setSpeed(Number(e.target.value))}
-          style={{ fontSize: 12, fontWeight: 700, color: C.text, background: C.card, border: `1px solid ${C.border}`, borderRadius: 8, padding: '5px 6px', flexShrink: 0 }}
+          style={{ fontSize: 13.5, fontWeight: 700, color: C.text, background: C.card, border: `1px solid ${C.border}`, borderRadius: 8, padding: '5px 6px', flexShrink: 0 }}
         >
           {SPEEDS.map((r) => <option key={r} value={r}>{r}x</option>)}
         </select>

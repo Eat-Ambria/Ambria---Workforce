@@ -863,3 +863,47 @@ Not verified against a real database — the migration has not been run.
 Not recorded here; this file starts at 2026-09-05. `git log` covers the earlier
 valet work — the vendor assignee correction (`VALET-BOOKING-VENDOR`), the LMS
 feed cache, the merged calendar/booking tab.
+
+### 2026-12-23 — Training: Equipment tab
+Not committed. **Run `supabase/db/migrations/SUPABASE-MIGRATION-KITCHEN-EQUIPMENT.sql`.**
+It creates `kitchen_equipment` (property, name, size, qty, status, remarks,
+handled_by, sort) and loads the owner's sheet (D:\Downloads\
+Ambria_Kitchen_Equipment_Status.xlsx: 43 rows, Manaktala 8 units, Exotica 38)
+into an EMPTY table only, so re-running never duplicates. The SQL was
+generated from the xlsx, not typed. Status is one of working / fixed /
+not_working / unused / not_marked ("Not checked" in the UI). Its own page, not a Training tab (the user asked for it
+"outside"): side-menu item **Equipment** at `/equipment` (nav.js, admins:
+sa + a; wrench icon `tool`; route in App.jsx, warmed), in
+[Equipment.jsx](src/pages/admin/Equipment.jsx). It did not appear for the super admin at first:
+saving a user in User Management stores the FULL page list as `access`, so a
+page added later was missing for anyone ever saved. Fix in nav.js:
+`LATER_PAGES` (append every future new page) plus `effectiveAccess(user)`. A
+stored list holding every role page apart from LATER_PAGES means "everything"
+(null); a list missing an older page stays a restriction. Users.jsx seeds the
+tick boxes from it. Tests are in nav.test.js. The page has:
+five status tiles counting UNITS (qty), each also a filter; venue chips or a
+select; search; venue cards with a status split bar, broken items first;
+add/edit/remove in a modal with status first. Several sheet remarks are
+"Confirm: …" questions from the person who typed it up — they show as remarks.
+Then the page was rebuilt as a SHEET at the user's request: "proper, column-wise,
+editable, remove All". Venue tabs (no All; venues with equipment first,
+then the rest), five unit tiles that also filter, and a real <table> with the
+Excel's columns (#, Equipment, Size/type, Qty, Status, Remarks, Handled by).
+The # and Equipment columns are sticky on sideways scroll; rows are in sheet order.
+Every cell is edited in place and saved on blur (optimistic, put back on error;
+Enter saves, Esc cancels). Status is a coloured select that saves on change; a
+blank last row adds an item; a bin deletes with a confirm. The modal is gone.
+Cell text is 14px on desktop and 16px on phones via `.eq-cell` in index.css
+(iOS zoom).
+
+
+### 2026-12-23 — Equipment polish, bigger text site-wide
+Equipment sheet: Status is now our own dropdown (`StatusPicker`, portalled,
+fixed-position menu with dot + tick, keyboard support) instead of a native
+select; a green/red dot before each name (green = working/fixed/unused);
+"+ Add equipment" button beside the venue tabs jumps to the blank last row;
+all sheet text 16px (`.eq-cell`), headings 12.5px; bin is grey until hover.
+Site-wide text bump: every literal `fontSize` in .jsx (not tests, not
+Equipment.jsx) was raised by a script — ≤10.5 → +1, 11–14.5 → +1.5,
+15–15.5 → +1, 16 and above unchanged. Expressions with Math./strings
+(e.g. BottomTabBar clamp) were left alone.

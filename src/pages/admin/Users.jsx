@@ -8,7 +8,7 @@ import { useAuth } from '../../context/AuthContext'
 import {
   ROLES, ASSIGNABLE_ROLES, DEPARTMENTS, DEPARTMENT_MAP, DESIGNATIONS, PROPERTIES, PROPERTY_MAP, propName, deptName, personName, shiftLabel,
 } from '../../constants/org'
-import { navForRole, alwaysVisibleFor } from '../../constants/nav'
+import { navForRole, alwaysVisibleFor, effectiveAccess } from '../../constants/nav'
 import { normalizePhone, typedPhone, isValidPhone } from '../../lib/phone'
 import { Card, Loader, EmptyState, Button, Badge, SectionTitle, Field, inputStyle, filterStyle, FilterField, Avatar } from '../../components/common/UI'
 import { useMediaQuery, useIsMobile } from '../../hooks/useMediaQuery'
@@ -151,12 +151,12 @@ export default function Users() {
             padding: '0 14px', minHeight: 40, borderRadius: 999,
             background: showInactive ? C.rBg : C.card,
             border: `1px solid ${showInactive ? C.red : C.border}`,
-            color: showInactive ? C.red : C.tl, fontSize: 12.5, fontWeight: 600,
+            color: showInactive ? C.red : C.tl, fontSize: 14, fontWeight: 600,
           }}
         >
           {showInactive ? t.showActive : t.showInactive}
           {!showInactive && inactiveCount > 0 && (
-            <span style={{ background: C.rBg, color: C.red, borderRadius: 999, padding: '1px 8px', fontSize: 12, fontWeight: 800 }}>
+            <span style={{ background: C.rBg, color: C.red, borderRadius: 999, padding: '1px 8px', fontSize: 13.5, fontWeight: 800 }}>
               {inactiveCount}
             </span>
           )}
@@ -169,13 +169,13 @@ export default function Users() {
               display: 'inline-flex', alignItems: 'center', gap: 6, marginLeft: 'auto',
               padding: '0 14px', minHeight: 40, borderRadius: 999,
               background: C.card, border: `1px solid ${C.border}`,
-              color: C.tl, fontSize: 12.5, fontWeight: 600, whiteSpace: 'nowrap',
+              color: C.tl, fontSize: 14, fontWeight: 600, whiteSpace: 'nowrap',
             }}
           >
             <Icon name="close" size={14} color={C.tl} /> {t.clearFilters}
           </button>
         )}
-        {showInactive && <span style={{ fontSize: 12.5, color: C.tl, flexBasis: '100%' }}>{t.inactiveUsersHint}</span>}
+        {showInactive && <span style={{ fontSize: 14, color: C.tl, flexBasis: '100%' }}>{t.inactiveUsersHint}</span>}
       </div>
 
       {/* Search on its own line — it is typed into, and half a phone width is
@@ -238,10 +238,10 @@ export default function Users() {
                   {wide && <Avatar name={personName(u, lang) || u.username} seed={u.id} size={38} />}
                   <div style={{ minWidth: 0, flex: 1 }}>
                     <div style={{ display: 'flex', alignItems: 'baseline', gap: '2px 8px', flexWrap: 'wrap' }}>
-                      <span style={{ fontWeight: 700, fontSize: 15, color: C.text, overflowWrap: 'anywhere' }}>{personName(u, lang)}</span>
-                      <span style={{ fontSize: 12, color: C.faint, overflowWrap: 'anywhere' }}>@{u.username}</span>
+                      <span style={{ fontWeight: 700, fontSize: 16, color: C.text, overflowWrap: 'anywhere' }}>{personName(u, lang)}</span>
+                      <span style={{ fontSize: 13.5, color: C.faint, overflowWrap: 'anywhere' }}>@{u.username}</span>
                     </div>
-                    <div style={{ fontSize: 13, color: C.tl, marginTop: 3, lineHeight: 1.45 }}>
+                    <div style={{ fontSize: 14.5, color: C.tl, marginTop: 3, lineHeight: 1.45 }}>
                       {u.designation ? `${u.designation} · ` : ''}
                       {deptName(u.department, lang) || '—'}
                       {u.shift ? ` · ${shiftLabel(u.shift, lang)}` : ''}
@@ -265,7 +265,7 @@ export default function Users() {
           <Button variant="ghost" disabled={page <= 0 || listLoading} onClick={() => setPage((p) => Math.max(0, p - 1))}>
             <Icon name="chevronRight" size={16} style={{ transform: 'rotate(180deg)' }} /> {t.prev || 'Prev'}
           </Button>
-          <span style={{ fontSize: 13, color: C.tl, fontWeight: 600 }}>{page + 1} / {pageCount}</span>
+          <span style={{ fontSize: 14.5, color: C.tl, fontWeight: 600 }}>{page + 1} / {pageCount}</span>
           <Button variant="ghost" disabled={page >= pageCount - 1 || listLoading} onClick={() => setPage((p) => Math.min(pageCount - 1, p + 1))}>
             {t.next || 'Next'} <Icon name="chevronRight" size={16} />
           </Button>
@@ -312,9 +312,11 @@ function UserModal({ record, currentUserId, onClose, onSaved }) {
   }))
   // visible tabs (paths). Seed from stored access, else the role's full default set.
   const [access, setAccess] = useState(() => {
-    const stored = Array.isArray(record?.access) ? record.access : []
-    if (stored.length) return new Set(stored)
-    return seedAccess(record?.role || ROLES.EMPLOYEE)
+    // what they can actually see today, so someone who had every page shows
+    // the pages added since as ticked too (see effectiveAccess in nav.js)
+    const role = record?.role || ROLES.EMPLOYEE
+    const allowed = record ? effectiveAccess(record) : null
+    return allowed ? new Set(allowed) : seedAccess(role)
   })
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
@@ -529,14 +531,14 @@ function UserModal({ record, currentUserId, onClose, onSaved }) {
         <div style={{ display: 'flex', gap: 10, marginBottom: 14 }}>
           <div style={{ flex: 1, background: C.cardAlt, border: `1px solid ${C.border}`, borderRadius: 10, padding: '10px 12px' }}>
             <div style={{ fontSize: 20, fontWeight: 800, color: C.text }}>{fixStats.total}</div>
-            <div style={{ fontSize: 12, color: C.tl, fontWeight: 600 }}>{t.fixesCompleted}</div>
+            <div style={{ fontSize: 13.5, color: C.tl, fontWeight: 600 }}>{t.fixesCompleted}</div>
           </div>
           <div style={{ flex: 1, background: C.cardAlt, border: `1px solid ${C.border}`, borderRadius: 10, padding: '10px 12px' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
               <Icon name="star" size={18} color={C.yellow} fill={fixStats.rated ? C.yellow : 'none'} />
               <span style={{ fontSize: 20, fontWeight: 800, color: C.text }}>{fixStats.rated ? fixStats.avg.toFixed(1) : '—'}</span>
             </div>
-            <div style={{ fontSize: 12, color: C.tl, fontWeight: 600 }}>{lang === 'hi' ? `औसत रेटिंग (${fixStats.rated} रेटेड)` : `Avg rating (${fixStats.rated} rated)`}</div>
+            <div style={{ fontSize: 13.5, color: C.tl, fontWeight: 600 }}>{lang === 'hi' ? `औसत रेटिंग (${fixStats.rated} रेटेड)` : `Avg rating (${fixStats.rated} rated)`}</div>
           </div>
         </div>
       )}
@@ -639,7 +641,7 @@ function UserModal({ record, currentUserId, onClose, onSaved }) {
                 background: form.is_active ? C.gBg : C.cardAlt, color: form.is_active ? C.green : C.tl,
                 border: `1px solid ${form.is_active ? C.green : C.border}`, borderRadius: 10, padding: '11px 13px',
                 // matches inputStyle so the control lines up with the phone box
-                fontSize: 15, fontWeight: 600, opacity: isSelf ? 0.6 : 1, cursor: isSelf ? 'not-allowed' : 'pointer',
+                fontSize: 16, fontWeight: 600, opacity: isSelf ? 0.6 : 1, cursor: isSelf ? 'not-allowed' : 'pointer',
               }}
             >
               <Icon name={form.is_active ? 'check' : 'close'} size={16} color={form.is_active ? C.green : C.tl} />
@@ -651,7 +653,7 @@ function UserModal({ record, currentUserId, onClose, onSaved }) {
 
       {/* which left-side tabs this user can see */}
       <div style={{ marginTop: 4 }}>
-        <div style={{ fontSize: 13, fontWeight: 600, color: C.tl, marginBottom: 8 }}>{t.visibleTabs}</div>
+        <div style={{ fontSize: 14.5, fontWeight: 600, color: C.tl, marginBottom: 8 }}>{t.visibleTabs}</div>
         <div style={{ display: 'grid', gap: 8 }}>
           {candidateTabs.map((item) => {
             const fixed = alwaysVisibleFor(form.role).includes(item.path)
@@ -666,7 +668,7 @@ function UserModal({ record, currentUserId, onClose, onSaved }) {
                   display: 'flex', alignItems: 'center', gap: 10, textAlign: 'left',
                   background: on ? C.maroonSoft : C.cardAlt, color: on ? C.maroon : C.tl,
                   border: `1px solid ${on ? C.maroon : C.border}`, borderRadius: 10, padding: '10px 12px',
-                  fontSize: 14, fontWeight: 600, cursor: fixed ? 'default' : 'pointer', opacity: fixed ? 0.75 : 1,
+                  fontSize: 15.5, fontWeight: 600, cursor: fixed ? 'default' : 'pointer', opacity: fixed ? 0.75 : 1,
                 }}
               >
                 <span style={{ width: 20, height: 20, borderRadius: 6, border: `1.5px solid ${on ? C.brandBg : C.border}`, background: on ? C.brandBg : 'transparent', display: 'grid', placeItems: 'center', flexShrink: 0 }}>
@@ -674,7 +676,7 @@ function UserModal({ record, currentUserId, onClose, onSaved }) {
                 </span>
                 <Icon name={item.icon} size={17} />
                 {t[item.key] || item.key}
-                {fixed && <span style={{ fontSize: 11, color: C.faint, marginLeft: 'auto', whiteSpace: 'nowrap' }}>{lang === 'hi' ? 'हमेशा चालू' : 'always on'}</span>}
+                {fixed && <span style={{ fontSize: 12.5, color: C.faint, marginLeft: 'auto', whiteSpace: 'nowrap' }}>{lang === 'hi' ? 'हमेशा चालू' : 'always on'}</span>}
               </button>
             )
           })}
@@ -683,8 +685,8 @@ function UserModal({ record, currentUserId, onClose, onSaved }) {
 
       {canDelete && (
         <div style={{ marginTop: 22, paddingTop: 16, borderTop: `1px solid ${C.border}` }}>
-          <div style={{ fontSize: 13, fontWeight: 600, color: C.red, marginBottom: 6 }}>{t.deleteUser}</div>
-          <div style={{ fontSize: 12.5, color: C.tl, lineHeight: 1.5, marginBottom: 10 }}>{t.deleteUserHint}</div>
+          <div style={{ fontSize: 14.5, fontWeight: 600, color: C.red, marginBottom: 6 }}>{t.deleteUser}</div>
+          <div style={{ fontSize: 14, color: C.tl, lineHeight: 1.5, marginBottom: 10 }}>{t.deleteUserHint}</div>
           {/* Here rather than in the footer, and away from Save: this is the one
               irreversible action on the screen, so it should take a deliberate
               scroll to reach instead of sitting under the thumb. */}
@@ -694,7 +696,7 @@ function UserModal({ record, currentUserId, onClose, onSaved }) {
         </div>
       )}
 
-      {err && <div role="alert" style={{ background: C.rBg, color: C.red, fontSize: 13, fontWeight: 600, borderRadius: 10, padding: '10px 12px', marginTop: 12 }}>{err}</div>}
+      {err && <div role="alert" style={{ background: C.rBg, color: C.red, fontSize: 14.5, fontWeight: 600, borderRadius: 10, padding: '10px 12px', marginTop: 12 }}>{err}</div>}
     </Modal>
   )
 }

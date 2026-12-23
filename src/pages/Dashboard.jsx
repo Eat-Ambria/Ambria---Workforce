@@ -269,7 +269,7 @@ function AdminDashboard({ user }) {
           // the page. Members sits beside it at a name's width.
           <div style={{ display: 'grid', gap: 4, minWidth: 0, flex: '0 1 auto' }}>
           <span style={{
-            fontSize: 10, fontWeight: 700, letterSpacing: '0.06em',
+            fontSize: 11, fontWeight: 700, letterSpacing: '0.06em',
             textTransform: 'uppercase', color: C.faint,
           }}>
             {t.properties}
@@ -296,7 +296,7 @@ function AdminDashboard({ user }) {
                     className={`seg-opt${on ? ' is-on' : ''}`}
                     style={{
                       whiteSpace: 'nowrap', height: 36, padding: '0 18px', borderRadius: 9,
-                      fontSize: 14, fontWeight: on ? 700 : 500,
+                      fontSize: 15.5, fontWeight: on ? 700 : 500,
                       ...(on ? { background: C.maroonSoft, color: C.maroon } : null),
                       '--seg-ink': C.tl, '--seg-hover': C.card, '--seg-hover-ink': C.text,
                       border: `1px solid ${on ? C.maroon : 'transparent'}`, cursor: 'pointer',
@@ -355,7 +355,7 @@ function AdminDashboard({ user }) {
           own icon read as an alert, and this is just the admin's own work. */}
       {(d.mine.tasks > 0 || d.mine.fixes > 0) && (
         <div style={{ display: 'flex', alignItems: 'center', gap: '6px 10px', flexWrap: 'wrap', marginBottom: 12 }}>
-          <span style={{ fontSize: 10, fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', color: C.faint }}>
+          <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', color: C.faint }}>
             {t.assignedToMe}
           </span>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
@@ -427,7 +427,7 @@ function AdminDashboard({ user }) {
               style={{
                 display: 'flex', alignItems: 'center', gap: 8, width: '100%', textAlign: 'left', cursor: 'pointer',
                 background: C.rBg, color: C.red, border: `1px solid ${C.red}33`, borderLeft: `3px solid ${C.red}`,
-                borderRadius: 10, padding: '9px 12px', fontSize: 13.5, fontWeight: 700,
+                borderRadius: 10, padding: '9px 12px', fontSize: 15, fontWeight: 700,
               }}
             >
               <Icon name="warning" size={16} color={C.red} />
@@ -665,7 +665,7 @@ function EmployeeDashboard({ user }) {
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '0 0 10px' }}>
             <Icon name="warning" size={18} color={TR_ORANGE} />
             <span style={{ fontSize: 16, fontWeight: 800, color: C.text, letterSpacing: '-0.01em' }}>{t.priorityTasks}</span>
-            <span style={{ fontSize: 12, fontWeight: 700, color: TR_ORANGE, background: tint(TR_ORANGE, 0.12), padding: '2px 8px', borderRadius: 999 }}>{s.priorityTasks.length}</span>
+            <span style={{ fontSize: 13.5, fontWeight: 700, color: TR_ORANGE, background: tint(TR_ORANGE, 0.12), padding: '2px 8px', borderRadius: 999 }}>{s.priorityTasks.length}</span>
           </div>
           <div style={{ display: 'grid', gap: 8, marginBottom: 16 }}>
             {s.priorityTasks.map((task) => {
@@ -679,23 +679,23 @@ function EmployeeDashboard({ user }) {
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
                     <div style={{ minWidth: 0 }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                        <span style={{ fontWeight: 700, fontSize: 15, color: C.text, overflowWrap: 'anywhere' }}>
+                        <span style={{ fontWeight: 700, fontSize: 16, color: C.text, overflowWrap: 'anywhere' }}>
                           {lang === 'hi' && task.title_hi ? task.title_hi : task.title}
                         </span>
-                        <span style={{ fontSize: 11, fontWeight: 700, color: TR_ORANGE, background: tint(TR_ORANGE, 0.12), padding: '2px 8px', borderRadius: 999 }}>{t.priorityHigh}</span>
+                        <span style={{ fontSize: 12.5, fontWeight: 700, color: TR_ORANGE, background: tint(TR_ORANGE, 0.12), padding: '2px 8px', borderRadius: 999 }}>{t.priorityHigh}</span>
                         {task.category && (
-                          <span style={{ fontSize: 11, fontWeight: 700, padding: '2px 8px', borderRadius: 999, background: (FREQUENCY_MAP[taskFrequency(task)] || {}).tint || C.maroonSoft, color: (FREQUENCY_MAP[taskFrequency(task)] || {}).ink || C.maroon }}>
+                          <span style={{ fontSize: 12.5, fontWeight: 700, padding: '2px 8px', borderRadius: 999, background: (FREQUENCY_MAP[taskFrequency(task)] || {}).tint || C.maroonSoft, color: (FREQUENCY_MAP[taskFrequency(task)] || {}).ink || C.maroon }}>
                             {frequencyLabel(taskFrequency(task), lang)}
                           </span>
                         )}
                       </div>
                       {task.area && (
-                        <div style={{ fontSize: 12.5, color: C.tl, marginTop: 3, display: 'flex', alignItems: 'center', gap: 4 }}>
+                        <div style={{ fontSize: 14, color: C.tl, marginTop: 3, display: 'flex', alignItems: 'center', gap: 4 }}>
                           <Icon name="pin" size={12} /> {task.area}
                         </div>
                       )}
                       {task.due_date && (
-                        <div style={{ fontSize: 12, marginTop: 3, display: 'flex', alignItems: 'center', gap: 4, color: od ? TR_ORANGE : C.faint, fontWeight: od ? 700 : 500 }}>
+                        <div style={{ fontSize: 13.5, marginTop: 3, display: 'flex', alignItems: 'center', gap: 4, color: od ? TR_ORANGE : C.faint, fontWeight: od ? 700 : 500 }}>
                           <Icon name={od ? 'warning' : 'clock'} size={12} color={od ? TR_ORANGE : C.faint} />
                           {od ? `${t.overdue} · ` : `${t.dueDate}: `}{fmtDate(task.due_date)}
                         </div>
@@ -716,7 +716,7 @@ function EmployeeDashboard({ user }) {
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '0 0 10px' }}>
             <Icon name="taskBoard" size={18} color={C.maroon} />
             <span style={{ fontSize: 16, fontWeight: 800, color: C.text, letterSpacing: '-0.01em' }}>{t.fixRequests}</span>
-            <span style={{ fontSize: 12, fontWeight: 700, color: C.maroon, background: C.maroonSoft, padding: '2px 8px', borderRadius: 999 }}>{s.fixRequests.length}</span>
+            <span style={{ fontSize: 13.5, fontWeight: 700, color: C.maroon, background: C.maroonSoft, padding: '2px 8px', borderRadius: 999 }}>{s.fixRequests.length}</span>
           </div>
           <div style={{ display: 'grid', gap: 8, marginBottom: 16 }}>
             {s.fixRequests.map((fix) => {
@@ -729,15 +729,15 @@ function EmployeeDashboard({ user }) {
                 >
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
                     <div style={{ minWidth: 0 }}>
-                      <div style={{ fontWeight: 700, fontSize: 15, color: C.text, overflowWrap: 'anywhere' }}>
+                      <div style={{ fontWeight: 700, fontSize: 16, color: C.text, overflowWrap: 'anywhere' }}>
                         {lang === 'hi' && fix.title_hi ? fix.title_hi : fix.title}
                       </div>
-                      <div style={{ fontSize: 12.5, color: C.tl, marginTop: 4 }}>{t[FIX_STATUS_LABEL[fix.status]] || fix.status}</div>
+                      <div style={{ fontSize: 14, color: C.tl, marginTop: 4 }}>{t[FIX_STATUS_LABEL[fix.status]] || fix.status}</div>
                     </div>
                     {/* priority badge pinned to the right, next to the chevron */}
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
                       {isFlaggedPriority(fix.priority) && (
-                        <span style={{ fontSize: 11, fontWeight: 700, color: pTone, background: tint(pTone, 0.12), padding: '2px 8px', borderRadius: 999, textTransform: 'uppercase', letterSpacing: '0.02em', whiteSpace: 'nowrap' }}>
+                        <span style={{ fontSize: 12.5, fontWeight: 700, color: pTone, background: tint(pTone, 0.12), padding: '2px 8px', borderRadius: 999, textTransform: 'uppercase', letterSpacing: '0.02em', whiteSpace: 'nowrap' }}>
                           {t[FIX_PRIO_LABEL[fix.priority]] || fix.priority}
                         </span>
                       )}
@@ -780,12 +780,12 @@ function MineChip({ C, label, value, onClick }) {
       onClick={onClick}
       style={{
         display: 'inline-flex', alignItems: 'center', gap: 7, padding: '0 10px 0 14px', minHeight: 40, borderRadius: 999,
-        background: C.card, border: `1px solid ${C.border}`, color: C.text, fontSize: 13.5, fontWeight: 700,
+        background: C.card, border: `1px solid ${C.border}`, color: C.text, fontSize: 15, fontWeight: 700,
         boxShadow: C.shadow, cursor: 'pointer',
       }}
     >
       {label}
-      <span style={{ background: C.brandBg, color: '#fff', borderRadius: 999, padding: '1px 8px', fontSize: 12, fontVariantNumeric: 'tabular-nums' }}>{value}</span>
+      <span style={{ background: C.brandBg, color: '#fff', borderRadius: 999, padding: '1px 8px', fontSize: 13.5, fontVariantNumeric: 'tabular-nums' }}>{value}</span>
       <Icon name="chevronRight" size={14} color={C.faint} />
     </button>
   )
@@ -806,10 +806,10 @@ function Widget({ C, icon, title, onView, children }) {
           <span style={{ width: roomy ? 34 : 32, height: roomy ? 34 : 32, borderRadius: roomy ? 10 : 9, background: C.maroonSoft, color: C.maroon, display: 'grid', placeItems: 'center' }}>
             <Icon name={icon} size={18} color={C.maroon} />
           </span>
-          <span style={{ fontWeight: 800, fontSize: roomy ? 15.5 : 15, letterSpacing: '-0.01em', color: C.text }}>{title}</span>
+          <span style={{ fontWeight: 800, fontSize: roomy ? 16.5 : 16, letterSpacing: '-0.01em', color: C.text }}>{title}</span>
         </div>
         <button type="button" onClick={onView} style={{
-          background: 'transparent', color: C.maroon, fontSize: 13, fontWeight: 600,
+          background: 'transparent', color: C.maroon, fontSize: 14.5, fontWeight: 600,
           display: 'inline-flex', alignItems: 'center', gap: 2, cursor: 'pointer',
           minHeight: 40, padding: roomy ? '0 4px' : '0 8px', marginRight: roomy ? -4 : 0, borderRadius: 10, flexShrink: 0,
         }}>
@@ -853,12 +853,12 @@ function Row({ C, label, value, tone, danger, onClick }) {
         ...strip,
       }}
     >
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0, overflowWrap: 'anywhere', fontSize: 14, color: danger ? C.red : (roomy ? C.text : C.tl), fontWeight: danger ? 700 : (roomy ? 500 : 400) }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0, overflowWrap: 'anywhere', fontSize: 15.5, color: danger ? C.red : (roomy ? C.text : C.tl), fontWeight: danger ? 700 : (roomy ? 500 : 400) }}>
         <span style={{ width: 8, height: 8, borderRadius: '50%', background: tone, flexShrink: 0 }} />
         {label}
       </div>
       <span style={{ display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0 }}>
-        <span style={{ fontSize: 15.5, fontWeight: 800, color: danger ? C.red : C.text, fontVariantNumeric: 'tabular-nums' }}>{value ?? 0}</span>
+        <span style={{ fontSize: 16.5, fontWeight: 800, color: danger ? C.red : C.text, fontVariantNumeric: 'tabular-nums' }}>{value ?? 0}</span>
         {interactive && <Icon name="chevronRight" size={14} color={C.faint} />}
       </span>
     </div>
@@ -878,7 +878,7 @@ function StatBlock({ C, icon, tone, title, hint, onView, children }) {
         <span style={{ width: roomy ? 36 : 34, height: roomy ? 36 : 34, borderRadius: 11, background: tint(tone, 0.12), display: 'grid', placeItems: 'center', flexShrink: 0 }}>
           <Icon name={icon} size={18} color={tone} />
         </span>
-        <span style={{ fontSize: roomy ? 16 : 15.5, fontWeight: 800, color: C.text, letterSpacing: '-0.01em', minWidth: 0 }}>{title}</span>
+        <span style={{ fontSize: roomy ? 16 : 16.5, fontWeight: 800, color: C.text, letterSpacing: '-0.01em', minWidth: 0 }}>{title}</span>
         {onView && (
           <button
             type="button"
@@ -902,7 +902,7 @@ function StatBlock({ C, icon, tone, title, hint, onView, children }) {
         )}
       </div>
       {hint ? (
-        <div style={{ fontSize: 13, color: C.green, fontWeight: 600, display: 'flex', alignItems: 'center', gap: 6 }}>
+        <div style={{ fontSize: 14.5, color: C.green, fontWeight: 600, display: 'flex', alignItems: 'center', gap: 6 }}>
           <Icon name="check" size={15} color={C.green} /> {hint}
         </div>
       ) : (
@@ -962,7 +962,7 @@ function StatCell({ C, icon, value, label, tone, onClick, strong, divider }) {
       }}>
         {value ?? 0}
       </span>
-      <span style={{ fontSize: roomy ? 12.5 : 11, fontWeight: 600, color: C.tl, textAlign: 'center', lineHeight: 1.25 }}>
+      <span style={{ fontSize: roomy ? 14 : 12.5, fontWeight: 600, color: C.tl, textAlign: 'center', lineHeight: 1.25 }}>
         {label}
       </span>
       <span style={{ width: roomy ? 26 : 22, height: 3, borderRadius: 999, background: tone }} />

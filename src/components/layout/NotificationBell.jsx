@@ -181,7 +181,7 @@ export default function NotificationBell() {
       >
         <Icon name="bell" size={18} />
         {unread > 0 && (
-          <span style={{ position: 'absolute', top: -4, right: -4, minWidth: 18, height: 18, padding: '0 5px', borderRadius: 9, background: C.brandBg, color: '#fff', fontSize: 10.5, fontWeight: 700, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', lineHeight: 1, border: `1.5px solid ${C.card}` }}>
+          <span style={{ position: 'absolute', top: -4, right: -4, minWidth: 18, height: 18, padding: '0 5px', borderRadius: 9, background: C.brandBg, color: '#fff', fontSize: 11.5, fontWeight: 700, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', lineHeight: 1, border: `1.5px solid ${C.card}` }}>
             {unread > 99 ? '99+' : unread}
           </span>
         )}
@@ -190,9 +190,9 @@ export default function NotificationBell() {
       {open && (
         <div style={{ position: 'fixed', top, right: 12, zIndex: 600, width: 'min(360px, calc(100vw - 24px))', background: C.card, border: `1px solid ${C.border}`, borderRadius: 14, boxShadow: C.shadowLg || C.shadow, overflow: 'hidden' }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '11px 14px', borderBottom: `1px solid ${C.border}` }}>
-            <span style={{ fontWeight: 800, fontSize: 14.5, color: C.text }}>{t.notifications || 'Notifications'}</span>
+            <span style={{ fontWeight: 800, fontSize: 16, color: C.text }}>{t.notifications || 'Notifications'}</span>
             {unread > 0 && (
-              <button onClick={markAll} style={{ background: 'transparent', color: C.maroon, fontSize: 12.5, fontWeight: 700 }}>
+              <button onClick={markAll} style={{ background: 'transparent', color: C.maroon, fontSize: 14, fontWeight: 700 }}>
                 {t.markAllRead || 'Mark all read'}
               </button>
             )}
@@ -202,7 +202,7 @@ export default function NotificationBell() {
             {items.length === 0 ? (
               <div style={{ padding: '32px 16px', textAlign: 'center', color: C.faint }}>
                 <Icon name="bell" size={26} color={C.faint} style={{ margin: '0 auto 8px' }} />
-                <div style={{ fontSize: 13.5 }}>{t.noNotifications || 'No notifications yet'}</div>
+                <div style={{ fontSize: 15 }}>{t.noNotifications || 'No notifications yet'}</div>
               </div>
             ) : (
               items.map((n) => {
@@ -219,8 +219,8 @@ export default function NotificationBell() {
                     </span>
                     <div style={{ minWidth: 0, flex: 1 }}>
                       <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
-                        <span style={{ fontSize: 13.5, fontWeight: 700, color: C.text, flex: 1 }}>{m.title}</span>
-                        <span style={{ fontSize: 11, color: C.faint, flexShrink: 0 }}>{ago(n.created_at, hi)}</span>
+                        <span style={{ fontSize: 15, fontWeight: 700, color: C.text, flex: 1 }}>{m.title}</span>
+                        <span style={{ fontSize: 12.5, color: C.faint, flexShrink: 0 }}>{ago(n.created_at, hi)}</span>
                       </div>
                       {/* The venue is its own tag rather than words joined onto
                           the front of the body: this line truncates, and a tag
@@ -230,7 +230,7 @@ export default function NotificationBell() {
                         <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, marginTop: 3, minWidth: 0 }}>
                           {venue && (
                             <span style={{
-                              flexShrink: 0, fontSize: 10, fontWeight: 800,
+                              flexShrink: 0, fontSize: 11, fontWeight: 800,
                               letterSpacing: '0.03em', textTransform: 'uppercase',
                               color: C.maroon, background: C.maroonSoft,
                               border: `1px solid ${C.border}`,
@@ -240,7 +240,7 @@ export default function NotificationBell() {
                             </span>
                           )}
                           {m.body && (
-                            <span style={{ fontSize: 12.5, color: C.tl, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                            <span style={{ fontSize: 14, color: C.tl, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                               {m.body}
                             </span>
                           )}

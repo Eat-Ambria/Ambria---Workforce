@@ -95,7 +95,7 @@ export default function Login() {
         background: 'rgba(255,255,255,0.16)',
         border: '1px solid rgba(255,255,255,0.3)',
         color: '#fff',
-        borderRadius: 10, padding: '8px 14px', fontSize: 13.5, fontWeight: 600, backdropFilter: 'blur(4px)',
+        borderRadius: 10, padding: '8px 14px', fontSize: 15, fontWeight: 600, backdropFilter: 'blur(4px)',
       }}
     >
       {hi ? 'English' : 'हिंदी'}
@@ -127,7 +127,7 @@ export default function Login() {
       <div style={{ ...card(C), padding: isMobile ? 20 : 24 }}>
         <div style={{ marginBottom: 16 }}>
           <h2 style={{ fontSize: 20, fontWeight: 800, letterSpacing: '-0.01em' }}>{hi ? 'वापसी पर स्वागत है' : 'Welcome back'}</h2>
-          <p style={{ fontSize: 13.5, color: C.tl, marginTop: 3 }}>{hi ? 'जारी रखने के लिए साइन इन करें' : 'Sign in to your account to continue'}</p>
+          <p style={{ fontSize: 15, color: C.tl, marginTop: 3 }}>{hi ? 'जारी रखने के लिए साइन इन करें' : 'Sign in to your account to continue'}</p>
         </div>
 
         <div style={{ marginBottom: 14 }}>
@@ -150,7 +150,7 @@ export default function Login() {
               otherwise cost a round trip and come back as "invalid login",
               which reads as a wrong PIN. */}
           {phoneIncomplete && (
-            <div style={{ fontSize: 12, color: C.red, fontWeight: 600, marginTop: 5 }}>
+            <div style={{ fontSize: 13.5, color: C.red, fontWeight: 600, marginTop: 5 }}>
               {t.phoneRule}
             </div>
           )}
@@ -176,7 +176,7 @@ export default function Login() {
         </div>
 
         {error && (
-          <div style={{ background: C.rBg, color: C.red, borderRadius: 10, padding: '10px 12px', fontSize: 13.5, marginBottom: 14, display: 'flex', alignItems: 'center', gap: 8 }}>
+          <div style={{ background: C.rBg, color: C.red, borderRadius: 10, padding: '10px 12px', fontSize: 15, marginBottom: 14, display: 'flex', alignItems: 'center', gap: 8 }}>
             <Icon name="warning" size={16} color={C.red} style={{ flexShrink: 0 }} /> {error}
           </div>
         )}
@@ -186,7 +186,7 @@ export default function Login() {
           disabled={!canSubmit}
           style={{
             width: '100%', background: C.brandBg, color: '#fff', border: 'none', borderRadius: 12,
-            padding: '13px', minHeight: 50, fontSize: 15.5, fontWeight: 700, boxShadow: C.shadow,
+            padding: '13px', minHeight: 50, fontSize: 16.5, fontWeight: 700, boxShadow: C.shadow,
             opacity: canSubmit ? 1 : 0.5, cursor: canSubmit ? 'pointer' : 'not-allowed',
             display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8,
           }}
@@ -241,6 +241,6 @@ const card = (C) => ({
   background: C.card, borderRadius: 14, padding: 24, border: `1px solid ${C.border}`, boxShadow: C.shadowMd,
 })
 
-const fieldLabel = (C) => ({ display: 'block', fontSize: 12.5, fontWeight: 600, color: C.tl, marginBottom: 6 })
+const fieldLabel = (C) => ({ display: 'block', fontSize: 14, fontWeight: 600, color: C.tl, marginBottom: 6 })
 
 const leadIcon = (C) => ({ position: 'absolute', left: 13, top: '50%', transform: 'translateY(-50%)', color: C.faint, display: 'inline-flex' })

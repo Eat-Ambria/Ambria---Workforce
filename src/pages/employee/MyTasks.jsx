@@ -28,7 +28,7 @@ const EMPTY_KEY = {
   weekly: 'noWeeklyTaskYet', monthly: 'noMonthlyTaskYet',
 }
 
-const metaLine = (C) => ({ display: 'flex', alignItems: 'center', gap: 5, fontSize: 13, color: C.tl, marginTop: 2 })
+const metaLine = (C) => ({ display: 'flex', alignItems: 'center', gap: 5, fontSize: 14.5, color: C.tl, marginTop: 2 })
 
 // format a millisecond duration as "1h 4m 12s" (trims leading zero units)
 function fmtDur(ms) {
@@ -68,8 +68,8 @@ function Notice({ C, tone, bg, icon, title, sub }) {
         <Icon name={icon} size={17} color={tone} />
       </span>
       <div style={{ minWidth: 0 }}>
-        <div style={{ fontSize: 14, fontWeight: 700, color: tone }}>{title}</div>
-        {sub && <div style={{ fontSize: 13.5, color: C.text, marginTop: 2, lineHeight: 1.45 }}>{sub}</div>}
+        <div style={{ fontSize: 15.5, fontWeight: 700, color: tone }}>{title}</div>
+        {sub && <div style={{ fontSize: 15, color: C.text, marginTop: 2, lineHeight: 1.45 }}>{sub}</div>}
       </div>
     </div>
   )
@@ -378,7 +378,7 @@ export default function MyTasks() {
                 flex: '1 1 auto', minWidth: 0, whiteSpace: 'nowrap',
                 display: 'grid', justifyItems: 'center', gap: 1,
                 padding: roomy ? '6px 16px' : '5px 6px', borderRadius: 9,
-                fontSize: roomy ? 13.5 : 13, fontWeight: on ? 700 : 600,
+                fontSize: roomy ? 15 : 14.5, fontWeight: on ? 700 : 600,
                 ...(on ? { background: C.card, color: C.maroon } : null),
                 '--seg-ink': C.tl, '--seg-hover': C.card, '--seg-hover-ink': C.text,
                 border: 'none', boxShadow: on ? C.shadow : 'none', cursor: 'pointer',
@@ -388,7 +388,7 @@ export default function MyTasks() {
               {/* A zero is drawn too: an empty band is an answer, and blanking it
                   makes the row shift as the numbers arrive. */}
               <span style={{
-                fontSize: roomy ? 11 : 10.5, fontWeight: 700, lineHeight: 1.1,
+                fontSize: roomy ? 12.5 : 11.5, fontWeight: 700, lineHeight: 1.1,
                 fontVariantNumeric: 'tabular-nums',
                 color: (catCounts[c] || 0) ? (on ? C.maroon : C.faint) : C.faint,
                 opacity: (catCounts[c] || 0) ? 1 : 0.55,
@@ -414,7 +414,7 @@ export default function MyTasks() {
               {bands.length > 1 && (
                 <div style={{
                   display: 'flex', alignItems: 'center', gap: 7,
-                  fontSize: 11.5, fontWeight: 800, letterSpacing: '0.05em',
+                  fontSize: 13, fontWeight: 800, letterSpacing: '0.05em',
                   textTransform: 'uppercase', color: (FREQUENCY_MAP[band] || {}).ink || C.tl,
                 }}>
                   {frequencyLabel(band, lang)}
@@ -526,7 +526,7 @@ function StatusPills({ options, value, onChange, counts, wide, C, hi }) {
               background: on ? C.maroonSoft : 'transparent',
               border: `1px solid ${on ? C.maroon : C.border}`,
               color: on ? C.maroon : C.tl,
-              fontSize: 12.5, fontWeight: on ? 800 : 600, cursor: 'pointer',
+              fontSize: 14, fontWeight: on ? 800 : 600, cursor: 'pointer',
             }}
           >
             {/* wraps rather than truncating: a cut-off status is a guess */}
@@ -562,14 +562,14 @@ function TaskGroup({ rows, C, t, today, onOpen, hi, pad = 16 }) {
     <Card style={{ padding: pad, borderLeft: `4px solid ${late ? TR_ORANGE : (done === rows.length ? C.green : C.borderStrong)}` }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10 }}>
         <div style={{ minWidth: 0, flex: 1 }}>
-          <div style={{ fontWeight: 700, fontSize: 15, lineHeight: 1.35, overflowWrap: 'anywhere' }}>{taskTitle(first, hi)}</div>
+          <div style={{ fontWeight: 700, fontSize: 16, lineHeight: 1.35, overflowWrap: 'anywhere' }}>{taskTitle(first, hi)}</div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginTop: 4 }}>
-            <span style={{ fontSize: 11, fontWeight: 800, letterSpacing: '0.02em', textTransform: 'uppercase', padding: '2px 7px', borderRadius: 999, background: freq.tint, color: freq.ink }}>
+            <span style={{ fontSize: 12.5, fontWeight: 800, letterSpacing: '0.02em', textTransform: 'uppercase', padding: '2px 7px', borderRadius: 999, background: freq.tint, color: freq.ink }}>
               {frequencyLabel(fk, hi ? 'hi' : 'en')}
             </span>
-            {sched && <span style={{ fontSize: 11.5, fontWeight: 700, color: C.tl }}>{sched}</span>}
+            {sched && <span style={{ fontSize: 13, fontWeight: 700, color: C.tl }}>{sched}</span>}
             {first.time_block && (
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 11.5, color: C.tl }}>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 13, color: C.tl }}>
                 <Icon name="clock" size={12} color={C.tl} /> {first.time_block}
               </span>
             )}
@@ -577,7 +577,7 @@ function TaskGroup({ rows, C, t, today, onOpen, hi, pad = 16 }) {
         </div>
         {/* how far through the set you are, before reading the venues */}
         <span style={{
-          fontSize: 12, fontWeight: 800, whiteSpace: 'nowrap', flexShrink: 0,
+          fontSize: 13.5, fontWeight: 800, whiteSpace: 'nowrap', flexShrink: 0,
           color: done === rows.length ? C.green : C.tl,
           fontVariantNumeric: 'tabular-nums',
         }}>
@@ -618,7 +618,7 @@ function TaskGroup({ rows, C, t, today, onOpen, hi, pad = 16 }) {
                 {isDone && <Icon name="check" size={10} color="#fff" />}
               </span>
               <span style={{
-                fontSize: 12.5, fontWeight: 700,
+                fontSize: 14, fontWeight: 700,
                 color: isDone ? C.green : od ? TR_ORANGE : C.text,
               }}>
                 {propName(task.property, hi ? 'hi' : 'en')}
@@ -634,7 +634,7 @@ function TaskGroup({ rows, C, t, today, onOpen, hi, pad = 16 }) {
       {done < rows.length && (
         <div style={{
           display: 'flex', alignItems: 'center', gap: 6,
-          fontSize: 11.5, color: C.faint, marginTop: 8, lineHeight: 1.5,
+          fontSize: 13, color: C.faint, marginTop: 8, lineHeight: 1.5,
         }}>
           <Icon name="info" size={13} color={C.faint} style={{ flexShrink: 0 }} />
           {hi
@@ -657,22 +657,22 @@ function TaskRow({ task, C, t, today, onOpen, hi, showVenue, pad = 16 }) {
     <Card onClick={onOpen} style={{ cursor: 'pointer', padding: pad, borderLeft: `4px solid ${od ? TR_ORANGE : sc.color}` }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10 }}>
         <div style={{ minWidth: 0, flex: 1 }}>
-          <div style={{ fontWeight: 700, fontSize: 15, lineHeight: 1.35, overflowWrap: 'anywhere' }}>{taskTitle(task, hi)}</div>
+          <div style={{ fontWeight: 700, fontSize: 16, lineHeight: 1.35, overflowWrap: 'anywhere' }}>{taskTitle(task, hi)}</div>
           {/* the roster's own wording for how often this comes back */}
           <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginTop: 4 }}>
             {/* Leads the row: two cards identical in every other field are two
                 venues, and this is the field that says so. */}
             {showVenue && (
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 11.5, fontWeight: 800, padding: '2px 8px 2px 6px', borderRadius: 999, border: `1.5px solid ${C.borderStrong || C.border}`, color: C.text }}>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 13, fontWeight: 800, padding: '2px 8px 2px 6px', borderRadius: 999, border: `1.5px solid ${C.borderStrong || C.border}`, color: C.text }}>
                 <Icon name="pin" size={11} color={C.tl} />
                 {propName(task.property, hi ? 'hi' : 'en')}
               </span>
             )}
-            <span style={{ fontSize: 11, fontWeight: 800, letterSpacing: '0.02em', textTransform: 'uppercase', padding: '2px 7px', borderRadius: 999, background: freq.tint, color: freq.ink }}>
+            <span style={{ fontSize: 12.5, fontWeight: 800, letterSpacing: '0.02em', textTransform: 'uppercase', padding: '2px 7px', borderRadius: 999, background: freq.tint, color: freq.ink }}>
               {frequencyLabel(fk, hi ? 'hi' : 'en')}
             </span>
             {/* which days it actually comes round on — "Every Monday", "Mon · Wed · Fri" */}
-            {sched && <span style={{ fontSize: 11.5, fontWeight: 700, color: C.tl }}>{sched}</span>}
+            {sched && <span style={{ fontSize: 13, fontWeight: 700, color: C.tl }}>{sched}</span>}
           </div>
           {/* where and when share a line — two short facts, two lines was a waste */}
           {(task.area || task.time_block) && (
@@ -688,7 +688,7 @@ function TaskRow({ task, C, t, today, onOpen, hi, showVenue, pad = 16 }) {
             </div>
           )}
           {task.rejection_note && task.status === TASK_STATUS.IN_PROGRESS && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 12.5, color: C.red, fontWeight: 600, marginTop: 4 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 14, color: C.red, fontWeight: 600, marginTop: 4 }}>
               <Icon name="warning" size={13} /> {t.sentBack}
             </div>
           )}
@@ -829,7 +829,7 @@ function WorkModal({ task, onClose, onSaved, user }) {
           onClick={() => setViewing({ photos: arr, index: i })}
           style={{ width: 80, height: 80, objectFit: 'cover', borderRadius: 10, border: `1px solid ${C.border}`, cursor: 'zoom-in' }}
         />
-      )) : <span style={{ fontSize: 13, color: C.faint }}>—</span>}
+      )) : <span style={{ fontSize: 14.5, color: C.faint }}>—</span>}
     </div>
   )
 
@@ -868,10 +868,10 @@ function WorkModal({ task, onClose, onSaved, user }) {
 
       {(task.rejection_note || task.rejection_voice_url) && (isInProgress || isPending) && !issueMode && (
         <div style={{ background: C.rBg, borderRadius: 10, padding: 12, marginBottom: 14, border: `1px solid ${C.red}22` }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: C.red, fontWeight: 700, fontSize: 13.5 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: C.red, fontWeight: 700, fontSize: 15 }}>
             <Icon name="warning" size={16} /> {t.sentBack}
           </div>
-          {task.rejection_note && <div style={{ fontSize: 14, color: C.text, marginTop: 6 }}>{task.rejection_note}</div>}
+          {task.rejection_note && <div style={{ fontSize: 15.5, color: C.text, marginTop: 6 }}>{task.rejection_note}</div>}
           {task.rejection_voice_url && (
             <div style={{ marginTop: 10 }}>
               <AudioPlayer src={task.rejection_voice_url} label={t.voiceNote} />
@@ -880,17 +880,17 @@ function WorkModal({ task, onClose, onSaved, user }) {
         </div>
       )}
 
-      {task.description && <p style={{ fontSize: 14, color: C.tl, marginBottom: 10, lineHeight: 1.45 }}>{task.description}</p>}
-      {task.area && <p style={{ ...metaLine(C), fontSize: 13.5, marginBottom: 4 }}><Icon name="pin" size={15} /> {task.area}</p>}
-      {task.time_block && <p style={{ ...metaLine(C), fontSize: 13.5, marginBottom: 12 }}><Icon name="clock" size={15} /> {task.time_block}</p>}
+      {task.description && <p style={{ fontSize: 15.5, color: C.tl, marginBottom: 10, lineHeight: 1.45 }}>{task.description}</p>}
+      {task.area && <p style={{ ...metaLine(C), fontSize: 15, marginBottom: 4 }}><Icon name="pin" size={15} /> {task.area}</p>}
+      {task.time_block && <p style={{ ...metaLine(C), fontSize: 15, marginBottom: 12 }}><Icon name="clock" size={15} /> {task.time_block}</p>}
 
       {/* work timer */}
       {elapsedMs != null && !issueMode && (
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, background: isInProgress ? C.bBg : C.cardAlt, border: `1px solid ${C.border}`, borderRadius: 10, padding: '9px 12px', marginBottom: 12 }}>
           <Icon name="clock" size={17} color={isInProgress ? C.blue : C.tl} />
           <div>
-            <div style={{ fontSize: 15.5, fontWeight: 800, color: isInProgress ? C.blue : C.text, fontVariantNumeric: 'tabular-nums' }}>{fmtDur(elapsedMs)}</div>
-            <div style={{ fontSize: 12, color: C.tl }}>{isInProgress ? (hi ? 'काम जारी है…' : 'Working…') : (hi ? 'कुल समय लगा' : 'Total time taken')}</div>
+            <div style={{ fontSize: 16.5, fontWeight: 800, color: isInProgress ? C.blue : C.text, fontVariantNumeric: 'tabular-nums' }}>{fmtDur(elapsedMs)}</div>
+            <div style={{ fontSize: 13.5, color: C.tl }}>{isInProgress ? (hi ? 'काम जारी है…' : 'Working…') : (hi ? 'कुल समय लगा' : 'Total time taken')}</div>
           </div>
         </div>
       )}
@@ -900,7 +900,7 @@ function WorkModal({ task, onClose, onSaved, user }) {
       {!issueMode && (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(155px, 1fr))', gap: 12, marginBottom: 12 }}>
           <div>
-            <div style={{ fontSize: 13.5, fontWeight: 700, marginBottom: 7 }}>
+            <div style={{ fontSize: 15, fontWeight: 700, marginBottom: 7 }}>
               {beforeLabel} {isPending && (
                 <span style={{ color: C.faint, fontWeight: 500 }}>({t.optional})</span>
               )}
@@ -910,7 +910,7 @@ function WorkModal({ task, onClose, onSaved, user }) {
 
           {(isInProgress || isWaiting || isDone) && (
             <div>
-              <div style={{ fontSize: 13.5, fontWeight: 700, marginBottom: 7 }}>
+              <div style={{ fontSize: 15, fontWeight: 700, marginBottom: 7 }}>
                 {afterLabel}
                 {isInProgress && (needsAfter
                   ? <span style={{ color: C.red }}>*</span>
@@ -939,19 +939,19 @@ function WorkModal({ task, onClose, onSaved, user }) {
       {!isDone && !isWaiting && !hasActiveIssue && (
         <div style={{ marginTop: 10 }}>
           {!issueMode ? (
-            <button onClick={() => setIssueMode(true)} style={{ background: 'transparent', color: C.red, fontSize: 14, fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 6, minHeight: 40, padding: '0 2px' }}>
+            <button onClick={() => setIssueMode(true)} style={{ background: 'transparent', color: C.red, fontSize: 15.5, fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 6, minHeight: 40, padding: '0 2px' }}>
               <Icon name="warning" size={16} /> {t.reportIssue}
             </button>
           ) : (
             <Field label={t.reportIssue}>
               <textarea rows={3} style={{ ...inputStyle(C), resize: 'vertical' }} value={issueText} onChange={(e) => setIssueText(e.target.value)} autoFocus />
-              <button onClick={() => setIssueMode(false)} style={{ background: 'transparent', color: C.tl, fontSize: 13, fontWeight: 600, marginTop: 2, minHeight: 40, padding: '0 2px' }}>{t.cancel}</button>
+              <button onClick={() => setIssueMode(false)} style={{ background: 'transparent', color: C.tl, fontSize: 14.5, fontWeight: 600, marginTop: 2, minHeight: 40, padding: '0 2px' }}>{t.cancel}</button>
             </Field>
           )}
         </div>
       )}
 
-      {err && <div style={{ color: C.red, fontSize: 13, marginTop: 12 }}>{err}</div>}
+      {err && <div style={{ color: C.red, fontSize: 14.5, marginTop: 12 }}>{err}</div>}
 
       {viewing && (
         <PhotoViewer

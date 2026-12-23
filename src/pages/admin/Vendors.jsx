@@ -88,7 +88,7 @@ export default function Vendors() {
               onClick={() => setTypeFilter(f.key)}
               aria-pressed={on}
               style={{
-                minHeight: 40, padding: '8px 15px', borderRadius: 999, fontSize: 13.5, fontWeight: 700,
+                minHeight: 40, padding: '8px 15px', borderRadius: 999, fontSize: 15, fontWeight: 700,
                 fontVariantNumeric: 'tabular-nums',
                 background: on ? C.brandBg : C.card,
                 color: on ? '#fff' : C.tl,
@@ -126,11 +126,11 @@ export default function Vendors() {
                     and most names were cut off. */}
                 <div style={{ minWidth: 0, flex: 1 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                    <span style={{ fontWeight: 700, fontSize: 15, color: C.text, overflowWrap: 'anywhere' }}>{vName(v, lang)}</span>
+                    <span style={{ fontWeight: 700, fontSize: 16, color: C.text, overflowWrap: 'anywhere' }}>{vName(v, lang)}</span>
                     {isMobile && <TypeBadge C={C} t={t} type={vendorType(v)} />}
                   </div>
-                  <div style={{ fontSize: 13, color: C.tl, marginTop: 2, overflowWrap: 'anywhere' }}>{vCategory(v, lang)}{v.company ? ` · ${v.company}` : ''}</div>
-                  <div style={{ fontSize: 13, color: C.tl, marginTop: 1, fontVariantNumeric: 'tabular-nums' }}>{v.phone}</div>
+                  <div style={{ fontSize: 14.5, color: C.tl, marginTop: 2, overflowWrap: 'anywhere' }}>{vCategory(v, lang)}{v.company ? ` · ${v.company}` : ''}</div>
+                  <div style={{ fontSize: 14.5, color: C.tl, marginTop: 1, fontVariantNumeric: 'tabular-nums' }}>{v.phone}</div>
                 </div>
                 {/* The badge rides with the buttons rather than the name: it is
                     one right-hand group, centred as a unit, so the badge sits on
@@ -218,7 +218,7 @@ function TypeBadge({ C, t, type }) {
       style={{
         display: 'inline-flex', alignItems: 'center', gap: 5,
         padding: '2px 9px', borderRadius: 999, whiteSpace: 'nowrap',
-        fontSize: 11.5, fontWeight: 800, letterSpacing: '0.03em',
+        fontSize: 13, fontWeight: 800, letterSpacing: '0.03em',
         background: fixed ? C.brandBg : 'transparent',
         color: fixed ? '#fff' : C.tl,
         border: `1px solid ${fixed ? C.maroon : C.borderStrong}`,
@@ -380,8 +380,8 @@ function VendorModal({ user, record, onClose, onSaved }) {
                   {on && <Icon name="check" size={11} color="#fff" />}
                 </span>
                 <span style={{ minWidth: 0 }}>
-                  <span style={{ display: 'block', fontSize: 14, fontWeight: 700, color: on ? C.maroon : C.text }}>{opt.label}</span>
-                  <span style={{ display: 'block', fontSize: 12, color: C.tl, marginTop: 1 }}>{opt.hint}</span>
+                  <span style={{ display: 'block', fontSize: 15.5, fontWeight: 700, color: on ? C.maroon : C.text }}>{opt.label}</span>
+                  <span style={{ display: 'block', fontSize: 13.5, color: C.tl, marginTop: 1 }}>{opt.hint}</span>
                 </span>
               </button>
             )
@@ -392,7 +392,7 @@ function VendorModal({ user, record, onClose, onSaved }) {
       <Field label={`${t.notes} (${t.optional})`}>
         <textarea rows={2} style={{ ...inputStyle(C), resize: 'vertical' }} value={form.notes} onChange={set('notes')} />
       </Field>
-      {err && <div role="alert" style={{ background: C.rBg, color: C.red, fontSize: 13, fontWeight: 600, borderRadius: 10, padding: '10px 12px' }}>{err}</div>}
+      {err && <div role="alert" style={{ background: C.rBg, color: C.red, fontSize: 14.5, fontWeight: 600, borderRadius: 10, padding: '10px 12px' }}>{err}</div>}
     </Modal>
   )
 }

@@ -26,7 +26,7 @@ export function Loader({ label }) {
   return (
     <div style={{ display: 'grid', placeItems: 'center', padding: 32, gap: 12, color: C.tl }}>
       <Spinner size={32} />
-      {label && <span style={{ fontSize: 14 }}>{label}</span>}
+      {label && <span style={{ fontSize: 15.5 }}>{label}</span>}
     </div>
   )
 }
@@ -75,7 +75,7 @@ export function Button({ children, variant = 'primary', full, disabled, style, .
         border: `1px solid ${v.border}`,
         borderRadius: 11,
         padding: '11px 16px',
-        fontSize: 14.5,
+        fontSize: 16,
         fontWeight: 600,
         letterSpacing: '0.01em',
         width: full ? '100%' : undefined,
@@ -107,7 +107,7 @@ export function Badge({ children, color, bg }) {
         maxWidth: '100%',
         whiteSpace: 'nowrap',
         lineHeight: 1.4,
-        fontSize: 12,
+        fontSize: 13.5,
         fontWeight: 600,
         padding: '4px 10px',
         borderRadius: 999,
@@ -129,8 +129,8 @@ export function EmptyState({ icon, title, hint }) {
       <div style={{ width: 56, height: 56, margin: '0 auto 10px', borderRadius: 16, background: C.cardAlt, border: `1px solid ${C.border}`, display: 'grid', placeItems: 'center', color: C.faint }}>
         <Icon name={name} size={26} />
       </div>
-      <div style={{ fontSize: 15, fontWeight: 700, color: C.text }}>{title}</div>
-      {hint && <div style={{ fontSize: 13, marginTop: 4 }}>{hint}</div>}
+      <div style={{ fontSize: 16, fontWeight: 700, color: C.text }}>{title}</div>
+      {hint && <div style={{ fontSize: 14.5, marginTop: 4 }}>{hint}</div>}
     </div>
   )
 }
@@ -139,14 +139,14 @@ export function Field({ label, children, hint, required, error }) {
   const C = useColors()
   return (
     <label style={{ display: 'block', marginBottom: 14 }}>
-      <span style={{ display: 'block', fontSize: 13, fontWeight: 600, color: C.tl, marginBottom: 6 }}>
+      <span style={{ display: 'block', fontSize: 14.5, fontWeight: 600, color: C.tl, marginBottom: 6 }}>
         {label}{required && <span style={{ color: C.red, marginLeft: 3 }}>*</span>}
       </span>
       {children}
       {/* field-level error takes precedence over the hint, shown right here */}
       {error
-        ? <span style={{ display: 'block', fontSize: 12, color: C.red, fontWeight: 600, marginTop: 4 }}>{error}</span>
-        : hint && <span style={{ display: 'block', fontSize: 12, color: C.tl, marginTop: 4 }}>{hint}</span>}
+        ? <span style={{ display: 'block', fontSize: 13.5, color: C.red, fontWeight: 600, marginTop: 4 }}>{error}</span>
+        : hint && <span style={{ display: 'block', fontSize: 13.5, color: C.tl, marginTop: 4 }}>{hint}</span>}
     </label>
   )
 }
@@ -201,7 +201,7 @@ export const wholeNumberField = (onValue) => ({
 // quietly above the thing it filters. Oval to say so — nothing here is typed,
 // every one of them is a choice from a short list.
 export function filterStyle(C) {
-  return { ...inputStyle(C), padding: '7px 12px', fontSize: 14, borderRadius: 999 }
+  return { ...inputStyle(C), padding: '7px 12px', fontSize: 15.5, borderRadius: 999 }
 }
 
 export function ProgressBar({ value = 0, tone, height = 10 }) {
@@ -255,7 +255,7 @@ export function Tabs({ tabs, active, onChange, noMargin }) {
                 // translation of a label nobody has written yet.
                 padding: cols === 4 ? '7px 4px' : '7px 10px',
                 borderRadius: 999, lineHeight: 1.3,
-                fontSize: cols === 4 ? 12.5 : 13.5,
+                fontSize: cols === 5 ? 14 : 15,
                 fontWeight: on ? 700 : 600,
                 overflowWrap: 'anywhere',
                 background: on ? C.brandBg : C.cardAlt,
@@ -290,7 +290,7 @@ export function Tabs({ tabs, active, onChange, noMargin }) {
               aria-pressed={on}
               style={{
                 flex: '1 1 0', minWidth: 110, padding: '11px 14px', borderRadius: 12,
-                fontSize: 14, fontWeight: on ? 800 : 600,
+                fontSize: 15.5, fontWeight: on ? 800 : 600,
                 color: on ? '#fff' : C.tl,
                 background: on ? C.brandBg : C.card,
                 border: `1px solid ${on ? C.brandBg : C.border}`,
@@ -313,7 +313,7 @@ export function Tabs({ tabs, active, onChange, noMargin }) {
           key={tab.key}
           onClick={() => onChange(tab.key)}
           style={{
-            whiteSpace: 'nowrap', padding: '10px 14px', fontSize: 14, fontWeight: 600, background: 'transparent',
+            whiteSpace: 'nowrap', padding: '10px 14px', fontSize: 15.5, fontWeight: 600, background: 'transparent',
             color: active === tab.key ? C.maroon : C.tl,
             borderBottom: `2px solid ${active === tab.key ? C.maroon : 'transparent'}`,
           }}
@@ -348,7 +348,7 @@ export function FilterField({ label, children }) {
   return (
     <label style={{ display: 'grid', gap: 4, minWidth: 0 }}>
       <span style={{
-        fontSize: 10, fontWeight: 700, letterSpacing: '0.06em',
+        fontSize: 11, fontWeight: 700, letterSpacing: '0.06em',
         textTransform: 'uppercase', color: C.faint,
       }}>
         {label}
@@ -375,7 +375,7 @@ export function SectionTitle({ children, subtitle, right }) {
     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, margin: '0 0 12px' }}>
       <div>
         <h2 style={{ fontSize: 21, fontWeight: 800, color: C.text, letterSpacing: '-0.02em' }}>{children}</h2>
-        {subtitle && <p style={{ fontSize: 13.5, color: C.tl, marginTop: 2 }}>{subtitle}</p>}
+        {subtitle && <p style={{ fontSize: 15, color: C.tl, marginTop: 2 }}>{subtitle}</p>}
       </div>
       {right}
     </div>
@@ -397,7 +397,7 @@ export function FilterChip({ children, active, onClick, dot, dotRing, check }) {
       aria-pressed={active}
       style={{
         display: 'inline-flex', alignItems: 'center', gap: 7,
-        padding: '9px 16px', borderRadius: 999, fontSize: 13.5, fontWeight: 600, whiteSpace: 'nowrap',
+        padding: '9px 16px', borderRadius: 999, fontSize: 15, fontWeight: 600, whiteSpace: 'nowrap',
         border: `1.5px solid ${active ? C.maroon : C.border}`,
         background: active ? C.brandBg : C.card,
         color: active ? '#fff' : C.tl,
@@ -467,7 +467,7 @@ export function StatCard({ icon, label, value, tone = 'maroon', onClick, active 
       </span>
       <span style={{ minWidth: 0, flex: 1 }}>
         <span style={{
-          display: 'block', fontSize: 12, fontWeight: 700, color: C.tl,
+          display: 'block', fontSize: 13.5, fontWeight: 700, color: C.tl,
           overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
         }}>
           {label}
@@ -514,7 +514,7 @@ export function PillTabs({ tabs, active, onChange, style }) {
             style={{
               flex: 1, minWidth: 0, padding: '12px 14px', borderRadius: 12,
               display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 7,
-              fontSize: 14, fontWeight: on ? 800 : 600,
+              fontSize: 15.5, fontWeight: on ? 800 : 600,
               color: on ? '#fff' : C.tl,
               background: on ? C.brandBg : C.card,
               border: `1px solid ${on ? C.brandBg : C.border}`,
@@ -557,7 +557,7 @@ export function CountPill({ icon, n, tone }) {
       display: 'inline-flex', alignItems: 'center', gap: 5,
       padding: '5px 11px', borderRadius: 999,
       background: hexA(ink, 0.13), border: `1px solid ${hexA(ink, 0.22)}`,
-      fontSize: 13, fontWeight: 800, color: ink,
+      fontSize: 14.5, fontWeight: 800, color: ink,
       fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap',
     }}>
       <Icon name={icon} size={13} color={ink} />

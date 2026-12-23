@@ -166,7 +166,7 @@ export default function GlobalSearch({ onNavigate }) {
           aria-label={t.searchPlaceholder}
           style={{
             flex: 1, minWidth: 0, border: 0, outline: 'none', background: 'transparent',
-            color: C.text, fontSize: 13.5,
+            color: C.text, fontSize: 15,
           }}
         />
         {q && (
@@ -185,11 +185,11 @@ export default function GlobalSearch({ onNavigate }) {
           maxHeight: '60vh', overflowY: 'auto',
         }}>
           {flat.length === 0 ? (
-            <div style={{ padding: '14px 16px', fontSize: 13, color: C.tl }}>{t.noMatches}</div>
+            <div style={{ padding: '14px 16px', fontSize: 14.5, color: C.tl }}>{t.noMatches}</div>
           ) : groups.map((g) => (
             <div key={g.key}>
               <div style={{
-                padding: '9px 14px 5px', fontSize: 10.5, fontWeight: 800,
+                padding: '9px 14px 5px', fontSize: 11.5, fontWeight: 800,
                 letterSpacing: '0.07em', textTransform: 'uppercase', color: C.faint,
               }}>
                 {g.label}
@@ -214,7 +214,7 @@ export default function GlobalSearch({ onNavigate }) {
                       <span style={{
                         width: 28, height: 28, borderRadius: '50%', flexShrink: 0,
                         display: 'grid', placeItems: 'center',
-                        fontSize: 11.5, fontWeight: 800, ...tint,
+                        fontSize: 13, fontWeight: 800, ...tint,
                       }}>
                         {initials(item.title)}
                       </span>
@@ -228,13 +228,13 @@ export default function GlobalSearch({ onNavigate }) {
                     )}
                     <span style={{ minWidth: 0 }}>
                       <span style={{
-                        display: 'block', fontSize: 13.5, fontWeight: 700, color: C.text,
+                        display: 'block', fontSize: 15, fontWeight: 700, color: C.text,
                         overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
                       }}>
                         {item.title}
                       </span>
                       {item.sub && (
-                        <span style={{ display: 'block', fontSize: 11.5, color: C.faint }}>{item.sub}</span>
+                        <span style={{ display: 'block', fontSize: 13, color: C.faint }}>{item.sub}</span>
                       )}
                     </span>
                   </button>

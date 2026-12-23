@@ -109,7 +109,7 @@ export default function VoiceRecorder({ folder = 'audio', value = '', onChange }
   const mmss = fmtT(seconds)
 
   if (!supported) {
-    return <div style={{ fontSize: 13, color: C.faint }}>{t.voiceUnsupported || 'Voice recording is not supported on this device.'}</div>
+    return <div style={{ fontSize: 14.5, color: C.faint }}>{t.voiceUnsupported || 'Voice recording is not supported on this device.'}</div>
   }
 
   // Already recorded → show player + re-record option.
@@ -122,7 +122,7 @@ export default function VoiceRecorder({ folder = 'audio', value = '', onChange }
             <Icon name="trash" size={16} color={C.red} /> {t.deleteRecording || 'Delete'}
           </button>
         </div>
-        {err && <div style={{ color: C.red, fontSize: 13, marginTop: 8 }}>{err}</div>}
+        {err && <div style={{ color: C.red, fontSize: 14.5, marginTop: 8 }}>{err}</div>}
       </div>
     )
   }
@@ -140,8 +140,8 @@ export default function VoiceRecorder({ folder = 'audio', value = '', onChange }
           {busy ? (t.uploading || 'Uploading…') : (t.recordVoice || 'Record voice note')}
         </button>
       )}
-      {!recording && !busy && <div style={{ fontSize: 12, color: C.faint, marginTop: 6 }}>{t.voiceMaxHint || 'Up to 2 min'}</div>}
-      {err && <div style={{ color: C.red, fontSize: 13, marginTop: 8 }}>{err}</div>}
+      {!recording && !busy && <div style={{ fontSize: 13.5, color: C.faint, marginTop: 6 }}>{t.voiceMaxHint || 'Up to 2 min'}</div>}
+      {err && <div style={{ color: C.red, fontSize: 14.5, marginTop: 8 }}>{err}</div>}
     </div>
   )
 }
@@ -158,7 +158,7 @@ function btn(C, bg, fg, border) {
     border: `1px solid ${border || bg}`,
     borderRadius: 10,
     padding: '11px 12px',
-    fontSize: 14,
+    fontSize: 15.5,
     fontWeight: 600,
   }
 }

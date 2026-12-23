@@ -86,7 +86,7 @@ export default function ChemicalUsage() {
             onClick={() => setMode(m.id)}
             style={{
               padding: '8px 18px', minHeight: 40, borderRadius: 9, border: 'none', cursor: 'pointer',
-              fontSize: 13.5, fontWeight: 700, whiteSpace: 'nowrap',
+              fontSize: 15, fontWeight: 700, whiteSpace: 'nowrap',
               background: mode === m.id ? C.brandBg : 'transparent',
               color: mode === m.id ? '#fff' : C.tl,
               boxShadow: mode === m.id ? C.shadow : 'none',
@@ -106,7 +106,7 @@ export default function ChemicalUsage() {
       {/* Totals by property */}
       {/* A sub-heading, not a second page title: the page already has one. */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 10 }}>
-        <h3 style={{ fontSize: 15.5, fontWeight: 800, color: C.text, letterSpacing: '-0.01em' }}>{t.totalByProperty}</h3>
+        <h3 style={{ fontSize: 16.5, fontWeight: 800, color: C.text, letterSpacing: '-0.01em' }}>{t.totalByProperty}</h3>
         <Button variant="soft" onClick={() => setAdding(true)} style={{ minHeight: 40, padding: '8px 14px', flexShrink: 0 }}>
           <Icon name="plus" size={16} color={C.maroon} />{t.logUsage}
         </Button>
@@ -120,14 +120,14 @@ export default function ChemicalUsage() {
             <Card key={p.code} style={{ padding: '11px 13px' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 7, marginBottom: 4 }}>
                 <Icon name="flask" size={16} color={C.maroon} />
-                <span style={{ fontWeight: 700, fontSize: 13.5, color: C.tl, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{propName(p.code, lang)}</span>
+                <span style={{ fontWeight: 700, fontSize: 15, color: C.tl, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{propName(p.code, lang)}</span>
               </div>
               {parts.length === 0 ? (
-                <div style={{ fontSize: 13, color: C.tl }}>—</div>
+                <div style={{ fontSize: 14.5, color: C.tl }}>—</div>
               ) : (
                 parts.map(([u, q]) => (
                   <div key={u} style={{ fontSize: 17, fontWeight: 800, color: C.text, fontVariantNumeric: 'tabular-nums', lineHeight: 1.3 }}>
-                    {q} <span style={{ fontSize: 12, color: C.tl, fontWeight: 600 }}>{unitName(u, lang)}</span>
+                    {q} <span style={{ fontSize: 13.5, color: C.tl, fontWeight: 600 }}>{unitName(u, lang)}</span>
                   </div>
                 ))
               )}
@@ -155,32 +155,32 @@ export default function ChemicalUsage() {
             <Card key={r.id} onClick={() => setEditing(r)} style={{ cursor: 'pointer', padding: phone ? '12px 14px' : '14px 16px' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10 }}>
                 <div style={{ minWidth: 0, flex: 1 }}>
-                  <div style={{ fontWeight: 700, fontSize: 15, color: C.text, overflowWrap: 'anywhere' }}>
+                  <div style={{ fontWeight: 700, fontSize: 16, color: C.text, overflowWrap: 'anywhere' }}>
                     {lang === 'hi' && r.chemical_name_hi ? r.chemical_name_hi : r.chemical_name}
                   </div>
                   {/* brand / category, when they were recorded */}
                   {(r.brand || r.category) && (
                     <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 4 }}>
                       {r.brand && (
-                        <span style={{ fontSize: 11, fontWeight: 700, color: C.maroon, background: C.maroonSoft, padding: '2px 8px', borderRadius: 999 }}>
+                        <span style={{ fontSize: 12.5, fontWeight: 700, color: C.maroon, background: C.maroonSoft, padding: '2px 8px', borderRadius: 999 }}>
                           {r.brand}
                         </span>
                       )}
                       {r.category && (
-                        <span style={{ fontSize: 11, fontWeight: 600, color: C.tl, background: C.cardAlt, border: `1px solid ${C.border}`, padding: '2px 8px', borderRadius: 999 }}>
+                        <span style={{ fontSize: 12.5, fontWeight: 600, color: C.tl, background: C.cardAlt, border: `1px solid ${C.border}`, padding: '2px 8px', borderRadius: 999 }}>
                           {r.category}
                         </span>
                       )}
                     </div>
                   )}
-                  <div style={{ fontSize: 13, color: C.tl, display: 'flex', alignItems: 'center', gap: 5, marginTop: 4 }}>
+                  <div style={{ fontSize: 14.5, color: C.tl, display: 'flex', alignItems: 'center', gap: 5, marginTop: 4 }}>
                     <Icon name="pin" size={13} /> {(lang === 'hi' && r.location_hi ? r.location_hi : r.location) || '—'} · {propName(r.property, lang)}
                   </div>
-                  <div style={{ fontSize: 12, color: C.tl, marginTop: 2 }}>{fmtDate(r.usage_date)}{r.used_by_name ? ` · ${r.used_by_name}` : ''}</div>
+                  <div style={{ fontSize: 13.5, color: C.tl, marginTop: 2 }}>{fmtDate(r.usage_date)}{r.used_by_name ? ` · ${r.used_by_name}` : ''}</div>
                 </div>
                 <div style={{ textAlign: 'right', whiteSpace: 'nowrap', display: 'flex', alignItems: 'baseline', gap: 4, flexShrink: 0 }}>
                   <span style={{ fontSize: 18, fontWeight: 800, color: C.maroon, fontVariantNumeric: 'tabular-nums' }}>{r.quantity}</span>
-                  <span style={{ fontSize: 12, color: C.tl, fontWeight: 600 }}>{unitName(r.unit, lang)}</span>
+                  <span style={{ fontSize: 13.5, color: C.tl, fontWeight: 600 }}>{unitName(r.unit, lang)}</span>
                 </div>
               </div>
             </Card>
@@ -208,7 +208,7 @@ export default function ChemicalUsage() {
 function Chip({ children, active, onClick, C }) {
   return (
     <button onClick={onClick} style={{
-      padding: '7px 11px', minHeight: 40, borderRadius: 999, fontSize: 13.5, fontWeight: 600, lineHeight: 1.3,
+      padding: '7px 11px', minHeight: 40, borderRadius: 999, fontSize: 15, fontWeight: 600, lineHeight: 1.3,
       background: active ? C.brandBg : C.card, color: active ? '#fff' : C.tl, border: `1px solid ${active ? C.brandBg : C.border}`,
     }}>{children}</button>
   )
@@ -327,7 +327,7 @@ function LogModal({ user, record, canDelete, properties, defaultProperty, onClos
           onChange={(e) => { setAutoHi(false); set('chemical_name_hi')(e) }}
           placeholder={autoHi ? 'अपने आप अनुवाद होगा…' : 'जैसे फ़र्श क्लीनर'}
         />
-        <div style={{ fontSize: 11.5, marginTop: 4, color: C.tl, display: 'flex', alignItems: 'center', gap: 5 }}>
+        <div style={{ fontSize: 13, marginTop: 4, color: C.tl, display: 'flex', alignItems: 'center', gap: 5 }}>
           {translating ? t.translating : autoHi ? (
             <><Icon name="check" size={12} color={C.green} /> {t.autoFilledEditable}</>
           ) : (
@@ -371,7 +371,7 @@ function LogModal({ user, record, canDelete, properties, defaultProperty, onClos
         <input style={{ ...inputStyle(C), marginBottom: 8 }} value={form.brand} onChange={set('brand')} placeholder={t.brandEg} />
         <input style={inputStyle(C)} value={form.category} onChange={set('category')} placeholder={t.categoryEg} />
       </Field>
-      {err && <div style={{ color: C.red, fontSize: 13 }}>{err}</div>}
+      {err && <div style={{ color: C.red, fontSize: 14.5 }}>{err}</div>}
     </Modal>
   )
 }

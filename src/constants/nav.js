@@ -15,6 +15,7 @@ export const NAV_ITEMS = [
   { path: '/training', key: 'training', icon: 'training', roles: ['sa', 'a', 'e'] },
   { path: '/valet', key: 'valet', icon: 'valet', roles: ['sa', 'a'] },
   { path: '/vendors', key: 'vendors', icon: 'vendors', roles: ['sa', 'a'] },
+  { path: '/equipment', key: 'equipment', icon: 'tool', roles: ['sa', 'a'] },
   { path: '/analytics', key: 'analytics', icon: 'dashboard', roles: ['sa'] },
   { path: '/users', key: 'userManagement', icon: 'team', roles: ['sa'] },
 ]
@@ -36,10 +37,30 @@ export function navForRole(role) {
 // role allows) — this keeps existing users working before any access is set.
 export function navForUser(user) {
   const base = navForRole(user?.role)
+  const allowed = effectiveAccess(user)
+  return allowed ? base.filter((i) => allowed.includes(i.path)) : base
+}
+
+// Pages added after access lists were first being saved. Saving anybody in
+// User Management stores the full list of pages they may see AT THAT MOMENT,
+// so a page added later was missing for everyone ever edited: the super admin
+// could not see the new Equipment page. Append each new page here.
+export const LATER_PAGES = ['/equipment']
+
+// The paths a user may see, or null for "everything the role allows".
+//
+// A stored list that already holds every page of the role, apart from pages
+// added later, means "this person sees everything", so it also gets the later
+// ones. A list that leaves out an older page was a deliberate restriction, and
+// it stays one: later pages are not handed to somebody who was limited.
+export function effectiveAccess(user) {
+  const base = navForRole(user?.role)
   const access = Array.isArray(user?.access) ? user.access : []
-  if (access.length === 0) return base
+  if (access.length === 0) return null
+  const hadEverything = base.every((i) => access.includes(i.path) || LATER_PAGES.includes(i.path))
+  if (hadEverything) return null
   const pinned = alwaysVisibleFor(user?.role)
-  return base.filter((i) => pinned.includes(i.path) || access.includes(i.path))
+  return base.filter((i) => pinned.includes(i.path) || access.includes(i.path)).map((i) => i.path)
 }
 
 // Items shown in the mobile bottom tab bar. All of the user's nav items are

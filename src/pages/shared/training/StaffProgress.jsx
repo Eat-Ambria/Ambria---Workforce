@@ -123,14 +123,14 @@ export default function StaffProgress() {
                   without opening any of them. */}
               <span style={{ flex: 1, minWidth: 0 }}>
                 <span style={{ display: 'flex', alignItems: 'baseline', flexWrap: 'wrap', gap: '0 8px' }}>
-                  <span style={{ fontSize: 15, fontWeight: 800, color: C.text }}>{propName(g.prop, lang)}</span>
-                  <span style={{ fontSize: 12.5, color: C.tl }}>{g.list.length} {lang === 'hi' ? 'स्टाफ़' : 'staff'}</span>
+                  <span style={{ fontSize: 16, fontWeight: 800, color: C.text }}>{propName(g.prop, lang)}</span>
+                  <span style={{ fontSize: 14, color: C.tl }}>{g.list.length} {lang === 'hi' ? 'स्टाफ़' : 'staff'}</span>
                 </span>
                 <span style={{ display: 'block', marginTop: 6 }}>
                   <ProgressBar value={pct} tone={pct >= 100 ? C.green : C.maroon} height={5} />
                 </span>
               </span>
-              <span style={{ fontSize: 15, fontWeight: 800, color: pct >= 100 ? C.green : C.text, fontVariantNumeric: 'tabular-nums', flexShrink: 0 }}>{pct}%</span>
+              <span style={{ fontSize: 16, fontWeight: 800, color: pct >= 100 ? C.green : C.text, fontVariantNumeric: 'tabular-nums', flexShrink: 0 }}>{pct}%</span>
               <Icon name="chevronRight" size={16} color={C.tl} style={{ flexShrink: 0, transform: pOpen ? 'rotate(90deg)' : 'none', transition: 'transform .15s' }} />
             </button>
 
@@ -161,11 +161,11 @@ export default function StaffProgress() {
                       >
                         <div style={{ flex: 1, minWidth: 0 }}>
                           <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '2px 8px' }}>
-                            <span style={{ fontSize: 14, fontWeight: 700, color: C.text }}>{personName(s, lang)}</span>
-                            {where && <span style={{ fontSize: 11, fontWeight: 700, color: dept.color }}>{where}</span>}
+                            <span style={{ fontSize: 15.5, fontWeight: 700, color: C.text }}>{personName(s, lang)}</span>
+                            {where && <span style={{ fontSize: 12.5, fontWeight: 700, color: dept.color }}>{where}</span>}
                             {showTag && (
                               <span style={{
-                                fontSize: 10.5, fontWeight: 700, color: C.tl,
+                                fontSize: 11.5, fontWeight: 700, color: C.tl,
                                 border: `1px solid ${C.border}`, borderRadius: 999,
                                 padding: '1px 7px', whiteSpace: 'nowrap',
                               }}>
@@ -175,7 +175,7 @@ export default function StaffProgress() {
                           </div>
                           <div style={{ marginTop: 6 }}><ProgressBar value={spct} tone={all ? C.green : C.maroon} height={6} /></div>
                         </div>
-                        <span style={{ fontSize: 13, fontWeight: 700, color: all ? C.green : C.tl, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{s.done}/{s.total}</span>
+                        <span style={{ fontSize: 14.5, fontWeight: 700, color: all ? C.green : C.tl, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{s.done}/{s.total}</span>
                         <Icon name="chevronRight" size={15} color={C.tl} style={{ flexShrink: 0, transform: sOpen ? 'rotate(90deg)' : 'none', transition: 'transform .15s' }} />
                       </button>
 
@@ -183,20 +183,20 @@ export default function StaffProgress() {
                       {sOpen && (
                         <div style={{ padding: '0 14px 12px', display: 'grid', gap: 6 }}>
                           {list.length === 0 ? (
-                            <div style={{ fontSize: 13, color: C.tl }}>{lang === 'hi' ? 'इस विभाग में कोई वीडियो नहीं' : 'No videos in this department'}</div>
+                            <div style={{ fontSize: 14.5, color: C.tl }}>{lang === 'hi' ? 'इस विभाग में कोई वीडियो नहीं' : 'No videos in this department'}</div>
                           ) : list.map((v) => {
                             const done = doneSet.has(String(v.id))
                             const rowBusy = busyKey === `${s.id}:${v.id}`
                             return (
                               <div key={v.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '6px 6px 6px 10px', borderRadius: 10, background: C.cardAlt }}>
                                 <Icon name={done ? 'check' : 'clock'} size={15} color={done ? C.green : C.faint} style={{ flexShrink: 0 }} />
-                                <span style={{ flex: 1, minWidth: 0, fontSize: 13, color: C.text, overflowWrap: 'anywhere' }}>{lang === 'hi' && v.topic_hi ? v.topic_hi : v.topic}</span>
+                                <span style={{ flex: 1, minWidth: 0, fontSize: 14.5, color: C.text, overflowWrap: 'anywhere' }}>{lang === 'hi' && v.topic_hi ? v.topic_hi : v.topic}</span>
                                 {done ? (
-                                  <Button variant="ghost" onClick={() => toggleComplete(s, v, true)} disabled={rowBusy} style={{ padding: '6px 10px', minHeight: 38, fontSize: 12, flexShrink: 0, background: C.card }}>
+                                  <Button variant="ghost" onClick={() => toggleComplete(s, v, true)} disabled={rowBusy} style={{ padding: '6px 10px', minHeight: 38, fontSize: 13.5, flexShrink: 0, background: C.card }}>
                                     {lang === 'hi' ? 'अधूरा करें' : 'Mark incomplete'}
                                   </Button>
                                 ) : (
-                                  <Button variant="ghost" onClick={() => toggleComplete(s, v, false)} disabled={rowBusy} style={{ padding: '6px 10px', minHeight: 38, fontSize: 12, flexShrink: 0, background: C.card, color: C.green }}>
+                                  <Button variant="ghost" onClick={() => toggleComplete(s, v, false)} disabled={rowBusy} style={{ padding: '6px 10px', minHeight: 38, fontSize: 13.5, flexShrink: 0, background: C.card, color: C.green }}>
                                     {lang === 'hi' ? 'पूरा करें' : 'Mark done'}
                                   </Button>
                                 )}

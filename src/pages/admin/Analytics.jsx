@@ -878,13 +878,13 @@ export default function Analytics() {
                   ? 'प्रिंट विंडो ब्लॉक हो गई — पॉप-अप की अनुमति दें।'
                   : 'The print window was blocked — allow pop-ups for this site.')
               }}
-              style={{ padding: '8px 13px', fontSize: 13 }}
+              style={{ padding: '8px 13px', fontSize: 14.5 }}
             >
               <Icon name="download" size={15} color={C.tl} style={{ marginRight: 5 }} />
               {lang === 'hi' ? 'प्रिंट PDF' : 'Print PDF'}
             </Button>
             {/* The only action on the page; it was a ghost beside another ghost. */}
-            <Button variant="primary" onClick={() => load()} disabled={loading} style={{ padding: '8px 13px', fontSize: 13 }}>
+            <Button variant="primary" onClick={() => load()} disabled={loading} style={{ padding: '8px 13px', fontSize: 14.5 }}>
               <Icon name="refresh" size={15} color="#fff" style={{ marginRight: 5 }} />
               {lang === 'hi' ? 'ताज़ा करें' : 'Refresh'}
             </Button>
@@ -915,7 +915,7 @@ export default function Analytics() {
               style={{
                 flex: '1 1 auto', minWidth: 0, whiteSpace: 'nowrap',
                 padding: roomy ? '8px 16px' : '7px 5px', borderRadius: 9,
-                fontSize: roomy ? 13.5 : 11.5, fontWeight: on ? 700 : 600,
+                fontSize: roomy ? 15 : 13, fontWeight: on ? 700 : 600,
                 ...(on ? { background: C.card, color: C.maroon } : null),
                 '--seg-ink': C.tl, '--seg-hover': C.card, '--seg-hover-ink': C.text,
                 border: 'none',
@@ -934,7 +934,7 @@ export default function Analytics() {
       {period === 'custom' && (
         <div style={{ display: 'flex', gap: 10, alignItems: 'flex-end', flexWrap: 'wrap', marginBottom: 16 }}>
           <div style={{ flex: '1 1 150px', minWidth: 140 }}>
-            <div style={{ fontSize: 11.5, fontWeight: 600, color: C.tl, marginBottom: 4 }}>
+            <div style={{ fontSize: 13, fontWeight: 600, color: C.tl, marginBottom: 4 }}>
               {lang === 'hi' ? 'तारीख़ / से' : 'Date / from'}
             </div>
             <input
@@ -942,11 +942,11 @@ export default function Analytics() {
               max={todayISO()}
               value={customFrom}
               onChange={(e) => setCustomFrom(e.target.value)}
-              style={{ ...inputStyle(C), padding: '9px 11px', fontSize: 13 }}
+              style={{ ...inputStyle(C), padding: '9px 11px', fontSize: 14.5 }}
             />
           </div>
           <div style={{ flex: '1 1 150px', minWidth: 140 }}>
-            <div style={{ fontSize: 11.5, fontWeight: 600, color: C.tl, marginBottom: 4 }}>
+            <div style={{ fontSize: 13, fontWeight: 600, color: C.tl, marginBottom: 4 }}>
               {lang === 'hi' ? 'तक (वैकल्पिक)' : 'To (optional)'}
             </div>
             <input
@@ -955,10 +955,10 @@ export default function Analytics() {
               max={todayISO()}
               value={customTo}
               onChange={(e) => setCustomTo(e.target.value)}
-              style={{ ...inputStyle(C), padding: '9px 11px', fontSize: 13 }}
+              style={{ ...inputStyle(C), padding: '9px 11px', fontSize: 14.5 }}
             />
           </div>
-          <div style={{ fontSize: 11.5, color: C.faint, flex: '1 1 190px', paddingBottom: 9, lineHeight: 1.5 }}>
+          <div style={{ fontSize: 13, color: C.faint, flex: '1 1 190px', paddingBottom: 9, lineHeight: 1.5 }}>
             {lang === 'hi'
               ? 'सिर्फ़ एक दिन देखना हो तो "तक" खाली छोड़ दें।'
               : 'Leave "to" empty to look at a single day.'}
@@ -1022,7 +1022,7 @@ export default function Analytics() {
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 700, color: C.yellow, marginBottom: 6 }}>
             <Icon name="warning" size={17} color={C.yellow} /> Analytics is not switched on yet
           </div>
-          <div style={{ fontSize: 13.5, color: C.tl, lineHeight: 1.6 }}>
+          <div style={{ fontSize: 15, color: C.tl, lineHeight: 1.6 }}>
             Run <b>SUPABASE-MIGRATION-TASK-HISTORY.sql</b> in the Supabase SQL Editor.
             It creates the <code>task_completions</code> table that records every approved
             task. The nightly reset erases completion data from the task itself, so history
@@ -1031,7 +1031,7 @@ export default function Analytics() {
         </Card>
       ) : err ? (
         <Card style={{ borderLeft: `4px solid ${C.red}` }}>
-          <div style={{ color: C.red, fontSize: 13.5 }}>{err}</div>
+          <div style={{ color: C.red, fontSize: 15 }}>{err}</div>
         </Card>
       ) : loading ? (
         <Loader label={t.loading} />
@@ -1138,7 +1138,7 @@ export default function Analytics() {
             style={{
               marginTop: 18, width: '100%', padding: '12px 14px', borderRadius: 12,
               background: C.cardAlt, border: `1px solid ${C.border}`, color: C.text,
-              fontSize: 14, fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, cursor: 'pointer',
+              fontSize: 15.5, fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, cursor: 'pointer',
             }}
           >
             {showDetails
@@ -1166,7 +1166,7 @@ export default function Analytics() {
               C={C}
               right={tableDays.length > 0 && (
                 <button type="button" onClick={() => setShowDayTable((v) => !v)} style={{
-                  background: 'transparent', color: C.maroon, fontSize: 12.5, fontWeight: 700, padding: '2px 0', whiteSpace: 'nowrap',
+                  background: 'transparent', color: C.maroon, fontSize: 14, fontWeight: 700, padding: '2px 0', whiteSpace: 'nowrap',
                 }}>
                   {showDayTable
                     ? (lang === 'hi' ? 'टेबल छिपाएँ' : 'Hide table')
@@ -1208,7 +1208,7 @@ export default function Analytics() {
                         onClick={() => setShowQuiet((v) => !v)}
                         style={{
                           marginTop: 10, background: 'transparent', color: C.maroon,
-                          fontSize: 12.5, fontWeight: 700, padding: '4px 2px',
+                          fontSize: 14, fontWeight: 700, padding: '4px 2px',
                         }}
                       >
                         {showQuiet
@@ -1250,7 +1250,7 @@ export default function Analytics() {
                   sub={lang === 'hi' ? 'हर दिन पूरे हुए टास्क, एक बार वाले भी' : 'Tasks completed each day, one-off tasks included'}
                   right={(
                     <button type="button" onClick={() => setShowGrid((v) => !v)} style={{
-                      background: 'transparent', color: C.maroon, fontSize: 12.5, fontWeight: 700, padding: '2px 0', whiteSpace: 'nowrap',
+                      background: 'transparent', color: C.maroon, fontSize: 14, fontWeight: 700, padding: '2px 0', whiteSpace: 'nowrap',
                     }}>
                       {showGrid ? (lang === 'hi' ? 'छिपाएँ' : 'Hide') : (lang === 'hi' ? 'देखें' : 'Show')}
                     </button>
@@ -1346,7 +1346,7 @@ export default function Analytics() {
           {loadedAt && (
             <div style={{
               display: 'flex', justifyContent: 'flex-end',
-              fontSize: 11.5, color: C.faint, marginBottom: 10,
+              fontSize: 13, color: C.faint, marginBottom: 10,
             }}>
               {lang === 'hi' ? 'आँकड़े पढ़े गए: ' : 'Figures read at '}
               {loadedAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
@@ -1420,7 +1420,7 @@ export function StaffHeader({ C, lang }) {
       <span />
       {STAFF_COLS(lang === 'hi').map((c) => (
         <span key={c.key} style={{
-          fontSize: 10.5, fontWeight: 800, letterSpacing: '0.05em',
+          fontSize: 11.5, fontWeight: 800, letterSpacing: '0.05em',
           textTransform: 'uppercase', color: C.faint, textAlign: 'right',
         }}>
           {c.label}
@@ -1461,7 +1461,7 @@ function StaffRow({ C, lang, s, compact, onOpenMissed, onOpen }) {
         {roomy && !compact && <Avatar name={personName(s, lang)} seed={s.id} size={34} />}
         <div style={{ minWidth: 0, flex: 1 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 7, flexWrap: 'wrap' }}>
-          <span style={{ fontWeight: 700, fontSize: 14 }}>{personName(s, lang)}</span>
+          <span style={{ fontWeight: 700, fontSize: 15.5 }}>{personName(s, lang)}</span>
           {/* an admin doing fieldwork is now in this list; say so */}
           {/* Its department's colour. Every badge was maroon, so ADMIN, SECURITY
               and HOUSEKEEPING read as one label repeated — and the department is
@@ -1470,7 +1470,7 @@ function StaffRow({ C, lang, s, compact, onOpenMissed, onOpen }) {
             const dc = DEPARTMENT_MAP[s.department]?.color || C.maroon
             return (
               <span style={{
-                fontSize: 10, fontWeight: 700, letterSpacing: '0.04em',
+                fontSize: 11, fontWeight: 700, letterSpacing: '0.04em',
                 textTransform: 'uppercase', whiteSpace: 'nowrap',
                 color: dc, background: `${dc}1F`, borderRadius: 999, padding: '2px 7px',
               }}>
@@ -1479,7 +1479,7 @@ function StaffRow({ C, lang, s, compact, onOpenMissed, onOpen }) {
             )
           })()}
         </div>
-        <div style={{ fontSize: 11.5, color: C.faint, marginTop: 2 }}>
+        <div style={{ fontSize: 13, color: C.faint, marginTop: 2 }}>
           {propName(s.property, lang)}
           {s.department ? ` · ${deptName(s.department, lang)}` : ''}
         </div>
@@ -1503,7 +1503,7 @@ function StaffRow({ C, lang, s, compact, onOpenMissed, onOpen }) {
         {figures.map((f) => (
           <div key={f.key} style={{ display: 'grid', gap: 1, justifyItems: 'center' }}>
             <span style={{
-              fontSize: 9.5, fontWeight: 800, letterSpacing: '0.03em',
+              fontSize: 10.5, fontWeight: 800, letterSpacing: '0.03em',
               textTransform: 'uppercase', color: C.faint, textAlign: 'center', lineHeight: 1.15,
             }}>
               {f.label}
@@ -1528,7 +1528,7 @@ function StaffRow({ C, lang, s, compact, onOpenMissed, onOpen }) {
 function Num({ C, value, tone, muted, onClick }) {
   const dim = muted || value === 0 || value === '0'
   const style = {
-    textAlign: 'right', fontSize: 15, fontWeight: 800,
+    textAlign: 'right', fontSize: 16, fontWeight: 800,
     fontVariantNumeric: 'tabular-nums',
     color: dim ? C.faint : (tone || C.text),
   }
@@ -1667,7 +1667,7 @@ function PersonMissedModal({ C, lang, t, person, range, periodLabel = '', days =
           <div style={{ marginBottom: 16 }}>
             <div style={{
               display: 'flex', alignItems: 'baseline', gap: 8, flexWrap: 'wrap',
-              fontSize: 10.5, fontWeight: 800, letterSpacing: '0.05em',
+              fontSize: 11.5, fontWeight: 800, letterSpacing: '0.05em',
               textTransform: 'uppercase', color: C.faint, marginBottom: 8,
             }}>
               <span>{hi ? 'इस अवधि में' : 'In this period'}</span>
@@ -1677,7 +1677,7 @@ function PersonMissedModal({ C, lang, t, person, range, periodLabel = '', days =
             </div>
 
             {totalDue === 0 ? (
-              <div style={{ fontSize: 13.5, color: C.tl, lineHeight: 1.6 }}>
+              <div style={{ fontSize: 15, color: C.tl, lineHeight: 1.6 }}>
                 {hi
                   ? 'इस अवधि में इनका कोई काम आना नहीं था।'
                   : 'None of their work came due in this period.'}
@@ -1691,7 +1691,7 @@ function PersonMissedModal({ C, lang, t, person, range, periodLabel = '', days =
                     background: share >= 90 ? C.green : share >= 60 ? C.yellow : C.red,
                   }} />
                 </div>
-                <div style={{ fontSize: 15, fontWeight: 700, color: C.text, lineHeight: 1.5 }}>
+                <div style={{ fontSize: 16, fontWeight: 700, color: C.text, lineHeight: 1.5 }}>
                   {hi
                     ? `${totalDue} में से ${totalDone} काम हुए`
                     : `${totalDone} of ${totalDue} jobs done`}
@@ -1710,7 +1710,7 @@ function PersonMissedModal({ C, lang, t, person, range, periodLabel = '', days =
                     </button>
                   )}
                 </div>
-                <div style={{ fontSize: 12, color: C.faint, marginTop: 3 }}>
+                <div style={{ fontSize: 13.5, color: C.faint, marginTop: 3 }}>
                   {hi
                     ? `${jobs.length} अलग-अलग काम · दोहराने वाला काम हर बार गिना जाता है`
                     : `across ${jobs.length} different jobs · recurring work counts each time it came due`}
@@ -1730,23 +1730,23 @@ function PersonMissedModal({ C, lang, t, person, range, periodLabel = '', days =
                           border: `1px solid ${C.red}33`,
                         }}>
                           <span style={{
-                            fontSize: 9.5, fontWeight: 800, letterSpacing: '0.04em',
+                            fontSize: 10.5, fontWeight: 800, letterSpacing: '0.04em',
                             textTransform: 'uppercase', whiteSpace: 'nowrap', flexShrink: 0,
                             color: f.ink || C.tl, background: f.tint || C.cardAlt,
                             borderRadius: 999, padding: '2px 7px',
                           }}>
                             {frequencyLabel(fk, lang)}
                           </span>
-                          <span style={{ minWidth: 0, flex: 1, fontSize: 12.5, color: C.text }}>
+                          <span style={{ minWidth: 0, flex: 1, fontSize: 14, color: C.text }}>
                             {hi && task.title_hi ? task.title_hi : task.title}
-                            <span style={{ display: 'block', fontSize: 10.5, color: C.faint, marginTop: 1 }}>
+                            <span style={{ display: 'block', fontSize: 11.5, color: C.faint, marginTop: 1 }}>
                               {propName(task.property, lang)}
                               {task.department ? ` · ${deptName(task.department, lang)}` : ''}
                             </span>
                           </span>
                           <span
                             title={hi ? `${expected} बार आना था, ${done} बार हुआ` : `came due ${expected}, done ${done}`}
-                            style={{ fontSize: 12, fontWeight: 800, color: C.red, whiteSpace: 'nowrap', flexShrink: 0, fontVariantNumeric: 'tabular-nums' }}
+                            style={{ fontSize: 13.5, fontWeight: 800, color: C.red, whiteSpace: 'nowrap', flexShrink: 0, fontVariantNumeric: 'tabular-nums' }}
                           >
                             {n} {hi ? 'बार नहीं' : n === 1 ? 'time missed' : 'times missed'}
                           </span>
@@ -1761,13 +1761,13 @@ function PersonMissedModal({ C, lang, t, person, range, periodLabel = '', days =
             {/* Right now, as one line. Not a second grid to compare against. */}
             <div style={{ marginTop: 14, paddingTop: 12, borderTop: `1px solid ${C.border}` }}>
               <div style={{
-                fontSize: 10.5, fontWeight: 800, letterSpacing: '0.05em',
+                fontSize: 11.5, fontWeight: 800, letterSpacing: '0.05em',
                 textTransform: 'uppercase', color: C.faint, marginBottom: 6,
               }}>
                 {hi ? 'इस वक़्त' : 'Right now'}
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                <span style={{ fontSize: 14, color: C.text, lineHeight: 1.5 }}>
+                <span style={{ fontSize: 15.5, color: C.text, lineHeight: 1.5 }}>
                   <b style={{ fontSize: 17 }}>{person.openNow || 0}</b>
                   {hi ? ' काम अभी बाकी हैं' : ' jobs still on their list'}
                   {person.overdueNow > 0
@@ -1778,7 +1778,7 @@ function PersonMissedModal({ C, lang, t, person, range, periodLabel = '', days =
                   <button
                     type="button"
                     onClick={() => setShowOpen((v) => !v)}
-                    style={{ background: 'transparent', color: C.maroon, fontSize: 12.5, fontWeight: 700, padding: '2px 0' }}
+                    style={{ background: 'transparent', color: C.maroon, fontSize: 14, fontWeight: 700, padding: '2px 0' }}
                   >
                     {showOpen ? (hi ? 'छिपाएँ' : 'hide') : (hi ? 'कौन से?' : 'which ones?')}
                   </button>
@@ -1788,7 +1788,7 @@ function PersonMissedModal({ C, lang, t, person, range, periodLabel = '', days =
               {/* Recurring work reopens, which is the only reason these two
                   sections cannot be added together. Said once, here, where the
                   question arises. */}
-              <div style={{ fontSize: 11, color: C.faint, marginTop: 5, lineHeight: 1.5 }}>
+              <div style={{ fontSize: 12.5, color: C.faint, marginTop: 5, lineHeight: 1.5 }}>
                 {hi
                   ? 'दोहराने वाला काम फिर आता है — सोमवार का पूरा हुआ रोज़ का काम आज दोबारा बाकी है।'
                   : 'Recurring work comes back — a daily job finished on Monday is on the list again today.'}
@@ -1805,7 +1805,7 @@ function PersonMissedModal({ C, lang, t, person, range, periodLabel = '', days =
                         const other = openRows.length - both
                         if (!openRows.length) return null
                         return (
-                          <div style={{ fontSize: 11, color: C.tl, lineHeight: 1.55, marginBottom: 3 }}>
+                          <div style={{ fontSize: 12.5, color: C.tl, lineHeight: 1.55, marginBottom: 3 }}>
                             {hi
                               ? `${both} इस अवधि में भी आने थे · ${other} किसी और शेड्यूल पर`
                               : `${both} also came due in this period · ${other} on a different schedule`}
@@ -1824,16 +1824,16 @@ function PersonMissedModal({ C, lang, t, person, range, periodLabel = '', days =
                             border: `1px solid ${late ? `${C.red}33` : C.border}`,
                           }}>
                             <span style={{
-                              fontSize: 9.5, fontWeight: 800, letterSpacing: '0.04em',
+                              fontSize: 10.5, fontWeight: 800, letterSpacing: '0.04em',
                               textTransform: 'uppercase', whiteSpace: 'nowrap', flexShrink: 0,
                               color: f.ink || C.tl, background: f.tint || C.cardAlt,
                               borderRadius: 999, padding: '2px 7px',
                             }}>
                               {frequencyLabel(fk, lang)}
                             </span>
-                            <span style={{ minWidth: 0, flex: 1, fontSize: 12.5, color: C.text }}>
+                            <span style={{ minWidth: 0, flex: 1, fontSize: 14, color: C.text }}>
                               {hi && task.title_hi ? task.title_hi : task.title}
-                              <span style={{ display: 'block', fontSize: 10.5, color: C.faint, marginTop: 1 }}>
+                              <span style={{ display: 'block', fontSize: 11.5, color: C.faint, marginTop: 1 }}>
                                 {propName(task.property, lang)}
                                 {task.due_date ? ` · ${hi ? 'तारीख़' : 'due'} ${fmtDate(task.due_date)}` : ''}
                               </span>
@@ -1841,13 +1841,13 @@ function PersonMissedModal({ C, lang, t, person, range, periodLabel = '', days =
                             {!alsoDue && (
                               <span
                                 title={hi ? 'इस अवधि में आना ही नहीं था' : 'was not due in this period'}
-                                style={{ fontSize: 9.5, fontWeight: 800, color: C.faint, whiteSpace: 'nowrap', flexShrink: 0 }}
+                                style={{ fontSize: 10.5, fontWeight: 800, color: C.faint, whiteSpace: 'nowrap', flexShrink: 0 }}
                               >
                                 {hi ? 'अवधि से बाहर' : 'not due here'}
                               </span>
                             )}
                             {late && (
-                              <span style={{ fontSize: 10, fontWeight: 800, color: C.red, whiteSpace: 'nowrap', flexShrink: 0 }}>
+                              <span style={{ fontSize: 11, fontWeight: 800, color: C.red, whiteSpace: 'nowrap', flexShrink: 0 }}>
                                 {hi ? 'देरी' : 'late'}
                               </span>
                             )}
@@ -1866,7 +1866,7 @@ function PersonMissedModal({ C, lang, t, person, range, periodLabel = '', days =
       {perDay.length > 0 && (
         <div style={{ marginBottom: 18 }}>
           <div style={{
-            fontSize: 10.5, fontWeight: 800, letterSpacing: '0.05em',
+            fontSize: 11.5, fontWeight: 800, letterSpacing: '0.05em',
             textTransform: 'uppercase', color: C.faint, marginBottom: 6,
           }}>
             {hi ? 'दिन के हिसाब से' : 'By day'}
@@ -1876,14 +1876,14 @@ function PersonMissedModal({ C, lang, t, person, range, periodLabel = '', days =
               display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 52px 52px 56px',
               gap: 8, alignItems: 'center', padding: '5px 2px', borderTop: `1px solid ${C.border}`,
             }}>
-              <span style={{ fontSize: 12, fontWeight: 600, color: d.absent ? C.faint : C.text }}>{fmtDay(d.day)}</span>
-              <span style={{ fontSize: 12.5, textAlign: 'right', color: d.due ? C.tl : C.faint, fontVariantNumeric: 'tabular-nums' }}>
+              <span style={{ fontSize: 13.5, fontWeight: 600, color: d.absent ? C.faint : C.text }}>{fmtDay(d.day)}</span>
+              <span style={{ fontSize: 14, textAlign: 'right', color: d.due ? C.tl : C.faint, fontVariantNumeric: 'tabular-nums' }}>
                 {d.due || '—'}
               </span>
-              <span style={{ fontSize: 13, fontWeight: 800, textAlign: 'right', color: d.done ? C.green : C.faint, fontVariantNumeric: 'tabular-nums' }}>
+              <span style={{ fontSize: 14.5, fontWeight: 800, textAlign: 'right', color: d.done ? C.green : C.faint, fontVariantNumeric: 'tabular-nums' }}>
                 {d.done}
               </span>
-              <span style={{ fontSize: 11.5, fontWeight: 700, textAlign: 'right', color: C.faint }}>
+              <span style={{ fontSize: 13, fontWeight: 700, textAlign: 'right', color: C.faint }}>
                 {/* "0 due" on a day off is true but says nothing. The word is
                     what stops the blank row reading as a day with no roster. */}
                 {d.absent
@@ -1892,7 +1892,7 @@ function PersonMissedModal({ C, lang, t, person, range, periodLabel = '', days =
               </span>
             </div>
           ))}
-          <div style={{ fontSize: 10.5, color: C.faint, marginTop: 6, lineHeight: 1.5 }}>
+          <div style={{ fontSize: 11.5, color: C.faint, marginTop: 6, lineHeight: 1.5 }}>
             {hi
               ? 'होने चाहिए थे · हुए · बचे'
               : 'should have happened · actually done · left'}
@@ -1904,7 +1904,7 @@ function PersonMissedModal({ C, lang, t, person, range, periodLabel = '', days =
           it, and the reader of this page did not write it. */}
       {bands.length > 0 && (
         <div style={{
-          fontSize: 11.5, color: C.tl, lineHeight: 1.6, marginBottom: 10,
+          fontSize: 13, color: C.tl, lineHeight: 1.6, marginBottom: 10,
           padding: '8px 11px', background: C.cardAlt, borderRadius: 9,
         }}>
           {hi
@@ -1925,14 +1925,14 @@ function PersonMissedModal({ C, lang, t, person, range, periodLabel = '', days =
           <div key={b.fk} style={{ marginBottom: 14 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 7, flexWrap: 'wrap' }}>
               <span style={{
-                fontSize: 10.5, fontWeight: 800, letterSpacing: '0.04em',
+                fontSize: 11.5, fontWeight: 800, letterSpacing: '0.04em',
                 textTransform: 'uppercase', whiteSpace: 'nowrap',
                 color: f.ink || C.tl, background: f.tint || C.cardAlt,
                 borderRadius: 999, padding: '2px 8px',
               }}>
                 {frequencyLabel(b.fk, lang)}
               </span>
-              <span style={{ fontSize: 12, color: C.tl }}>
+              <span style={{ fontSize: 13.5, color: C.tl }}>
                 {b.done}/{b.due} {hi ? 'बार हुआ' : 'done of due'} · {b.rows.length} {hi ? 'काम' : 'jobs'}
               </span>
             </div>
@@ -1951,9 +1951,9 @@ function PersonMissedModal({ C, lang, t, person, range, periodLabel = '', days =
                     size={14}
                     color={missed === 0 ? C.green : done > 0 ? C.yellow : C.red}
                   />
-                  <span style={{ minWidth: 0, flex: 1, fontSize: 13, fontWeight: 600, color: C.text }}>
+                  <span style={{ minWidth: 0, flex: 1, fontSize: 14.5, fontWeight: 600, color: C.text }}>
                     {hi && task.title_hi ? task.title_hi : task.title}
-                    <span style={{ display: 'block', fontSize: 11, color: C.faint, marginTop: 2 }}>
+                    <span style={{ display: 'block', fontSize: 12.5, color: C.faint, marginTop: 2 }}>
                       {propName(task.property, lang)}
                       {task.department ? ` · ${deptName(task.department, lang)}` : ''}
                     </span>
@@ -1963,7 +1963,7 @@ function PersonMissedModal({ C, lang, t, person, range, periodLabel = '', days =
                       ? `${expected} बार आना था, ${done} बार हुआ`
                       : `came due ${expected} time${expected === 1 ? '' : 's'}, done ${done}`}
                     style={{
-                      fontSize: 12.5, fontWeight: 800, flexShrink: 0,
+                      fontSize: 14, fontWeight: 800, flexShrink: 0,
                       fontVariantNumeric: 'tabular-nums',
                       color: missed > 0 ? C.red : C.green,
                     }}
@@ -2027,7 +2027,7 @@ function TaskListModal({ C, lang, t, mode, scope, person, people, onClose }) {
         : (hi ? 'अभी बाकी टास्क' : 'Open tasks')}
       footer={<Button variant="ghost" onClick={onClose} full>{t.close}</Button>}
     >
-      {err && <div style={{ color: C.red, fontSize: 13, marginBottom: 10 }}>{err}</div>}
+      {err && <div style={{ color: C.red, fontSize: 14.5, marginBottom: 10 }}>{err}</div>}
       {rows === null ? (
         <Loader label={t.loading} />
       ) : rows.length === 0 ? (
@@ -2046,20 +2046,20 @@ function TaskListModal({ C, lang, t, mode, scope, person, people, onClose }) {
               >
                 <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'flex-start' }}>
                   <div style={{ minWidth: 0 }}>
-                    <div style={{ fontSize: 13.5, fontWeight: 700, color: C.text }}>
+                    <div style={{ fontSize: 15, fontWeight: 700, color: C.text }}>
                       {(hi && r.title_hi) || r.title}
                     </div>
-                    <div style={{ fontSize: 12, color: C.tl, marginTop: 2 }}>
+                    <div style={{ fontSize: 13.5, color: C.tl, marginTop: 2 }}>
                       {nameOf(r)} · {propName(r.property, lang)}
                       {r.department ? ` · ${deptName(r.department, lang)}` : ''}
                     </div>
                   </div>
-                  <span style={{ fontSize: 11, fontWeight: 700, color: sc.color, background: sc.bg, padding: '2px 8px', borderRadius: 999, whiteSpace: 'nowrap', flexShrink: 0 }}>
+                  <span style={{ fontSize: 12.5, fontWeight: 700, color: sc.color, background: sc.bg, padding: '2px 8px', borderRadius: 999, whiteSpace: 'nowrap', flexShrink: 0 }}>
                     {t[sc.key]}
                   </span>
                 </div>
                 {r.due_date && (
-                  <div style={{ fontSize: 11.5, marginTop: 4, color: overdue ? C.red : C.faint, fontWeight: overdue ? 700 : 500 }}>
+                  <div style={{ fontSize: 13, marginTop: 4, color: overdue ? C.red : C.faint, fontWeight: overdue ? 700 : 500 }}>
                     {overdue
                       ? `${hi ? 'ड्यू' : 'Due'} ${fmtDate(r.due_date)} · ${daysLate(r.due_date)} ${hi ? 'दिन देर' : 'days late'}`
                       : `${t.dueDate}: ${fmtDate(r.due_date)}`}

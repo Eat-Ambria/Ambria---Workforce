@@ -38,7 +38,7 @@ export default class ErrorBoundary extends Component {
             <path d="M12 9v4M12 17h.01" />
           </svg>
           <h1 style={{ fontSize: 20, fontWeight: 800, marginBottom: 8 }}>Something went wrong</h1>
-          <p style={{ fontSize: 14, color: '#64748B', marginBottom: 20, lineHeight: 1.5 }}>
+          <p style={{ fontSize: 15.5, color: '#64748B', marginBottom: 20, lineHeight: 1.5 }}>
             The app hit an unexpected error. Reloading usually fixes it. If it keeps happening,
             let the admin know.
           </p>
@@ -50,7 +50,7 @@ export default class ErrorBoundary extends Component {
               border: 'none',
               borderRadius: 11,
               padding: '11px 20px',
-              fontSize: 14.5,
+              fontSize: 16,
               fontWeight: 600,
               cursor: 'pointer',
             }}

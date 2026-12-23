@@ -87,12 +87,12 @@ export default function AudioPlayer({ src, label }) {
         <Icon name={playing ? 'pause' : 'play'} size={16} color="#fff" fill="#fff" />
       </button>
       <div style={{ flex: 1, minWidth: 0 }}>
-        {label && <div style={{ fontSize: 12.5, color: C.tl, marginBottom: 4 }}>{label}</div>}
+        {label && <div style={{ fontSize: 14, color: C.tl, marginBottom: 4 }}>{label}</div>}
         <div onClick={seek} style={{ height: 6, borderRadius: 3, background: C.border, cursor: 'pointer', position: 'relative' }}>
           <div style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: `${pct}%`, background: C.brandBg, borderRadius: 3 }} />
         </div>
       </div>
-      <span style={{ fontSize: 12, color: C.tl, fontVariantNumeric: 'tabular-nums', flexShrink: 0 }}>
+      <span style={{ fontSize: 13.5, color: C.tl, fontVariantNumeric: 'tabular-nums', flexShrink: 0 }}>
         {fmt(cur)} / {dur ? fmt(dur) : '--:--'}
       </span>
     </div>

@@ -371,7 +371,7 @@ export default function ChemicalGuide({ visibleProps }) {
 
   return (
     <div>
-      <div style={{ fontSize: 12.5, color: C.tl, marginBottom: 10 }}>
+      <div style={{ fontSize: 14, color: C.tl, marginBottom: 10 }}>
         Kleanfix Industries · kleanfix.com · +91 98189 98806
       </div>
 
@@ -389,7 +389,7 @@ export default function ChemicalGuide({ visibleProps }) {
             onClick={() => setView(tb.id)}
             style={{
               padding: '10px 14px', minHeight: 42, border: 'none', cursor: 'pointer',
-              fontSize: 13.5, fontWeight: 700, background: 'transparent',
+              fontSize: 15, fontWeight: 700, background: 'transparent',
               flex: phone ? 1 : '0 0 auto',
               color: view === tb.id ? C.maroon : C.tl,
               borderBottom: `2px solid ${view === tb.id ? C.maroon : 'transparent'}`,
@@ -405,7 +405,7 @@ export default function ChemicalGuide({ visibleProps }) {
         <div>
           {/* Property selector + specs */}
           <Card style={{ marginBottom: 12, padding: phone ? 12 : 16 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13.5, fontWeight: 700, color: C.maroon, marginBottom: 10, minHeight: 32 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 15, fontWeight: 700, color: C.maroon, marginBottom: 10, minHeight: 32 }}>
               <Icon name="pin" size={16} color={C.maroon} />
               {onlyProp ? propName(selectedProp, lang) : (lang === 'hi' ? 'प्रॉपर्टी चुनें' : 'Select Property')}
               {admin && (
@@ -413,7 +413,7 @@ export default function ChemicalGuide({ visibleProps }) {
                   type="button"
                   onClick={() => setEditingSpec(true)}
                   title={t.editDimensions}
-                  style={{ marginLeft: 'auto', display: 'inline-flex', alignItems: 'center', gap: 5, background: 'transparent', color: C.tl, fontSize: 12.5, fontWeight: 600, padding: '0 4px', minHeight: 36 }}
+                  style={{ marginLeft: 'auto', display: 'inline-flex', alignItems: 'center', gap: 5, background: 'transparent', color: C.tl, fontSize: 14, fontWeight: 600, padding: '0 4px', minHeight: 36 }}
                 >
                   <Icon name="edit" size={14} color={C.tl} /> {t.edit}
                 </button>
@@ -436,7 +436,7 @@ export default function ChemicalGuide({ visibleProps }) {
                     }}
                   >
                     {!phone && <Icon name="flask" size={16} color={selectedProp === k ? C.maroon : C.tl} />}
-                    <span style={{ fontSize: 13, fontWeight: 700, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{propName(k, lang)}</span>
+                    <span style={{ fontSize: 14.5, fontWeight: 700, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{propName(k, lang)}</span>
                   </button>
                 ))}
               </div>
@@ -450,8 +450,8 @@ export default function ChemicalGuide({ visibleProps }) {
                 { label: lang === 'hi' ? 'ग्लास/हॉल' : 'Glass/Hall', val: spec.glass > 0 ? `${spec.glass.toLocaleString()} sqft` : 'N/A' },
               ].map((s) => (
                 <div key={s.label} style={{ padding: '8px 10px', background: C.cardAlt, borderRadius: 10, textAlign: 'center' }}>
-                  <div style={{ fontSize: 15, fontWeight: 800, color: C.text, letterSpacing: '-0.01em', fontVariantNumeric: 'tabular-nums' }}>{s.val}</div>
-                  <div style={{ fontSize: 11.5, color: C.tl, marginTop: 2 }}>{s.label}</div>
+                  <div style={{ fontSize: 16, fontWeight: 800, color: C.text, letterSpacing: '-0.01em', fontVariantNumeric: 'tabular-nums' }}>{s.val}</div>
+                  <div style={{ fontSize: 13, color: C.tl, marginTop: 2 }}>{s.label}</div>
                 </div>
               ))}
             </div>
@@ -461,11 +461,11 @@ export default function ChemicalGuide({ visibleProps }) {
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: phone ? 8 : 10, marginBottom: 12 }}>
             <div style={{ background: C.bBg, borderRadius: 14, padding: phone ? '12px 12px' : '14px 16px', border: `1px solid ${C.blue}30` }}>
               <div style={{ fontSize: phone ? 22 : 26, fontWeight: 800, color: C.blue, letterSpacing: '-0.02em', lineHeight: 1.1, fontVariantNumeric: 'tabular-nums' }}>{totalLitres} {unitLabel('L', hi)}</div>
-              <div style={{ fontSize: 12, color: C.blue, fontWeight: 600, marginTop: 3, lineHeight: 1.35 }}>{lang === 'hi' ? 'कुल तरल केमिकल / माह' : 'Total Liquid Chemicals / Month'}</div>
+              <div style={{ fontSize: 13.5, color: C.blue, fontWeight: 600, marginTop: 3, lineHeight: 1.35 }}>{lang === 'hi' ? 'कुल तरल केमिकल / माह' : 'Total Liquid Chemicals / Month'}</div>
             </div>
             <div style={{ background: C.gBg, borderRadius: 14, padding: phone ? '12px 12px' : '14px 16px', border: `1px solid ${C.green}30` }}>
               <div style={{ fontSize: phone ? 22 : 26, fontWeight: 800, color: C.green, letterSpacing: '-0.02em', lineHeight: 1.1, fontVariantNumeric: 'tabular-nums' }}>{totalKg} {unitLabel('kg', hi)}</div>
-              <div style={{ fontSize: 12, color: C.green, fontWeight: 600, marginTop: 3, lineHeight: 1.35 }}>{lang === 'hi' ? 'कुल सूखे/ठोस केमिकल / माह' : 'Total Dry / Solid Chemicals / Month'}</div>
+              <div style={{ fontSize: 13.5, color: C.green, fontWeight: 600, marginTop: 3, lineHeight: 1.35 }}>{lang === 'hi' ? 'कुल सूखे/ठोस केमिकल / माह' : 'Total Dry / Solid Chemicals / Month'}</div>
             </div>
           </div>
 
@@ -487,18 +487,18 @@ export default function ChemicalGuide({ visibleProps }) {
                 <div style={{ padding: phone ? '12px 13px' : '13px 15px', display: 'flex', justifyContent: 'space-between', gap: 10 }}>
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 7, marginBottom: 5 }}>
-                      <span style={{ padding: '2px 7px', borderRadius: 5, background: c.color + '20', color: c.color, fontSize: 11, fontWeight: 800, letterSpacing: '0.02em', fontVariantNumeric: 'tabular-nums', flexShrink: 0 }}>{c.code}</span>
-                      <span style={{ fontSize: 15, fontWeight: 800, color: C.text, letterSpacing: '-0.01em', lineHeight: 1.25, minWidth: 0, overflowWrap: 'anywhere' }}>{hi && c.nameHi ? c.nameHi : c.name}</span>
+                      <span style={{ padding: '2px 7px', borderRadius: 5, background: c.color + '20', color: c.color, fontSize: 12.5, fontWeight: 800, letterSpacing: '0.02em', fontVariantNumeric: 'tabular-nums', flexShrink: 0 }}>{c.code}</span>
+                      <span style={{ fontSize: 16, fontWeight: 800, color: C.text, letterSpacing: '-0.01em', lineHeight: 1.25, minWidth: 0, overflowWrap: 'anywhere' }}>{hi && c.nameHi ? c.nameHi : c.name}</span>
                     </div>
-                    <div style={{ fontSize: 13, color: C.tl, fontWeight: 500, marginBottom: 8 }}>{hi && c.areaHi ? c.areaHi : c.area}</div>
+                    <div style={{ fontSize: 14.5, color: C.tl, fontWeight: 500, marginBottom: 8 }}>{hi && c.areaHi ? c.areaHi : c.area}</div>
                     {(hi && c.noteHi ? c.noteHi : c.note) && (
-                      <div style={{ fontSize: 13, color: C.text, fontWeight: 600, lineHeight: 1.4 }}>{hi && c.noteHi ? c.noteHi : c.note}</div>
+                      <div style={{ fontSize: 14.5, color: C.text, fontWeight: 600, lineHeight: 1.4 }}>{hi && c.noteHi ? c.noteHi : c.note}</div>
                     )}
-                    <div style={{ fontSize: 12, color: C.faint, marginTop: 3, fontVariantNumeric: 'tabular-nums', letterSpacing: '0.01em' }}>{c.formula}</div>
+                    <div style={{ fontSize: 13.5, color: C.faint, marginTop: 3, fontVariantNumeric: 'tabular-nums', letterSpacing: '0.01em' }}>{c.formula}</div>
                   </div>
                   <div style={{ textAlign: 'right', flexShrink: 0 }}>
                     <div style={{ fontSize: 26, fontWeight: 800, color: c.color, letterSpacing: '-0.02em', lineHeight: 1.05, fontVariantNumeric: 'tabular-nums' }}>{c.qty}</div>
-                    <div style={{ fontSize: 11.5, color: C.tl, fontWeight: 600, marginTop: 2 }}>{unitLabel(c.unit, hi)}/{perMonth(hi)}</div>
+                    <div style={{ fontSize: 13, color: C.tl, fontWeight: 600, marginTop: 2 }}>{unitLabel(c.unit, hi)}/{perMonth(hi)}</div>
                   </div>
                 </div>
               </Card>
@@ -529,7 +529,7 @@ export default function ChemicalGuide({ visibleProps }) {
       {view === 'guide' && (
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12, flexWrap: 'wrap' }}>
-            <div style={{ fontSize: 12, color: C.tl, flex: '1 1 200px', minWidth: 0 }}>
+            <div style={{ fontSize: 13.5, color: C.tl, flex: '1 1 200px', minWidth: 0 }}>
               {lang === 'hi'
                 ? 'Kleanfix, Diversey और अन्य ब्रांड · kleanfix.com · +91 98189 98806'
                 : 'Kleanfix, Diversey & other brands · kleanfix.com · +91 98189 98806'}
@@ -542,7 +542,7 @@ export default function ChemicalGuide({ visibleProps }) {
             )}
           </div>
           {admin && products && !editable && (
-            <div style={{ fontSize: 12, color: C.tl, background: C.yBg, border: `1px solid ${C.yellow}33`, borderRadius: 10, padding: '9px 12px', marginBottom: 12 }}>
+            <div style={{ fontSize: 13.5, color: C.tl, background: C.yBg, border: `1px solid ${C.yellow}33`, borderRadius: 10, padding: '9px 12px', marginBottom: 12 }}>
               <Icon name="info" size={13} color={C.yellow} style={{ display: 'inline', verticalAlign: 'middle', marginRight: 5 }} />
               {t.guideReadOnly}
             </div>
@@ -559,11 +559,11 @@ export default function ChemicalGuide({ visibleProps }) {
                     border: `1px solid ${C.border}`, borderLeft: `4px solid ${color}`,
                     borderRadius: isOpen ? '12px 12px 0 0' : 12, cursor: 'pointer',
                     display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-                    fontSize: 14, fontWeight: 700, color, textAlign: 'left',
+                    fontSize: 15.5, fontWeight: 700, color, textAlign: 'left',
                   }}
                 >
                   <span style={{ minWidth: 0 }}>{lang === 'hi' ? section.areaHi : section.area}</span>
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 11.5, color: C.tl, fontWeight: 500, flexShrink: 0, whiteSpace: 'nowrap' }}>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, color: C.tl, fontWeight: 500, flexShrink: 0, whiteSpace: 'nowrap' }}>
                     {section.items.length} {lang === 'hi' ? 'उत्पाद' : 'products'}
                     <Icon name="chevronRight" size={15} color={C.tl} style={{ transform: isOpen ? 'rotate(90deg)' : 'none', transition: 'transform .15s' }} />
                   </span>
@@ -583,8 +583,8 @@ export default function ChemicalGuide({ visibleProps }) {
                       >
                         <div style={{ width: 3, alignSelf: 'stretch', background: color, borderRadius: 2, flexShrink: 0 }} />
                         <div style={{ flex: 1, minWidth: 0 }}>
-                          <div style={{ fontSize: 13, fontWeight: 700, color: C.text }}>{(lang === 'hi' && item.pHi) || item.p}</div>
-                          <div style={{ fontSize: 12, color: C.tl, marginTop: 2 }}>{lang === 'hi' ? item.uHi : item.u}</div>
+                          <div style={{ fontSize: 14.5, fontWeight: 700, color: C.text }}>{(lang === 'hi' && item.pHi) || item.p}</div>
+                          <div style={{ fontSize: 13.5, color: C.tl, marginTop: 2 }}>{lang === 'hi' ? item.uHi : item.u}</div>
                         </div>
                       </div>
                     ))}
@@ -731,7 +731,7 @@ function ProductModal({ record, sectionList, onClose, onSaved }) {
         <input type="number" style={inputStyle(C)} value={form.sort_order} onChange={set('sort_order')} />
       </Field>
 
-      {err && <div style={{ color: C.red, fontSize: 13 }}>{err}</div>}
+      {err && <div style={{ color: C.red, fontSize: 14.5 }}>{err}</div>}
     </Modal>
   )
 }
@@ -785,7 +785,7 @@ function SpecModal({ code, spec, user, onClose, onSaved }) {
         </>
       )}
     >
-      <div style={{ fontSize: 12.5, color: C.tl, marginBottom: 12, lineHeight: 1.5 }}>{t.dimensionsHint}</div>
+      <div style={{ fontSize: 14, color: C.tl, marginBottom: 12, lineHeight: 1.5 }}>{t.dimensionsHint}</div>
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
         {FIELDS.map((f) => (
           <Field key={f.k} label={f.label}>
@@ -793,8 +793,8 @@ function SpecModal({ code, spec, user, onClose, onSaved }) {
           </Field>
         ))}
       </div>
-      <div style={{ fontSize: 12, color: C.faint, marginTop: 4 }}>{t.glassZeroHint}</div>
-      {err && <div style={{ color: C.red, fontSize: 13, marginTop: 8 }}>{err}</div>}
+      <div style={{ fontSize: 13.5, color: C.faint, marginTop: 4 }}>{t.glassZeroHint}</div>
+      {err && <div style={{ color: C.red, fontSize: 14.5, marginTop: 8 }}>{err}</div>}
     </Modal>
   )
 }
@@ -882,9 +882,9 @@ function FormulaModal({ row, spec, onClose, onSaved }) {
       {/* live result — the number the venue will actually see */}
       <div style={{ background: C.cardAlt, border: `1px solid ${C.border}`, borderRadius: 12, padding: '10px 12px', marginBottom: 14 }}>
         <div style={{ fontSize: 22, fontWeight: 800, color: C.text, fontVariantNumeric: 'tabular-nums' }}>
-          {preview.qty} {unitLabel(form.unit, hi)}<span style={{ fontSize: 12, fontWeight: 600, color: C.tl }}>/{hi ? 'माह' : 'month'}</span>
+          {preview.qty} {unitLabel(form.unit, hi)}<span style={{ fontSize: 13.5, fontWeight: 600, color: C.tl }}>/{hi ? 'माह' : 'month'}</span>
         </div>
-        <div style={{ fontSize: 11.5, color: C.faint, marginTop: 3 }}>{rowFormula(form, spec, hi)}</div>
+        <div style={{ fontSize: 13, color: C.faint, marginTop: 3 }}>{rowFormula(form, spec, hi)}</div>
       </div>
 
       <Field label={t.productName}><input style={inputStyle(C)} value={form.name || ''} onChange={set('name')} /></Field>
@@ -925,17 +925,17 @@ function FormulaModal({ row, spec, onClose, onSaved }) {
       </div>
 
       <div style={{ display: 'flex', gap: 16, alignItems: 'center', marginTop: 2, flexWrap: 'wrap' }}>
-        <label style={{ display: 'inline-flex', alignItems: 'center', gap: 7, fontSize: 13, color: C.tl }}>
+        <label style={{ display: 'inline-flex', alignItems: 'center', gap: 7, fontSize: 14.5, color: C.tl }}>
           <input type="checkbox" checked={!!form.round_up} onChange={(e) => setForm((f) => ({ ...f, round_up: e.target.checked }))} />
           {hi ? 'ऊपर पूर्णांक करें' : 'Round up to a whole unit'}
         </label>
-        <label style={{ display: 'inline-flex', alignItems: 'center', gap: 7, fontSize: 13, color: C.tl }}>
+        <label style={{ display: 'inline-flex', alignItems: 'center', gap: 7, fontSize: 14.5, color: C.tl }}>
           {hi ? 'दशमलव' : 'Decimals'}
           <input style={{ ...inputStyle(C), width: 62, padding: '6px 8px' }} inputMode="numeric" value={form.decimals ?? 0} onChange={setNum('decimals')} />
         </label>
       </div>
 
-      {err && <div style={{ color: C.red, fontSize: 13, marginTop: 10 }}>{err}</div>}
+      {err && <div style={{ color: C.red, fontSize: 14.5, marginTop: 10 }}>{err}</div>}
     </Modal>
   )
 }

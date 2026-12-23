@@ -1,0 +1,541 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { supabase } from '../../lib/supabase'
+import { useColors } from '../../context/ThemeContext'
+import { useT, useLang } from '../../context/LangContext'
+import { useAuth } from '../../context/AuthContext'
+import { propName, PROPERTIES, scopedProperty } from '../../constants/org'
+import { Button, Card, Loader, SectionTitle, inputStyle } from '../../components/common/UI'
+import Icon from '../../components/common/Icon'
+import { useConfirm } from '../../components/common/ConfirmDialog'
+import { useMediaQuery } from '../../hooks/useMediaQuery'
+
+// Kitchen equipment, one venue at a time, as a sheet you edit in place.
+// Its own page in the side menu (/equipment), admins only.
+//
+// Laid out like the owner's Excel (Ambria_Kitchen_Equipment_Status.xlsx, loaded
+// by SUPABASE-MIGRATION-KITCHEN-EQUIPMENT.sql): the same columns in the same
+// order, rows in the sheet's order. Every cell is editable where it stands and
+// saves when you leave it; the blank row at the bottom adds an item. No "All"
+// venue: a sheet is read one venue at a time, by request.
+//
+// The five status tiles count UNITS (qty), as the sheet's own summary does —
+// two pulverizers on one line are two machines down — and double as a filter.
+
+export const STATUSES = ['working', 'fixed', 'not_working', 'unused', 'not_marked']
+
+export function statusLook(C, s) {
+  return {
+    working: { ink: C.green, bg: C.gBg, en: 'Working', hi: 'चालू' },
+    fixed: { ink: C.blue, bg: C.bBg, en: 'Recently fixed', hi: 'हाल में ठीक हुआ' },
+    not_working: { ink: C.red, bg: C.rBg, en: 'Not working', hi: 'ख़राब' },
+    unused: { ink: C.tl, bg: C.cardAlt, en: 'Unused', hi: 'इस्तेमाल में नहीं' },
+    not_marked: { ink: C.yellow, bg: C.yBg, en: 'Not checked', hi: 'जाँच बाकी' },
+  }[s] || { ink: C.tl, bg: C.cardAlt, en: s, hi: s }
+}
+
+const units = (list) => list.reduce((n, e) => n + (Number(e.qty) || 1), 0)
+const bySort = (a, b) => (a.sort - b.sort) || (a.id - b.id)
+
+export default function Equipment() {
+  const C = useColors()
+  const t = useT()
+  const { lang } = useLang()
+  const hi = lang === 'hi'
+  const { user } = useAuth()
+  const confirm = useConfirm()
+  const propScope = scopedProperty(user)   // null = may see every venue
+  const phone = useMediaQuery('(max-width: 768px)')
+
+  const [rows, setRows] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [loadErr, setLoadErr] = useState('')
+  const [saveErr, setSaveErr] = useState('')
+  const [venue, setVenue] = useState(propScope || '')
+  const [status, setStatus] = useState('all')
+  const [savedId, setSavedId] = useState(null)   // a brief tick on the row just saved
+
+  const load = useCallback(async () => {
+    let query = supabase.from('kitchen_equipment').select('*').order('property').order('sort').order('id')
+    if (propScope) query = query.eq('property', propScope)
+    const { data, error } = await query
+    // The table comes from a migration run by hand; until it is, say so rather
+    // than showing an empty sheet that reads as "no equipment".
+    setLoadErr(error ? error.message : '')
+    setRows(data || [])
+    setLoading(false)
+  }, [propScope])
+
+  useEffect(() => { load() }, [load])
+
+  // Venue tabs: the venues with equipment first, in the usual order, then the
+  // rest, so a venue with nothing yet can still be started.
+  const venues = useMemo(() => {
+    if (propScope) return [propScope]
+    const present = new Set(rows.map((r) => r.property))
+    return [...PROPERTIES.filter((p) => present.has(p.code)), ...PROPERTIES.filter((p) => !present.has(p.code))].map((p) => p.code)
+  }, [rows, propScope])
+  const current = venue || venues[0]
+
+  const inVenue = useMemo(() => rows.filter((r) => r.property === current).sort(bySort), [rows, current])
+  const counts = useMemo(() => Object.fromEntries(STATUSES.map((s) => [s, units(inVenue.filter((r) => r.status === s))])), [inVenue])
+  const shown = status === 'all' ? inVenue : inVenue.filter((r) => r.status === status)
+
+  const flash = (id) => {
+    setSavedId(id)
+    setTimeout(() => setSavedId((x) => (x === id ? null : x)), 1400)
+  }
+
+  // One field of one row. Shown at once, written behind; put back if the
+  // write fails, so the sheet never shows a value the database does not hold.
+  async function saveField(row, field, raw) {
+    let value = typeof raw === 'string' ? raw.trim() : raw
+    if (field === 'qty') value = Math.max(1, parseInt(value, 10) || 1)
+    if (field === 'name' && !value) { setSaveErr(hi ? 'उपकरण का नाम खाली नहीं हो सकता' : 'Equipment name cannot be empty'); return false }
+    if (field !== 'name' && field !== 'qty' && field !== 'status' && value === '') value = null
+    if ((row[field] ?? null) === (value ?? null)) return true
+    setSaveErr('')
+    setRows((list) => list.map((r) => (r.id === row.id ? { ...r, [field]: value } : r)))
+    const { error } = await supabase.from('kitchen_equipment')
+      .update({ [field]: value, updated_at: new Date().toISOString() }).eq('id', row.id)
+    if (error) {
+      setRows((list) => list.map((r) => (r.id === row.id ? { ...r, [field]: row[field] } : r)))
+      setSaveErr(error.message)
+      return false
+    }
+    flash(row.id)
+    return true
+  }
+
+  async function addRow(name) {
+    const clean = name.trim()
+    if (!clean) return false
+    setSaveErr('')
+    const sort = inVenue.reduce((m, r) => Math.max(m, r.sort || 0), 0) + 1
+    const { data, error } = await supabase.from('kitchen_equipment')
+      .insert({ property: current, name: clean, qty: 1, status: status === 'all' ? 'working' : status, sort })
+      .select().single()
+    if (error) { setSaveErr(error.message); return false }
+    setRows((list) => [...list, data])
+    flash(data.id)
+    return true
+  }
+
+  async function removeRow(row) {
+    if (!(await confirm({
+      message: hi ? 'यह उपकरण सूची से हटाएँ?' : 'Remove this equipment from the list?',
+      detail: `${propName(row.property, lang)} · ${row.name}${row.size ? ` (${row.size})` : ''}`,
+    }))) return
+    const { error } = await supabase.from('kitchen_equipment').delete().eq('id', row.id)
+    if (error) { setSaveErr(error.message); return }
+    setRows((list) => list.filter((r) => r.id !== row.id))
+  }
+
+  const title = (
+    <SectionTitle subtitle={hi ? 'हर वेन्यू की किचन मशीनें — किसी भी खाने पर टैप करके बदलें' : 'Kitchen machines at each venue — tap any cell to change it'}>
+      {t.equipment}
+    </SectionTitle>
+  )
+
+  // Jump to the blank last row and put the cursor in it. A status filter
+  // hides that row, so clear it first.
+  const startAdd = () => {
+    setStatus('all')
+    setTimeout(() => {
+      const el = document.querySelector('input[data-new-row]')
+      if (!el) return
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      el.focus({ preventScroll: true })
+    }, 0)
+  }
+
+  if (loading) return <>{title}<Loader label={t.loading} /></>
+
+  return (
+    <div>
+      {title}
+
+      {loadErr && (
+        <Note C={C} tone="red">
+          {hi
+            ? 'उपकरण की सूची नहीं आ सकी। शायद SUPABASE-MIGRATION-KITCHEN-EQUIPMENT.sql अभी चलाना बाकी है।'
+            : 'Could not load the equipment list. SUPABASE-MIGRATION-KITCHEN-EQUIPMENT.sql may not have been run yet.'}
+          <span style={{ display: 'block', color: C.tl, fontSize: 12, marginTop: 2 }}>{loadErr}</span>
+        </Note>
+      )}
+
+      {/* venue tabs on the left, the add button on the right */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12, flexWrap: phone ? 'wrap' : 'nowrap' }}>
+      {/* one venue at a time — no "All" */}
+      {venues.length > 1 && (
+        <div role="tablist" className="no-bar" style={{
+          display: 'flex', gap: 2, padding: 4, overflowX: 'auto', minWidth: 0,
+          background: C.cardAlt, border: `1px solid ${C.border}`, borderRadius: 12, width: phone ? '100%' : 'fit-content', maxWidth: '100%',
+        }}>
+          {venues.map((code) => {
+            const on = code === current
+            const n = rows.filter((r) => r.property === code).length
+            return (
+              <button
+                key={code} type="button" role="tab" aria-selected={on}
+                onClick={() => { setVenue(code); setStatus('all') }}
+                style={{
+                  flex: phone ? '1 0 auto' : '0 0 auto', minHeight: 38, padding: '0 16px', borderRadius: 9, whiteSpace: 'nowrap',
+                  fontSize: 14, fontWeight: on ? 800 : 500,
+                  background: on ? C.card : 'transparent', color: on ? C.maroon : C.tl,
+                  boxShadow: on ? C.shadow : 'none', border: `1px solid ${on ? C.border : 'transparent'}`,
+                }}
+              >
+                {propName(code, lang)}
+                {n > 0 && <span style={{ marginLeft: 6, fontSize: 12, fontWeight: 700, color: on ? C.maroon : C.faint }}>{n}</span>}
+              </button>
+            )
+          })}
+        </div>
+      )}
+        <Button
+          onClick={startAdd}
+          style={{ marginLeft: phone ? 0 : 'auto', width: phone ? '100%' : 'auto', minHeight: 44, padding: '0 18px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8, whiteSpace: 'nowrap', flexShrink: 0 }}
+        >
+          <Icon name="plus" size={16} color="#fff" strokeWidth={2.5} />
+          {hi ? 'उपकरण जोड़ें' : 'Add equipment'}
+        </Button>
+      </div>
+
+      {/* the venue's status in five numbers; a tile is also its filter */}
+      <div style={{ display: 'grid', gap: 8, marginBottom: 12, gridTemplateColumns: phone ? 'repeat(3, minmax(0, 1fr))' : 'repeat(5, minmax(0, 1fr))' }}>
+        {STATUSES.map((s) => {
+          const k = statusLook(C, s)
+          const on = status === s
+          return (
+            <button
+              key={s} type="button" aria-pressed={on}
+              onClick={() => setStatus(on ? 'all' : s)}
+              style={{
+                textAlign: 'left', padding: phone ? '10px 12px' : '14px 18px', borderRadius: 14, minWidth: 0,
+                background: on ? k.bg : C.card, color: C.text,
+                border: `1px solid ${on ? k.ink : C.border}`, boxShadow: on ? 'none' : C.shadow,
+                display: 'flex', flexDirection: 'column', gap: phone ? 4 : 6,
+              }}
+            >
+              {/* name first, in readable type; then the number, large */}
+              <span style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: phone ? 13 : 14.5, fontWeight: 650, color: C.text, lineHeight: 1.25, letterSpacing: '-0.005em', minWidth: 0 }}>
+                <span style={{ width: 9, height: 9, borderRadius: '50%', background: k.ink, flexShrink: 0 }} />
+                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{hi ? k.hi : k.en}</span>
+              </span>
+              <span style={{ display: 'flex', alignItems: 'baseline', gap: 6 }}>
+                <span style={{ fontSize: phone ? 26 : 32, fontWeight: 800, color: k.ink, lineHeight: 1, letterSpacing: '-0.02em', fontVariantNumeric: 'tabular-nums' }}>
+                  {counts[s]}
+                </span>
+                <span style={{ fontSize: phone ? 12 : 13, fontWeight: 600, color: C.tl }}>
+                  {hi ? 'यूनिट' : (counts[s] === 1 ? 'unit' : 'units')}
+                </span>
+              </span>
+            </button>
+          )
+        })}
+      </div>
+
+      {saveErr && <Note C={C} tone="red">{hi ? 'सेव नहीं हुआ: ' : 'Not saved: '}{saveErr}</Note>}
+
+      <Sheet
+        C={C} hi={hi} phone={phone} rows={shown} savedId={savedId}
+        filtered={status !== 'all'}
+        onSave={saveField} onAdd={addRow} onRemove={removeRow}
+      />
+
+      <div style={{ fontSize: 12, color: C.faint, marginTop: 8 }}>
+        {hi
+          ? 'किसी भी खाने में बदलें — खाने से बाहर निकलते ही सेव हो जाता है। नीचे की खाली लाइन में नया उपकरण लिखें।'
+          : 'Change any cell — it saves as soon as you leave it. Type in the blank last row to add equipment.'}
+      </div>
+    </div>
+  )
+}
+
+function Note({ C, tone, children }) {
+  const ink = tone === 'red' ? C.red : C.tl
+  return (
+    <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start', background: tone === 'red' ? C.rBg : C.cardAlt, color: ink, borderRadius: 12, padding: '10px 12px', marginBottom: 12, fontSize: 13.5, lineHeight: 1.45 }}>
+      <Icon name="warning" size={16} color={ink} style={{ flexShrink: 0, marginTop: 1 }} />
+      <span>{children}</span>
+    </div>
+  )
+}
+
+// The sheet. A real <table>: columns line up whatever the content, and the
+// equipment column stays put while the rest scrolls on a phone.
+function Sheet({ C, hi, phone, rows, savedId, filtered, onSave, onAdd, onRemove }) {
+  const cols = [
+    { key: 'n', label: '#', w: 44 },
+    { key: 'name', label: hi ? 'उपकरण' : 'Equipment', w: phone ? 200 : 270 },
+    { key: 'size', label: hi ? 'साइज़ / प्रकार' : 'Size / type', w: 160 },
+    { key: 'qty', label: hi ? 'संख्या' : 'Qty', w: 80 },
+    { key: 'status', label: hi ? 'स्थिति' : 'Status', w: 200 },
+    { key: 'remarks', label: hi ? 'टिप्पणी' : 'Remarks', w: phone ? 240 : undefined },
+    { key: 'handled_by', label: hi ? 'देखरेख' : 'Handled by', w: 170 },
+    { key: 'x', label: '', w: 48 },
+  ]
+  const line = `1px solid ${C.border}`
+  const th = {
+    position: 'sticky', top: 0, zIndex: 1, background: C.cardAlt, color: C.tl, textAlign: 'left',
+    fontSize: 12.5, fontWeight: 800, letterSpacing: '0.05em', textTransform: 'uppercase',
+    padding: '10px 8px', borderBottom: line, whiteSpace: 'nowrap',
+  }
+  // the first two columns stay in view while the sheet scrolls sideways
+  const stick = (left, bg) => ({ position: 'sticky', left, zIndex: 2, background: bg })
+
+  return (
+    <Card style={{ padding: 0, overflow: 'hidden' }}>
+      <div className="no-bar" style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
+        <table style={{ width: '100%', minWidth: 1100, borderCollapse: 'separate', borderSpacing: 0, tableLayout: 'fixed' }}>
+          <colgroup>{cols.map((c) => <col key={c.key} style={c.w ? { width: c.w } : undefined} />)}</colgroup>
+          <thead>
+            <tr>
+              {cols.map((c, i) => (
+                <th key={c.key} style={{ ...th, ...(i === 0 ? { ...stick(0, C.cardAlt), zIndex: 3, textAlign: 'center' } : null), ...(i === 1 ? { ...stick(44, C.cardAlt), zIndex: 3, paddingLeft: 38 } : null) }}>
+                  {c.label}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r, idx) => (
+              <SheetRow key={r.id} C={C} hi={hi} r={r} n={idx + 1} line={line} stick={stick} saved={savedId === r.id}
+                onSave={onSave} onRemove={onRemove} />
+            ))}
+            {!filtered && <NewRow C={C} hi={hi} line={line} stick={stick} n={rows.length + 1} onAdd={onAdd} />}
+            {filtered && rows.length === 0 && (
+              <tr><td colSpan={cols.length} style={{ padding: 20, textAlign: 'center', color: C.tl, fontSize: 13.5 }}>
+                {hi ? 'इस स्थिति में कुछ नहीं' : 'Nothing with this status'}
+              </td></tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+    </Card>
+  )
+}
+
+// A cell you type into: looks like text until touched, saves on leaving.
+function Cell({ C, value, onCommit, multiline, numeric, label, placeholder, strong }) {
+  const [v, setV] = useState(value ?? '')
+  const [focus, setFocus] = useState(false)
+  // pick up a value that changed underneath (a failed save put back)
+  useEffect(() => { if (!focus) setV(value ?? '') }, [value, focus])
+  const Tag = multiline ? 'textarea' : 'input'
+  return (
+    <Tag
+      className="eq-cell"
+      aria-label={label}
+      value={v}
+      placeholder={placeholder}
+      rows={multiline ? 1 : undefined}
+      type={numeric ? 'number' : undefined}
+      min={numeric ? 1 : undefined}
+      inputMode={numeric ? 'numeric' : undefined}
+      onChange={(e) => setV(e.target.value)}
+      onFocus={(e) => { setFocus(true); if (numeric) e.target.select() }}
+      onBlur={async () => {
+        setFocus(false)
+        const ok = await onCommit(v)
+        if (ok === false) setV(value ?? '')
+      }}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' && !(multiline && e.shiftKey)) { e.preventDefault(); e.currentTarget.blur() }
+        if (e.key === 'Escape') { setV(value ?? ''); e.currentTarget.blur() }
+      }}
+      style={{
+        ...inputStyle(C),
+        width: '100%', minHeight: 36, padding: '7px 8px', fontSize: undefined,
+        fontWeight: strong ? 700 : 500, lineHeight: 1.35, resize: 'none',
+        fieldSizing: multiline ? 'content' : undefined,
+        background: focus ? C.card : 'transparent',
+        border: `1px solid ${focus ? C.maroon : 'transparent'}`,
+        borderRadius: 8, boxShadow: focus ? `0 0 0 3px ${C.maroon}22` : 'none',
+        textAlign: numeric ? 'center' : 'left',
+      }}
+    />
+  )
+}
+
+function SheetRow({ C, hi, r, n, line, stick, saved, onSave, onRemove }) {
+  const k = statusLook(C, r.status)
+  const td = { borderBottom: line, padding: '3px 4px', verticalAlign: 'top', background: C.card }
+  return (
+    <tr data-row={r.id}>
+      <td style={{ ...td, ...stick(0, C.card), textAlign: 'center', fontSize: 14, color: saved ? C.green : C.faint, paddingTop: 12, fontWeight: 700 }}>
+        {saved ? '✓' : n}
+      </td>
+      <td style={{ ...td, ...stick(44, C.card), boxShadow: `1px 0 0 ${C.border}` }}>
+        {/* Fine (working, recently fixed, unused) = green dot; needs
+            attention (not working, not checked) = red dot. */}
+        <div style={{ display: 'flex', alignItems: 'flex-start', gap: 4 }}>
+          <span role="img" aria-label={okStatus(r.status) ? (hi ? 'ठीक' : 'OK') : (hi ? 'ध्यान दें' : 'Needs attention')}
+            title={okStatus(r.status) ? (hi ? 'ठीक' : 'OK') : (hi ? 'ध्यान दें' : 'Needs attention')}
+            style={{
+              width: 14, height: 14, marginTop: 13, marginLeft: 6, marginRight: 2, borderRadius: '50%', flexShrink: 0,
+              background: okStatus(r.status) ? C.green : C.red,
+            }} />
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <Cell C={C} strong multiline label={hi ? 'उपकरण' : 'Equipment'} value={r.name} onCommit={(v) => onSave(r, 'name', v)} />
+          </div>
+        </div>
+      </td>
+      <td style={td}><Cell C={C} label={hi ? 'साइज़ / प्रकार' : 'Size / type'} value={r.size} placeholder="—" onCommit={(v) => onSave(r, 'size', v)} /></td>
+      <td style={td}><Cell C={C} numeric label={hi ? 'संख्या' : 'Qty'} value={String(r.qty ?? 1)} onCommit={(v) => onSave(r, 'qty', v)} /></td>
+      <td style={td}><StatusPicker C={C} hi={hi} value={r.status} onPick={(v) => onSave(r, 'status', v)} /></td>
+      <td style={td}><Cell C={C} multiline label={hi ? 'टिप्पणी' : 'Remarks'} value={r.remarks} placeholder="—" onCommit={(v) => onSave(r, 'remarks', v)} /></td>
+      <td style={td}><Cell C={C} label={hi ? 'देखरेख' : 'Handled by'} value={r.handled_by} placeholder="—" onCommit={(v) => onSave(r, 'handled_by', v)} /></td>
+      <td style={{ ...td, textAlign: 'center', whiteSpace: 'nowrap' }}>
+        {/* The bin stays quiet until pointed at. */}
+        <button type="button" className="eq-act eq-del" onClick={() => onRemove(r)} aria-label={hi ? 'हटाएँ' : 'Remove'} title={hi ? 'हटाएँ' : 'Remove'}
+          style={{ width: 34, height: 34, marginTop: 2, borderRadius: 9, background: 'transparent', display: 'inline-grid', placeItems: 'center', color: C.faint }}>
+          <Icon name="trash" size={15} color="currentColor" />
+        </button>
+      </td>
+    </tr>
+  )
+}
+
+// Green when the machine is fine to use or simply not in use; red otherwise.
+const okStatus = (s) => s === 'working' || s === 'fixed' || s === 'unused'
+
+// Our own status dropdown: the browser's list can't be styled. The menu is
+// portalled and fixed to the button, so the sheet's scroll box can't clip it.
+function StatusPicker({ C, hi, value, onPick }) {
+  const [open, setOpen] = useState(false)
+  const [pos, setPos] = useState(null)
+  const [active, setActive] = useState(0)
+  const btn = useRef(null)
+  const menu = useRef(null)
+  const k = statusLook(C, value)
+  const label = (s) => (hi ? statusLook(C, s).hi : statusLook(C, s).en)
+
+  const place = useCallback(() => {
+    const b = btn.current?.getBoundingClientRect()
+    if (!b) return
+    const h = STATUSES.length * 42 + 12
+    const below = window.innerHeight - b.bottom > h + 8
+    setPos({ left: Math.min(b.left, window.innerWidth - 216), width: Math.max(b.width, 200), top: below ? b.bottom + 6 : b.top - h - 6 })
+  }, [])
+
+  const show = () => { place(); setActive(Math.max(0, STATUSES.indexOf(value))); setOpen(true) }
+  const close = (focus = true) => { setOpen(false); if (focus) btn.current?.focus() }
+  const pick = (s) => { close(); if (s !== value) onPick(s) }
+
+  useEffect(() => {
+    if (!open) return undefined
+    const away = (e) => { if (!menu.current?.contains(e.target) && !btn.current?.contains(e.target)) close(false) }
+    const move = () => close(false)
+    document.addEventListener('mousedown', away)
+    document.addEventListener('touchstart', away)
+    window.addEventListener('scroll', move, true)
+    window.addEventListener('resize', move)
+    menu.current?.focus()
+    return () => {
+      document.removeEventListener('mousedown', away)
+      document.removeEventListener('touchstart', away)
+      window.removeEventListener('scroll', move, true)
+      window.removeEventListener('resize', move)
+    }
+  }, [open])
+
+  const onKey = (e) => {
+    if (e.key === 'Escape') { e.preventDefault(); close() }
+    else if (e.key === 'ArrowDown') { e.preventDefault(); setActive((i) => (i + 1) % STATUSES.length) }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); setActive((i) => (i - 1 + STATUSES.length) % STATUSES.length) }
+    else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(STATUSES[active]) }
+    else if (e.key === 'Tab') close(false)
+  }
+
+  return (
+    <>
+      <button
+        ref={btn} type="button" className="eq-cell eq-status"
+        aria-label={hi ? 'स्थिति' : 'Status'} aria-haspopup="listbox" aria-expanded={open}
+        onClick={() => (open ? close() : show())}
+        onKeyDown={(e) => { if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); show() } }}
+        style={{
+          width: '100%', minHeight: 40, padding: '8px 10px', borderRadius: 9, display: 'flex', alignItems: 'center', gap: 9,
+          fontSize: 16, fontWeight: 600, color: C.text, background: open ? C.cardAlt : 'transparent', textAlign: 'left',
+          border: `1px solid ${open ? C.maroon : 'transparent'}`, cursor: 'pointer',
+        }}
+      >
+        <span aria-hidden="true" style={{ width: 10, height: 10, borderRadius: '50%', background: k.ink, flexShrink: 0 }} />
+        <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{label(value)}</span>
+        <svg aria-hidden="true" width="14" height="14" viewBox="0 0 12 12" style={{ flexShrink: 0, transform: open ? 'rotate(180deg)' : 'none', transition: 'transform .15s' }}>
+          <path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke={C.tl} strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </button>
+      {open && pos && createPortal(
+        <div
+          ref={menu} role="listbox" tabIndex={-1} aria-label={hi ? 'स्थिति' : 'Status'}
+          aria-activedescendant={`eq-opt-${STATUSES[active]}`} onKeyDown={onKey}
+          style={{
+            position: 'fixed', top: pos.top, left: pos.left, width: pos.width, zIndex: 1000, padding: 6,
+            background: C.card, border: `1px solid ${C.border}`, borderRadius: 12, outline: 'none',
+            boxShadow: '0 12px 32px rgba(0,0,0,0.18), 0 2px 6px rgba(0,0,0,0.08)',
+          }}
+        >
+          {STATUSES.map((s, i) => {
+            const o = statusLook(C, s)
+            const sel = s === value
+            return (
+              <div
+                key={s} id={`eq-opt-${s}`} role="option" aria-selected={sel}
+                onMouseEnter={() => setActive(i)} onClick={() => pick(s)}
+                style={{
+                  display: 'flex', alignItems: 'center', gap: 10, height: 42, padding: '0 10px', borderRadius: 8, cursor: 'pointer',
+                  fontSize: 15.5, fontWeight: sel ? 700 : 500, color: C.text,
+                  background: i === active ? C.cardAlt : 'transparent',
+                }}
+              >
+                <span aria-hidden="true" style={{ width: 9, height: 9, borderRadius: '50%', background: o.ink, flexShrink: 0 }} />
+                <span style={{ flex: 1 }}>{label(s)}</span>
+                {sel && <Icon name="check" size={15} color={C.maroon} />}
+              </div>
+            )
+          })}
+        </div>,
+        document.body,
+      )}
+    </>
+  )
+}
+
+// The blank last row: type a name and leave the cell to add the item.
+function NewRow({ C, hi, line, stick, n, onAdd }) {
+  const [name, setName] = useState('')
+  const td = { borderBottom: 'none', padding: '3px 4px', background: C.cardAlt }
+  async function commit() {
+    if (!name.trim()) return
+    if (await onAdd(name)) setName('')
+  }
+  return (
+    <tr>
+      <td style={{ ...td, ...stick(0, C.cardAlt), textAlign: 'center', color: C.faint, paddingTop: 10 }}>
+        <Icon name="plus" size={14} color={C.maroon} />
+      </td>
+      <td style={{ ...td, ...stick(44, C.cardAlt), boxShadow: `1px 0 0 ${C.border}`, paddingLeft: 30 }}>
+        <input
+          data-new-row=""
+          className="eq-cell"
+          aria-label={hi ? 'नया उपकरण' : 'New equipment'}
+          value={name}
+          placeholder={hi ? '+ नया उपकरण लिखें' : '+ Type new equipment'}
+          onChange={(e) => setName(e.target.value)}
+          onBlur={commit}
+          onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); commit() } }}
+          style={{
+            ...inputStyle(C), width: '100%', minHeight: 36, padding: '7px 8px', fontSize: undefined, fontWeight: 600,
+            background: 'transparent', border: `1px dashed ${C.borderStrong}`, borderRadius: 8,
+          }}
+        />
+      </td>
+      <td colSpan={6} style={{ ...td, color: C.faint, fontSize: 14, paddingLeft: 10, verticalAlign: 'middle' }}>
+        {n > 1 ? '' : (hi ? 'अभी इस वेन्यू में कुछ नहीं' : 'Nothing at this venue yet')}
+      </td>
+    </tr>
+  )
+}

@@ -90,11 +90,11 @@ function ConfirmDialog({ req, onSettle }) {
         </span>
         <div style={{ minWidth: 0 }}>
           {/* pre-line so a caller can pass a two-line message */}
-          <div style={{ fontSize: 14.5, color: C.text, lineHeight: 1.5, whiteSpace: 'pre-line' }}>
+          <div style={{ fontSize: 16, color: C.text, lineHeight: 1.5, whiteSpace: 'pre-line' }}>
             {req.message}
           </div>
           {req.detail && (
-            <div style={{ fontSize: 13, color: C.tl, marginTop: 6, wordBreak: 'break-word' }}>
+            <div style={{ fontSize: 14.5, color: C.tl, marginTop: 6, wordBreak: 'break-word' }}>
               {req.detail}
             </div>
           )}

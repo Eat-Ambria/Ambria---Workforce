@@ -147,7 +147,7 @@ export default function PublicFixRequest() {
       onClick={toggleLang}
       style={{
         background: 'rgba(255,255,255,0.16)', border: '1px solid rgba(255,255,255,0.3)', color: '#fff',
-        borderRadius: 10, padding: '8px 14px', fontSize: 13.5, fontWeight: 600, backdropFilter: 'blur(4px)',
+        borderRadius: 10, padding: '8px 14px', fontSize: 15, fontWeight: 600, backdropFilter: 'blur(4px)',
       }}
     >
       {hi ? 'English' : 'हिंदी'}
@@ -190,7 +190,7 @@ export default function PublicFixRequest() {
         <h1 style={{ fontSize: 21, fontWeight: 800, letterSpacing: '-0.02em', marginTop: 10 }}>
           {hi ? 'मरम्मत अनुरोध' : 'Repair Requests'}
         </h1>
-        <p style={{ color: 'rgba(255,255,255,0.85)', fontSize: 13, marginTop: 3, maxWidth: 440, marginInline: 'auto' }}>
+        <p style={{ color: 'rgba(255,255,255,0.85)', fontSize: 14.5, marginTop: 3, maxWidth: 440, marginInline: 'auto' }}>
           {hi ? 'चल रहे अनुरोध देखें या नया अनुरोध जोड़ें।' : 'See ongoing requests or add a new one.'}
         </p>
       </div>
@@ -301,7 +301,7 @@ function StatTile({ C, label, value, tone }) {
   return (
     <div style={{ flex: 1, background: C.card, border: `1px solid ${C.border}`, borderRadius: 14, padding: '12px 10px', textAlign: 'center', boxShadow: C.shadow }}>
       <div style={{ fontSize: 22, fontWeight: 800, color: tone, lineHeight: 1.1 }}>{value}</div>
-      <div style={{ fontSize: 12, color: C.tl, fontWeight: 600, marginTop: 3 }}>{label}</div>
+      <div style={{ fontSize: 13.5, color: C.tl, fontWeight: 600, marginTop: 3 }}>{label}</div>
     </div>
   )
 }
@@ -359,7 +359,7 @@ function RequestCard({ C, hi, r, isMine }) {
         <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, alignItems: 'flex-start' }}>
           <div style={{ minWidth: 0 }}>
             {(r.category || 'other') === 'kitchen' && (
-              <span style={{ display: 'inline-block', fontSize: 10.5, fontWeight: 800, letterSpacing: '0.06em', textTransform: 'uppercase', color: C.accent, background: C.cardAlt, border: `1px solid ${C.border}`, borderRadius: 999, padding: '2px 8px', marginBottom: 5 }}>
+              <span style={{ display: 'inline-block', fontSize: 11.5, fontWeight: 800, letterSpacing: '0.06em', textTransform: 'uppercase', color: C.accent, background: C.cardAlt, border: `1px solid ${C.border}`, borderRadius: 999, padding: '2px 8px', marginBottom: 5 }}>
                 {hi ? 'रसोई / किचन' : 'Kitchen'}
               </span>
             )}
@@ -371,12 +371,12 @@ function RequestCard({ C, hi, r, isMine }) {
               </span>
               {hi && r.title_hi ? r.title_hi : r.title}
               {isMine && (
-                <span style={{ marginLeft: 8, fontSize: 11, fontWeight: 700, color: C.maroon, background: C.maroonSoft, borderRadius: 999, padding: '2px 8px', whiteSpace: 'nowrap' }}>
+                <span style={{ marginLeft: 8, fontSize: 12.5, fontWeight: 700, color: C.maroon, background: C.maroonSoft, borderRadius: 999, padding: '2px 8px', whiteSpace: 'nowrap' }}>
                   {hi ? 'आपका' : 'You'}
                 </span>
               )}
             </div>
-            <div style={{ fontSize: 12.5, color: C.tl, marginTop: 3, display: 'flex', alignItems: 'center', gap: 5, flexWrap: 'wrap' }}>
+            <div style={{ fontSize: 14, color: C.tl, marginTop: 3, display: 'flex', alignItems: 'center', gap: 5, flexWrap: 'wrap' }}>
               <Icon name="pin" size={13} color={C.faint} />
               {propName(r.property, lang)}
               {r.posted_by_name ? ` · ${r.posted_by_name}` : ''}
@@ -402,11 +402,11 @@ function RequestCard({ C, hi, r, isMine }) {
       </div>
 
       {r.assigned_to_name && (
-        <div style={{ fontSize: 12.5, fontWeight: 600, color: C.text, marginTop: 8, display: 'flex', alignItems: 'center', gap: 5 }}>
+        <div style={{ fontSize: 14, fontWeight: 600, color: C.text, marginTop: 8, display: 'flex', alignItems: 'center', gap: 5 }}>
           <Icon name="user" size={13} color={C.tl} />
           {hi ? 'किसे सौंपा:' : 'Assigned to:'}{' '}
           {/* the label stays quiet; the name is what anyone is scanning for */}
-          <span style={{ fontSize: 13.5, fontWeight: 700, color: C.text }}>{r.assigned_to_name}</span>
+          <span style={{ fontSize: 15, fontWeight: 700, color: C.text }}>{r.assigned_to_name}</span>
         </div>
       )}
 
@@ -414,7 +414,7 @@ function RequestCard({ C, hi, r, isMine }) {
           the sign-off was recorded have nobody to credit, and a blank label would
           read as a missing person rather than missing history. */}
       {done && r.approved_by_name && (
-        <div style={{ fontSize: 12, color: C.tl, marginTop: 6, display: 'flex', alignItems: 'center', gap: 5 }}>
+        <div style={{ fontSize: 13.5, color: C.tl, marginTop: 6, display: 'flex', alignItems: 'center', gap: 5 }}>
           <Icon name="check" size={13} color={C.green} />
           {hi ? 'पूरा किया:' : 'Completed by:'} {r.approved_by_name}
         </div>
@@ -429,11 +429,11 @@ function RequestCard({ C, hi, r, isMine }) {
         <div style={{ marginTop: 11, borderTop: `1px solid ${C.border}`, paddingTop: 11, display: 'grid', gap: 12 }}>
           {(desc.trim() || r.voice_url || shotPhotos.length > 0) && (
             <div>
-              <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: '0.05em', textTransform: 'uppercase', color: C.tl, marginBottom: 6 }}>
+              <div style={{ fontSize: 12.5, fontWeight: 800, letterSpacing: '0.05em', textTransform: 'uppercase', color: C.tl, marginBottom: 6 }}>
                 {hi ? 'क्या बताया गया' : 'What was reported'}
               </div>
               {desc.trim() && (
-                <p style={{ fontSize: 13, color: C.text, lineHeight: 1.55, whiteSpace: 'pre-line', margin: 0 }}>
+                <p style={{ fontSize: 14.5, color: C.text, lineHeight: 1.55, whiteSpace: 'pre-line', margin: 0 }}>
                   {desc}
                 </p>
               )}
@@ -448,11 +448,11 @@ function RequestCard({ C, hi, r, isMine }) {
 
           {hasWork && (
             <div style={{ background: C.cardAlt, border: `1px solid ${C.border}`, borderRadius: 10, padding: 11 }}>
-              <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: '0.05em', textTransform: 'uppercase', color: C.green, marginBottom: 6 }}>
+              <div style={{ fontSize: 12.5, fontWeight: 800, letterSpacing: '0.05em', textTransform: 'uppercase', color: C.green, marginBottom: 6 }}>
                 {hi ? 'क्या किया गया' : 'What was done'}
               </div>
               {r.resolution_note && (
-                <p style={{ fontSize: 13, color: C.text, lineHeight: 1.5, whiteSpace: 'pre-line', margin: 0 }}>
+                <p style={{ fontSize: 14.5, color: C.text, lineHeight: 1.5, whiteSpace: 'pre-line', margin: 0 }}>
                   {r.resolution_note}
                 </p>
               )}
@@ -562,7 +562,7 @@ function RequestForm({ C, hi, onBack, onSubmitted }) {
     setDone(true)
   }
 
-  const fieldLabel = { display: 'block', fontSize: 12.5, fontWeight: 600, color: C.tl, marginBottom: 6 }
+  const fieldLabel = { display: 'block', fontSize: 14, fontWeight: 600, color: C.tl, marginBottom: 6 }
   const leadIcon = { position: 'absolute', left: 13, top: '50%', transform: 'translateY(-50%)', color: C.faint, display: 'inline-flex' }
 
   if (done) {
@@ -581,7 +581,7 @@ function RequestForm({ C, hi, onBack, onSubmitted }) {
             margin: '14px auto 0', maxWidth: 260, padding: '12px 16px',
             background: C.maroonSoft, border: `1px solid ${C.maroon}33`, borderRadius: 14,
           }}>
-            <div style={{ fontSize: 11.5, fontWeight: 800, letterSpacing: '0.05em', textTransform: 'uppercase', color: C.maroon }}>
+            <div style={{ fontSize: 13, fontWeight: 800, letterSpacing: '0.05em', textTransform: 'uppercase', color: C.maroon }}>
               {hi ? 'आपका टिकट नंबर' : 'Your ticket number'}
             </div>
             <div style={{ fontSize: 34, fontWeight: 800, color: C.maroon, lineHeight: 1.15, fontVariantNumeric: 'tabular-nums' }}>
@@ -590,7 +590,7 @@ function RequestForm({ C, hi, onBack, onSubmitted }) {
           </div>
         )}
 
-        <p style={{ fontSize: 14, color: C.tl, marginTop: 12, lineHeight: 1.55 }}>
+        <p style={{ fontSize: 15.5, color: C.tl, marginTop: 12, lineHeight: 1.55 }}>
           {ticket != null
             ? (hi
                 ? 'इसे नोट कर लें — फ़ोन पर बताने के काम आएगा। आपका अनुरोध सूची में सबसे ऊपर रहेगा, स्टेटस वहीं दिखता रहेगा।'
@@ -606,7 +606,7 @@ function RequestForm({ C, hi, onBack, onSubmitted }) {
 
   return (
     <form onSubmit={onSubmit} style={card(C)}>
-      <button type="button" onClick={onBack} style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: C.maroon, fontSize: 13.5, fontWeight: 600, marginBottom: 12, background: 'transparent' }}>
+      <button type="button" onClick={onBack} style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: C.maroon, fontSize: 15, fontWeight: 600, marginBottom: 12, background: 'transparent' }}>
         <Icon name="chevronLeft" size={16} color={C.maroon} /> {hi ? 'वापस' : 'Back'}
       </button>
 
@@ -645,7 +645,7 @@ function RequestForm({ C, hi, onBack, onSubmitted }) {
           <option value="high">{hi ? 'ज़्यादा ज़रूरी' : 'High'}</option>
           <option value="urgent">{hi ? 'बहुत ज़रूरी' : 'Urgent'}</option>
         </select>
-        <span style={{ fontSize: 11.5, color: C.faint, marginTop: 4, display: 'block' }}>
+        <span style={{ fontSize: 13, color: C.faint, marginTop: 4, display: 'block' }}>
           {hi
             ? 'ज़रूरी तभी चुनें जब अभी ख़तरा हो या चीज़ इस्तेमाल लायक न हो।'
             : 'Urgent is for something unsafe or unusable right now.'}
@@ -672,7 +672,7 @@ function RequestForm({ C, hi, onBack, onSubmitted }) {
       </div>
 
       {error && (
-        <div style={{ background: C.rBg, color: C.red, borderRadius: 10, padding: '10px 12px', fontSize: 13.5, marginBottom: 14, display: 'flex', alignItems: 'center', gap: 8 }}>
+        <div style={{ background: C.rBg, color: C.red, borderRadius: 10, padding: '10px 12px', fontSize: 15, marginBottom: 14, display: 'flex', alignItems: 'center', gap: 8 }}>
           <Icon name="warning" size={16} color={C.red} /> {error}
         </div>
       )}
@@ -691,6 +691,6 @@ const card = (C) => ({
 
 const addBtn = (C) => ({
   width: '100%', background: C.brandBg, color: '#fff', border: 'none', borderRadius: 12,
-  padding: '13px', fontSize: 15.5, fontWeight: 700, boxShadow: C.shadow, cursor: 'pointer',
+  padding: '13px', fontSize: 16.5, fontWeight: 700, boxShadow: C.shadow, cursor: 'pointer',
   display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 6,
 })

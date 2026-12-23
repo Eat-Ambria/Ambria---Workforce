@@ -201,10 +201,10 @@ export default function StaffProgress({ user, members, propFilter, deptFilter, m
       {/* the day in one line, before any names */}
       <div style={{ padding: '16px 16px 15px', background: C.cardAlt, borderBottom: `2px solid ${C.borderStrong}` }}>
         <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', marginBottom: 11 }}>
-          <span style={{ fontSize: 11.5, fontWeight: 800, letterSpacing: '0.09em', textTransform: 'uppercase', color: C.maroon }}>
+          <span style={{ fontSize: 13, fontWeight: 800, letterSpacing: '0.09em', textTransform: 'uppercase', color: C.maroon }}>
             {t.todayProgress}
           </span>
-          <span style={{ fontSize: 14, color: C.tl, fontVariantNumeric: 'tabular-nums' }}>
+          <span style={{ fontSize: 15.5, color: C.tl, fontVariantNumeric: 'tabular-nums' }}>
             <b style={{ color: donePct === 100 ? C.green : C.maroon, fontSize: 20 }}>{totals.done}</b>
             {' / '}{totals.total}{'  ·  '}{donePct}%
           </span>
@@ -225,24 +225,24 @@ export default function StaffProgress({ user, members, propFilter, deptFilter, m
         <div style={{ padding: '11px 16px 12px', background: C.yBg, borderBottom: `1px solid ${C.border}` }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 7, marginBottom: 8 }}>
             <Icon name="user" size={14} color={C.tl} />
-            <span style={{ fontSize: 11.5, fontWeight: 800, letterSpacing: '0.08em', textTransform: 'uppercase', color: C.tl }}>
+            <span style={{ fontSize: 13, fontWeight: 800, letterSpacing: '0.08em', textTransform: 'uppercase', color: C.tl }}>
               {t.absentToday}
             </span>
           </div>
           <div style={{ display: 'grid', gap: 7 }}>
             {benched.map((p) => (
               <div key={p.id} style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-                <span style={{ fontSize: 14, fontWeight: 700, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                <span style={{ fontSize: 15.5, fontWeight: 700, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                   {p.name}
                 </span>
-                <span style={{ fontSize: 12.5, color: C.tl, fontVariantNumeric: 'tabular-nums' }}>
+                <span style={{ fontSize: 14, color: C.tl, fontVariantNumeric: 'tabular-nums' }}>
                   {p.total} {t.jobsSetAside}
                 </span>
                 <Button
                   variant="ghost"
                   disabled={absentBusy === p.id}
                   onClick={() => setAbsent(p.id, false)}
-                  style={{ marginLeft: 'auto', minHeight: 40, padding: '6px 14px', fontSize: 13 }}
+                  style={{ marginLeft: 'auto', minHeight: 40, padding: '6px 14px', fontSize: 14.5 }}
                 >
                   {t.markPresent}
                 </Button>
@@ -288,7 +288,7 @@ export default function StaffProgress({ user, members, propFilter, deptFilter, m
                 <span style={{
                   display: 'inline-flex', alignItems: 'center',
                   padding: '3px 9px', borderRadius: 6,
-                  fontSize: 11, fontWeight: 800, letterSpacing: '0.07em',
+                  fontSize: 12.5, fontWeight: 800, letterSpacing: '0.07em',
                   textTransform: 'uppercase', whiteSpace: 'nowrap',
                   color: '#fff', background: dept?.color || C.tl,
                 }}>
@@ -296,7 +296,7 @@ export default function StaffProgress({ user, members, propFilter, deptFilter, m
                 </span>
                 {/* how many people are in this team today, so a one-person team
                     is visibly a one-person team */}
-                <span style={{ fontSize: 10.5, fontWeight: 700, color: C.faint, fontVariantNumeric: 'tabular-nums' }}>
+                <span style={{ fontSize: 11.5, fontWeight: 700, color: C.faint, fontVariantNumeric: 'tabular-nums' }}>
                   {people.filter((x) => (x.department || '_blank') === groupKey).length}
                 </span>
               </div>
@@ -320,7 +320,7 @@ export default function StaffProgress({ user, members, propFilter, deptFilter, m
                     {p.department && (
                       <span style={{ width: 8, height: 8, borderRadius: '50%', flexShrink: 0, background: DEPARTMENT_MAP[p.department]?.color || C.tl }} />
                     )}
-                    <span style={{ fontSize: 15, fontWeight: 700, color: p.inactive ? C.tl : C.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    <span style={{ fontSize: 16, fontWeight: 700, color: p.inactive ? C.tl : C.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                       {p.name}
                     </span>
                     {/* Their login is closed but the work is still on them, so
@@ -328,7 +328,7 @@ export default function StaffProgress({ user, members, propFilter, deptFilter, m
                         chip is what stops it reading as a second live person. */}
                     {p.inactive && (
                       <span style={{
-                        fontSize: 10.5, fontWeight: 800, letterSpacing: '0.05em', textTransform: 'uppercase',
+                        fontSize: 11.5, fontWeight: 800, letterSpacing: '0.05em', textTransform: 'uppercase',
                         color: C.red, background: C.rBg, border: `1px solid ${C.red}33`,
                         borderRadius: 999, padding: '1px 7px', whiteSpace: 'nowrap', flexShrink: 0,
                       }}>
@@ -357,7 +357,7 @@ export default function StaffProgress({ user, members, propFilter, deptFilter, m
                   </>
                 )}
 
-                <span style={{ fontSize: 15, fontWeight: 800, color: tone, fontVariantNumeric: 'tabular-nums', flexShrink: 0 }}>
+                <span style={{ fontSize: 16, fontWeight: 800, color: tone, fontVariantNumeric: 'tabular-nums', flexShrink: 0 }}>
                   {p.done}/{p.total}
                 </span>
                 <Icon name="chevronRight" size={16} color={C.faint} style={{ flexShrink: 0, transform: open ? 'rotate(90deg)' : 'none' }} />
@@ -393,14 +393,14 @@ export default function StaffProgress({ user, members, propFilter, deptFilter, m
                   padding: '9px 11px', borderRadius: 10,
                   background: C.bg, border: `1px solid ${C.border}`,
                 }}>
-                  <span style={{ fontSize: 12, color: C.tl, flex: 1, minWidth: 150, lineHeight: 1.45 }}>
+                  <span style={{ fontSize: 13.5, color: C.tl, flex: 1, minWidth: 150, lineHeight: 1.45 }}>
                     {t.absentNote}
                   </span>
                   <Button
                     variant="ghost"
                     disabled={absentBusy === p.id}
                     onClick={() => setAbsent(p.id, true)}
-                    style={{ minHeight: 40, padding: '6px 14px', fontSize: 13, whiteSpace: 'nowrap' }}
+                    style={{ minHeight: 40, padding: '6px 14px', fontSize: 14.5, whiteSpace: 'nowrap' }}
                   >
                     {t.markAbsent}
                   </Button>
@@ -413,7 +413,7 @@ export default function StaffProgress({ user, members, propFilter, deptFilter, m
                     .filter(({ jobs }) => jobs.length > 0)
                   if (shown.length === 0) {
                     return (
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: C.green, fontWeight: 700 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 14.5, color: C.green, fontWeight: 700 }}>
                         <Icon name="check" size={15} color={C.green} />
                         {lang === 'hi' ? 'आज का सारा काम हो गया' : 'Everything due today is done'}
                       </div>
@@ -423,7 +423,7 @@ export default function StaffProgress({ user, members, propFilter, deptFilter, m
                   <div key={band} style={{ display: 'grid', gap: wide ? 0 : 2 }}>
                     <div style={{
                       display: 'flex', alignItems: 'center', gap: 7,
-                      fontSize: 11, fontWeight: 800, letterSpacing: '0.05em',
+                      fontSize: 12.5, fontWeight: 800, letterSpacing: '0.05em',
                       textTransform: 'uppercase', color: (FREQUENCY_MAP[band] || {}).ink || C.tl,
                       marginBottom: wide ? 4 : 0,
                     }}>
@@ -515,8 +515,8 @@ function Leg({ state, label, n, compact }) {
       style={{ display: 'inline-flex', alignItems: 'center', gap: compact ? 4 : 6, opacity: muted ? 0.5 : 1 }}
     >
       <Icon name={st.icon} size={14} color={st.ink === '#FFFFFF' ? st.bg : st.ink} />
-      <b style={{ fontSize: 14.5, fontWeight: 800, color: C.text, fontVariantNumeric: 'tabular-nums' }}>{n}</b>
-      {!compact && <span style={{ fontSize: 12.5, color: C.tl }}>{label}</span>}
+      <b style={{ fontSize: 16, fontWeight: 800, color: C.text, fontVariantNumeric: 'tabular-nums' }}>{n}</b>
+      {!compact && <span style={{ fontSize: 14, color: C.tl }}>{label}</span>}
     </span>
   )
 }
@@ -534,14 +534,14 @@ function Tally({ state, label, n, size = 'md' }) {
         background: st.bg,
         color: st.ink,
         border: '1px solid ' + st.border,
-        fontSize: big ? 13.5 : 12.5,
+        fontSize: big ? 15 : 14,
         fontWeight: 600,
         lineHeight: 1.2,
         whiteSpace: 'nowrap',
       }}
     >
       <Icon name={st.icon} size={big ? 15 : 13} color={st.ink} />
-      <b style={{ fontSize: big ? 16 : 14, fontWeight: 800, fontVariantNumeric: 'tabular-nums' }}>{n}</b>
+      <b style={{ fontSize: big ? 16 : 15.5, fontWeight: 800, fontVariantNumeric: 'tabular-nums' }}>{n}</b>
       {label}
     </span>
   )
@@ -672,7 +672,7 @@ function TaskLineGroup({ C, t, lang, rows, onOpen, wide }) {
   return (
     // Narrow: the same vertical room a single line's tap padding gives it, so
     // the two kinds of line sit on one rhythm down the list.
-    <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10, fontSize: 14, lineHeight: 1.45, padding: wide ? 0 : '8px 0' }}>
+    <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10, fontSize: 15.5, lineHeight: 1.45, padding: wide ? 0 : '8px 0' }}>
       {/* The same three icons a single line uses, read across the set: every
           venue done, someone mid-job, or nothing started. */}
       <span style={{ marginTop: 1, flexShrink: 0 }}>
@@ -686,7 +686,7 @@ function TaskLineGroup({ C, t, lang, rows, onOpen, wide }) {
           </span>
           {/* How far through the set, before reading which venues. */}
           <span style={{
-            fontSize: 12, fontWeight: 800, whiteSpace: 'nowrap',
+            fontSize: 13.5, fontWeight: 800, whiteSpace: 'nowrap',
             color: allDone ? C.green : C.tl, fontVariantNumeric: 'tabular-nums',
           }}>
             {done}/{rows.length}
@@ -698,7 +698,7 @@ function TaskLineGroup({ C, t, lang, rows, onOpen, wide }) {
             is worth keeping rather than dropping because of chip order. Two
             different real windows cannot be here; that would be two groups. */}
         {timeOf(rows) && !wide && (
-          <span style={{ display: 'block', marginTop: 2, fontSize: 12, color: C.tl }}>
+          <span style={{ display: 'block', marginTop: 2, fontSize: 13.5, color: C.tl }}>
             {timeOf(rows)}
           </span>
         )}
@@ -712,7 +712,7 @@ function TaskLineGroup({ C, t, lang, rows, onOpen, wide }) {
           {/* Wide: the window rides in front of the chips rather than taking a
               line of its own above them — same reasoning as the single line. */}
           {wide && timeOf(rows) && (
-            <span style={{ fontSize: 12, color: C.tl, marginRight: 3, whiteSpace: 'nowrap' }}>
+            <span style={{ fontSize: 13.5, color: C.tl, marginRight: 3, whiteSpace: 'nowrap' }}>
               {timeOf(rows)}
             </span>
           )}
@@ -749,7 +749,7 @@ function TaskLineGroup({ C, t, lang, rows, onOpen, wide }) {
                 }}>
                   {isDone && <Icon name="check" size={9} color="#fff" />}
                 </span>
-                <span style={{ fontSize: 12, fontWeight: 700, color: ink }}>
+                <span style={{ fontSize: 13.5, fontWeight: 700, color: ink }}>
                   {propName(property, lang)}
                 </span>
               </button>
@@ -781,7 +781,7 @@ function TaskLine({ C, t, lang, task, onOpen, wide }) {
       onClick={onOpen ? () => onOpen(task) : undefined}
       onKeyDown={onOpen ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onOpen(task) } } : undefined}
       style={{
-        display: 'flex', alignItems: 'flex-start', gap: 10, fontSize: 14, lineHeight: 1.45,
+        display: 'flex', alignItems: 'flex-start', gap: 10, fontSize: 15.5, lineHeight: 1.45,
         cursor: onOpen ? 'pointer' : 'default',
         // a real tap target on a phone, without a border round every line. On
         // wide the ruled wrapper around this row already provides it, so adding
@@ -808,8 +808,8 @@ function TaskLine({ C, t, lang, task, onOpen, wide }) {
             where there is no room to sit beside a wrapping title. */}
         {(task.time_block || doing) && (
           <span style={wide
-            ? { marginLeft: 9, fontSize: 12, color: C.tl, whiteSpace: 'nowrap' }
-            : { display: 'flex', gap: 9, flexWrap: 'wrap', marginTop: 2, fontSize: 12, color: C.tl }}>
+            ? { marginLeft: 9, fontSize: 13.5, color: C.tl, whiteSpace: 'nowrap' }
+            : { display: 'flex', gap: 9, flexWrap: 'wrap', marginTop: 2, fontSize: 13.5, color: C.tl }}>
             {task.time_block && <span>{task.time_block}</span>}
             {doing && <span style={{ color: C.yellow, fontWeight: 700, marginLeft: wide ? 9 : 0 }}>{t.inProgress}</span>}
           </span>

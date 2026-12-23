@@ -100,17 +100,17 @@ export default function AssignModal({ video, user, onClose, onSaved }) {
             <input type="date" style={inputStyle(C)} value={deadline || ''} onChange={(e) => setDeadline(e.target.value)} />
           </Field>
 
-          <div style={{ fontSize: 13, fontWeight: 600, color: C.tl, marginBottom: hiddenCount ? 4 : 8 }}>
+          <div style={{ fontSize: 14.5, fontWeight: 600, color: C.tl, marginBottom: hiddenCount ? 4 : 8 }}>
             {picked.size} {t.staffSelected}
           </div>
           {hiddenCount > 0 && (
-            <div style={{ fontSize: 12, color: C.faint, marginBottom: 8, lineHeight: 1.45 }}>
+            <div style={{ fontSize: 13.5, color: C.faint, marginBottom: 8, lineHeight: 1.45 }}>
               {t.assignedNotListed.replace('{n}', hiddenCount)}
             </div>
           )}
 
           {staff.length === 0 ? (
-            <div style={{ fontSize: 13, color: C.tl, padding: 12 }}>{t.noStaffInScope}</div>
+            <div style={{ fontSize: 14.5, color: C.tl, padding: 12 }}>{t.noStaffInScope}</div>
           ) : (
             <div style={{ display: 'grid', gap: 6, maxHeight: 320, overflowY: 'auto' }}>
               {ordered.map((s) => {
@@ -131,18 +131,18 @@ export default function AssignModal({ video, user, onClose, onSaved }) {
                       {on && <Icon name="check" size={14} color="#fff" />}
                     </span>
                     <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ fontSize: 14, fontWeight: 700, color: C.text }}>{personName(s, lang)}</div>
-                      {dept && <div style={{ fontSize: 12, color: dept.color, fontWeight: 600 }}>{deptName(s.department, lang)}</div>}
+                      <div style={{ fontSize: 15.5, fontWeight: 700, color: C.text }}>{personName(s, lang)}</div>
+                      {dept && <div style={{ fontSize: 13.5, color: dept.color, fontWeight: 600 }}>{deptName(s.department, lang)}</div>}
                     </div>
                     {assigned[s.id] !== undefined && (
-                      <span style={{ fontSize: 11, color: C.tl, flexShrink: 0, whiteSpace: 'nowrap' }}>{assigned[s.id] ? fmtDate(assigned[s.id]) : t.assigned}</span>
+                      <span style={{ fontSize: 12.5, color: C.tl, flexShrink: 0, whiteSpace: 'nowrap' }}>{assigned[s.id] ? fmtDate(assigned[s.id]) : t.assigned}</span>
                     )}
                   </button>
                 )
               })}
             </div>
           )}
-          {err && <div style={{ color: C.red, fontSize: 13, marginTop: 10 }}>{err}</div>}
+          {err && <div style={{ color: C.red, fontSize: 14.5, marginTop: 10 }}>{err}</div>}
         </>
       )}
     </Modal>

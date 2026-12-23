@@ -21,7 +21,7 @@ export function DayReport({ C, lang, rows }) {
       <div style={{
         display: 'grid', gridTemplateColumns: 'minmax(96px, 1.4fr) 52px 52px 68px minmax(70px, 1fr)',
         gap: 8, padding: '0 2px 6px',
-        fontSize: 10, fontWeight: 800, letterSpacing: '0.05em', textTransform: 'uppercase', color: C.faint,
+        fontSize: 11, fontWeight: 800, letterSpacing: '0.05em', textTransform: 'uppercase', color: C.faint,
       }}>
         <span>{hi ? 'दिन' : 'Day'}</span>
         <span style={{ textAlign: 'right' }}>{hi ? 'आना था' : 'Due'}</span>
@@ -40,16 +40,16 @@ export function DayReport({ C, lang, rows }) {
             gap: 8, alignItems: 'center', padding: '5px 2px',
             borderTop: `1px solid ${C.border}`,
           }}>
-            <span style={{ fontSize: 12, fontWeight: 600, color: C.text }}>{fmtDay(r.day)}</span>
-            <span style={{ fontSize: 13, fontWeight: 700, textAlign: 'right', color: r.due ? C.tl : C.faint, fontVariantNumeric: 'tabular-nums' }}>
+            <span style={{ fontSize: 13.5, fontWeight: 600, color: C.text }}>{fmtDay(r.day)}</span>
+            <span style={{ fontSize: 14.5, fontWeight: 700, textAlign: 'right', color: r.due ? C.tl : C.faint, fontVariantNumeric: 'tabular-nums' }}>
               {r.due || '—'}
             </span>
-            <span style={{ fontSize: 13.5, fontWeight: 800, textAlign: 'right', color: r.total ? C.text : C.faint, fontVariantNumeric: 'tabular-nums' }}>
+            <span style={{ fontSize: 15, fontWeight: 800, textAlign: 'right', color: r.total ? C.text : C.faint, fontVariantNumeric: 'tabular-nums' }}>
               {r.total}
             </span>
             <span
               title={r.open ? (hi ? 'दिन बाकी है' : 'the day is not over') : undefined}
-              style={{ fontSize: 13.5, fontWeight: 800, textAlign: 'right', color: r.missed ? C.red : C.faint, fontVariantNumeric: 'tabular-nums' }}
+              style={{ fontSize: 15, fontWeight: 800, textAlign: 'right', color: r.missed ? C.red : C.faint, fontVariantNumeric: 'tabular-nums' }}
             >
               {r.open ? '—' : (r.missed || 0)}
             </span>
@@ -65,7 +65,7 @@ export function DayReport({ C, lang, rows }) {
                   width: `${share == null ? 0 : Math.min(100, share)}%`,
                 }} />
               </span>
-              <span style={{ fontSize: 11, fontWeight: 700, color: tone, minWidth: 30, textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>
+              <span style={{ fontSize: 12.5, fontWeight: 700, color: tone, minWidth: 30, textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>
                 {share == null ? '' : `${share}%`}
               </span>
             </span>
@@ -99,19 +99,19 @@ export function PersonDayGrid({ C, lang, days, people }) {
           {days.map((d) => {
             const l = label(d)
             return (
-              <span key={d} style={{ textAlign: 'center', fontSize: 9, fontWeight: 700, color: C.faint, lineHeight: 1.15 }}>
+              <span key={d} style={{ textAlign: 'center', fontSize: 10, fontWeight: 700, color: C.faint, lineHeight: 1.15 }}>
                 {l.m}<br />{l.d}
               </span>
             )
           })}
-          <span style={{ textAlign: 'right', fontSize: 9, fontWeight: 800, letterSpacing: '0.04em', textTransform: 'uppercase', color: C.faint }}>
+          <span style={{ textAlign: 'right', fontSize: 10, fontWeight: 800, letterSpacing: '0.04em', textTransform: 'uppercase', color: C.faint }}>
             {hi ? 'कुल' : 'Total'}
           </span>
         </div>
 
         {people.map((p) => (
           <div key={p.id} style={{ display: 'grid', gridTemplateColumns: cols, gap: 2, alignItems: 'center', padding: '3px 0', borderTop: `1px solid ${C.border}` }}>
-            <span style={{ fontSize: 12, fontWeight: 600, color: C.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+            <span style={{ fontSize: 13.5, fontWeight: 600, color: C.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
               {p.name}
             </span>
             {days.map((d) => {
@@ -121,7 +121,7 @@ export function PersonDayGrid({ C, lang, days, people }) {
               return (
                 <span key={d} title={n ? `${p.name} · ${d} · ${n}` : undefined} style={{
                   height: 22, borderRadius: 4, display: 'grid', placeItems: 'center',
-                  fontSize: 10.5, fontWeight: 800, fontVariantNumeric: 'tabular-nums',
+                  fontSize: 11.5, fontWeight: 800, fontVariantNumeric: 'tabular-nums',
                   background: n ? `${C.green}${Math.max(2, Math.round((n / peak) * 9))}0` : C.cardAlt,
                   color: n ? C.text : 'transparent',
                 }}>
@@ -129,7 +129,7 @@ export function PersonDayGrid({ C, lang, days, people }) {
                 </span>
               )
             })}
-            <span style={{ textAlign: 'right', fontSize: 12.5, fontWeight: 800, color: p.total ? C.text : C.faint, fontVariantNumeric: 'tabular-nums' }}>
+            <span style={{ textAlign: 'right', fontSize: 14, fontWeight: 800, color: p.total ? C.text : C.faint, fontVariantNumeric: 'tabular-nums' }}>
               {p.total}
             </span>
           </div>
@@ -153,7 +153,7 @@ export function AreaCard({ C, icon, tone, title, lead, leadNote, rows = [] }) {
         }}>
           <Icon name={icon} size={16} color={tone} />
         </span>
-        <span style={{ fontSize: 13.5, fontWeight: 800, color: C.text }}>{title}</span>
+        <span style={{ fontSize: 15, fontWeight: 800, color: C.text }}>{title}</span>
       </div>
 
       <div style={{ display: 'flex', alignItems: 'baseline', gap: 7, flexWrap: 'wrap' }}>
@@ -163,16 +163,16 @@ export function AreaCard({ C, icon, tone, title, lead, leadNote, rows = [] }) {
         }}>
           {lead}
         </span>
-        <span style={{ fontSize: 11.5, color: C.tl, lineHeight: 1.4 }}>{leadNote}</span>
+        <span style={{ fontSize: 13, color: C.tl, lineHeight: 1.4 }}>{leadNote}</span>
       </div>
 
       {rows.length > 0 && (
         <div style={{ display: 'grid', gap: 5, marginTop: 11, paddingTop: 10, borderTop: `1px solid ${C.border}` }}>
           {rows.map((r) => (
             <div key={r.label} style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 10 }}>
-              <span style={{ fontSize: 11.5, color: C.tl, lineHeight: 1.4 }}>{r.label}</span>
+              <span style={{ fontSize: 13, color: C.tl, lineHeight: 1.4 }}>{r.label}</span>
               <span style={{
-                fontSize: 14, fontWeight: 800, flexShrink: 0,
+                fontSize: 15.5, fontWeight: 800, flexShrink: 0,
                 fontVariantNumeric: 'tabular-nums',
                 color: r.value ? (r.tone || C.text) : C.faint,
               }}>
@@ -213,7 +213,7 @@ function useTip(C) {
       left: tip.x + 12, top: tip.y + 12, maxWidth: 240,
       transform: `${tip.x > window.innerWidth - 260 ? 'translateX(calc(-100% - 24px))' : ''} ${tip.y > window.innerHeight - 110 ? 'translateY(calc(-100% - 24px))' : ''}`,
       background: '#0F172A', color: '#fff', borderRadius: 8, padding: '6px 10px',
-      fontSize: 12, lineHeight: 1.45, boxShadow: C.shadowLg, fontVariantNumeric: 'tabular-nums',
+      fontSize: 13.5, lineHeight: 1.45, boxShadow: C.shadowLg, fontVariantNumeric: 'tabular-nums',
     }}>
       {tip.lines.map((l, i) => (
         <div key={i} style={i === 0 ? { fontWeight: 700 } : { color: '#CBD5E1' }}>{l}</div>
@@ -249,14 +249,14 @@ function Delta({ C, lang, cur, prev, kind }) {
     diff = Math.round(cur - prev)
     text = `${diff > 0 ? '+' : ''}${diff} ${hi ? 'अंक' : 'pts'}`
   } else {
-    if (!prev) return cur ? <span style={{ fontSize: 11, fontWeight: 700, color: C.faint }}>{hi ? 'पिछली बार कुछ नहीं' : 'none last time'}</span> : null
+    if (!prev) return cur ? <span style={{ fontSize: 12.5, fontWeight: 700, color: C.faint }}>{hi ? 'पिछली बार कुछ नहीं' : 'none last time'}</span> : null
     diff = Math.round(((cur - prev) / prev) * 100)
     text = `${diff > 0 ? '+' : ''}${diff}%`
   }
-  if (diff === 0) return <span style={{ fontSize: 11, fontWeight: 700, color: C.faint }}>{hi ? 'पिछली बार जितना' : 'same as last time'}</span>
+  if (diff === 0) return <span style={{ fontSize: 12.5, fontWeight: 700, color: C.faint }}>{hi ? 'पिछली बार जितना' : 'same as last time'}</span>
   return (
     <span title={hi ? 'इतनी ही लंबी पिछली अवधि से' : 'vs the previous period of the same length'}
-      style={{ fontSize: 12, fontWeight: 800, whiteSpace: 'nowrap', color: diff > 0 ? C.green : C.red }}>
+      style={{ fontSize: 13.5, fontWeight: 800, whiteSpace: 'nowrap', color: diff > 0 ? C.green : C.red }}>
       {diff > 0 ? '▲' : '▼'} {text}
     </span>
   )
@@ -275,7 +275,7 @@ export function StatTile({ C, lang, icon, tone, label, value, sub, delta, spark,
         }}>
           <Icon name={icon} size={16} color={tone} />
         </span>
-        <span style={{ flex: 1, minWidth: 0, fontSize: 12.5, fontWeight: 700, color: C.text, lineHeight: 1.25 }}>{label}</span>
+        <span style={{ flex: 1, minWidth: 0, fontSize: 14, fontWeight: 700, color: C.text, lineHeight: 1.25 }}>{label}</span>
         {onClick && <Icon name="chevronRight" size={14} color={C.faint} />}
       </div>
       <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 8, marginTop: 10 }}>
@@ -289,7 +289,7 @@ export function StatTile({ C, lang, icon, tone, label, value, sub, delta, spark,
       </div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 7, marginTop: 7, flexWrap: 'wrap', minHeight: 17 }}>
         {delta && <Delta C={C} lang={lang} {...delta} />}
-        {sub && <span style={{ fontSize: 11.5, color: C.tl, lineHeight: 1.35 }}>{sub}</span>}
+        {sub && <span style={{ fontSize: 13, color: C.tl, lineHeight: 1.35 }}>{sub}</span>}
       </div>
     </Card>
   )
@@ -311,7 +311,7 @@ export function Block({ C, icon, title, sub, right, children }) {
           )}
           <div style={{ minWidth: 0 }}>
             <h3 style={{ fontSize: 17.5, fontWeight: 800, color: C.text, letterSpacing: '-0.01em', lineHeight: 1.2 }}>{title}</h3>
-            {sub && <p style={{ fontSize: 12.5, color: C.tl, marginTop: 2, lineHeight: 1.45 }}>{sub}</p>}
+            {sub && <p style={{ fontSize: 14, color: C.tl, marginTop: 2, lineHeight: 1.45 }}>{sub}</p>}
           </div>
         </div>
         {right}
@@ -328,8 +328,8 @@ export function Panel({ C, title, sub, right, children, style }) {
       {(title || right) && (
         <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10, marginBottom: 12 }}>
           <div style={{ minWidth: 0 }}>
-            {title && <div style={{ fontSize: 14.5, fontWeight: 800, color: C.text }}>{title}</div>}
-            {sub && <div style={{ fontSize: 11.5, color: C.tl, marginTop: 2, lineHeight: 1.45 }}>{sub}</div>}
+            {title && <div style={{ fontSize: 16, fontWeight: 800, color: C.text }}>{title}</div>}
+            {sub && <div style={{ fontSize: 13, color: C.tl, marginTop: 2, lineHeight: 1.45 }}>{sub}</div>}
           </div>
           {right}
         </div>
@@ -341,7 +341,7 @@ export function Panel({ C, title, sub, right, children, style }) {
 
 export function Legend({ C, items }) {
   return (
-    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 14px', fontSize: 11.5, color: C.tl }}>
+    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 14px', fontSize: 13, color: C.tl }}>
       {items.map((s) => (
         <span key={s.name} style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
           <span style={{ width: 10, height: 10, borderRadius: 3, background: s.color, ...(s.style || null) }} />
@@ -388,7 +388,7 @@ export function DueDoneChart({ C, lang, theme, days, height = 170 }) {
   const [tipEl, bind] = useTip(C)
   const { list } = useMemo(() => bucketDays(days, lang), [days, lang])
   if (!list.length || list.every((b) => !b.due && !b.done)) {
-    return <p style={{ padding: '30px 0', textAlign: 'center', fontSize: 12.5, color: C.faint }}>{hi ? 'इस अवधि में कुछ नहीं' : 'Nothing in this period'}</p>
+    return <p style={{ padding: '30px 0', textAlign: 'center', fontSize: 14, color: C.faint }}>{hi ? 'इस अवधि में कुछ नहीं' : 'Nothing in this period'}</p>
   }
   const max = Math.max(1, ...list.map((b) => Math.max(b.due, b.done)))
   // label every bar while they fit, otherwise every nth
@@ -400,7 +400,7 @@ export function DueDoneChart({ C, lang, theme, days, height = 170 }) {
           { name: hi ? 'आना था' : 'Due', color: C.borderStrong },
           { name: hi ? 'हुआ' : 'Done', color: ink.done },
         ]} />
-        <span style={{ fontSize: 11, color: C.faint }}>{hi ? 'सबसे ऊँचा' : 'Peak'} {max}</span>
+        <span style={{ fontSize: 12.5, color: C.faint }}>{hi ? 'सबसे ऊँचा' : 'Peak'} {max}</span>
       </div>
       <div style={{ display: 'flex', alignItems: 'flex-end', gap: list.length > 20 ? 2 : 5, height, borderBottom: `1px solid ${C.border}` }}>
         {list.map((b) => {
@@ -433,7 +433,7 @@ export function DueDoneChart({ C, lang, theme, days, height = 170 }) {
       <div style={{ display: 'flex', gap: list.length > 20 ? 2 : 5, marginTop: 5 }}>
         {list.map((b, i) => (
           <span key={b.key} style={{
-            flex: 1, minWidth: 0, textAlign: 'center', fontSize: 9.5, color: C.faint,
+            flex: 1, minWidth: 0, textAlign: 'center', fontSize: 10.5, color: C.faint,
             whiteSpace: 'nowrap', overflow: 'visible',
           }}>
             {i % every === 0 ? b.tick : ''}
@@ -454,7 +454,7 @@ export function PeopleBars({ C, lang, theme, rows, onOpen, limit = 8 }) {
   const [all, setAll] = useState(false)
   const items = rows.filter((r) => r.due > 0)
   if (!items.length) {
-    return <p style={{ padding: '30px 0', textAlign: 'center', fontSize: 12.5, color: C.faint }}>{hi ? 'इस अवधि में किसी का कोई काम नहीं आया' : 'No recurring work was due for anyone'}</p>
+    return <p style={{ padding: '30px 0', textAlign: 'center', fontSize: 14, color: C.faint }}>{hi ? 'इस अवधि में किसी का कोई काम नहीं आया' : 'No recurring work was due for anyone'}</p>
   }
   const max = Math.max(1, ...items.map((r) => r.due))
   const shown = all ? items : items.slice(0, limit)
@@ -475,12 +475,12 @@ export function PeopleBars({ C, lang, theme, rows, onOpen, limit = 8 }) {
                 display: 'grid', gridTemplateColumns: 'minmax(84px, 140px) minmax(0, 1fr) auto', alignItems: 'center',
                 gap: 10, background: 'transparent', border: 'none', padding: 0, textAlign: 'left', cursor: 'pointer', width: '100%',
               }}>
-              <span style={{ fontSize: 12.5, fontWeight: 600, color: C.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.name}</span>
+              <span style={{ fontSize: 14, fontWeight: 600, color: C.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.name}</span>
               <span style={{ display: 'flex', height: 12, gap: 2, minWidth: 0 }}>
                 <span style={{ width: `${(r.done / max) * 100}%`, background: ink.done, borderRadius: r.missed ? '4px 0 0 4px' : 4, display: r.done ? 'block' : 'none' }} />
                 <span style={{ width: `${(r.missed / max) * 100}%`, background: ink.missed, borderRadius: r.done ? '0 4px 4px 0' : 4, display: r.missed ? 'block' : 'none' }} />
               </span>
-              <span style={{ fontSize: 12, fontWeight: 700, color: C.tl, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
+              <span style={{ fontSize: 13.5, fontWeight: 700, color: C.tl, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
                 {r.done}/{r.due}
                 {r.missed > 0 && <span style={{ color: C.text, fontWeight: 800 }}> · {r.missed} {hi ? 'छूटे' : 'missed'}</span>}
               </span>
@@ -490,7 +490,7 @@ export function PeopleBars({ C, lang, theme, rows, onOpen, limit = 8 }) {
       </div>
       {items.length > limit && (
         <button type="button" onClick={() => setAll((v) => !v)} style={{
-          marginTop: 10, background: 'transparent', color: C.maroon, fontSize: 12.5, fontWeight: 700, padding: '4px 2px',
+          marginTop: 10, background: 'transparent', color: C.maroon, fontSize: 14, fontWeight: 700, padding: '4px 2px',
         }}>
           {all ? (hi ? 'कम दिखाएँ' : 'Show fewer') : (hi ? `सभी ${items.length} दिखाएँ` : `Show all ${items.length}`)}
         </button>
@@ -564,7 +564,7 @@ export function ScoreCard({ C, lang, totals, periodLabel, scopeLabel }) {
         {band && (
           <span style={{
             display: 'inline-flex', alignItems: 'center', gap: 6, padding: '4px 11px', borderRadius: 999,
-            background: band.bg, color: band.tone, fontSize: 13, fontWeight: 800,
+            background: band.bg, color: band.tone, fontSize: 14.5, fontWeight: 800,
           }}>
             <Icon name={band.icon} size={14} color={band.tone} /> {band.label}
           </span>
@@ -576,7 +576,7 @@ export function ScoreCard({ C, lang, totals, periodLabel, scopeLabel }) {
               : `${totals.doneRate}% of the work due ${periodLabel.toLowerCase()} got done`)
             : (hi ? 'अभी आँकने के लिए कुछ नहीं' : 'Nothing to score yet')}
         </div>
-        <div style={{ fontSize: 13, color: C.tl, marginTop: 5, lineHeight: 1.5 }}>
+        <div style={{ fontSize: 14.5, color: C.tl, marginTop: 5, lineHeight: 1.5 }}>
           {has
             ? (hi
               ? `${totals.due} में से ${totals.kept} हुए · ${missed} छूटे · ${scopeLabel}`
@@ -598,7 +598,7 @@ export function RateColumns({ C, lang, days, height = 150 }) {
   const [tipEl, bind] = useTip(C)
   const scored = days.filter((d) => !d.open && d.due > 0)
   if (!scored.length) {
-    return <p style={{ padding: '36px 0', textAlign: 'center', fontSize: 12.5, color: C.faint }}>{hi ? 'अभी कोई पूरा दिन नहीं बीता' : 'No finished day in this period yet'}</p>
+    return <p style={{ padding: '36px 0', textAlign: 'center', fontSize: 14, color: C.faint }}>{hi ? 'अभी कोई पूरा दिन नहीं बीता' : 'No finished day in this period yet'}</p>
   }
   const loc = hi ? 'hi-IN' : 'en-GB'
   const short = (iso) => new Date(`${iso}T00:00:00`).toLocaleDateString(loc, { day: 'numeric', month: 'short' })
@@ -634,7 +634,7 @@ export function RateColumns({ C, lang, days, height = 150 }) {
           return (
             <div key={b.key} {...bind(lines)} style={{ flex: 1, minWidth: 0, height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', alignItems: 'center' }}>
               {labelled && (
-                <span style={{ fontSize: 10, fontWeight: 800, color: C.text, marginBottom: 3, fontVariantNumeric: 'tabular-nums' }}>{b.rate}%</span>
+                <span style={{ fontSize: 11, fontWeight: 800, color: C.text, marginBottom: 3, fontVariantNumeric: 'tabular-nums' }}>{b.rate}%</span>
               )}
               <span style={{
                 width: '100%', maxWidth: 34, height: `${Math.max(2, b.rate)}%`, background: band.tone,
@@ -646,12 +646,12 @@ export function RateColumns({ C, lang, days, height = 150 }) {
       </div>
       <div style={{ display: 'flex', gap, marginTop: 5 }}>
         {list.map((b, i) => (
-          <span key={b.key} style={{ flex: 1, minWidth: 0, textAlign: 'center', fontSize: 9.5, color: C.faint, whiteSpace: 'nowrap' }}>
+          <span key={b.key} style={{ flex: 1, minWidth: 0, textAlign: 'center', fontSize: 10.5, color: C.faint, whiteSpace: 'nowrap' }}>
             {i % every === 0 ? b.tick : ''}
           </span>
         ))}
       </div>
-      <div style={{ fontSize: 11, color: C.faint, marginTop: 8 }}>
+      <div style={{ fontSize: 12.5, color: C.faint, marginTop: 8 }}>
         {hi ? 'आज का दिन शामिल नहीं — उसका हिसाब रात को लगेगा · डैश लाइन = 85%' : 'Today is not included until it is over · dashed line = 85%'}
       </div>
       {tipEl}
@@ -667,7 +667,7 @@ export function RateBars({ C, lang, items, onPick }) {
     .map((r) => ({ ...r, rate: Math.round((r.done / r.due) * 100) }))
     .sort((a, b) => a.rate - b.rate || b.due - a.due)
   if (!rows.length) {
-    return <p style={{ padding: '36px 0', textAlign: 'center', fontSize: 12.5, color: C.faint }}>{hi ? 'इस अवधि में कुछ नहीं आया' : 'Nothing was due in this period'}</p>
+    return <p style={{ padding: '36px 0', textAlign: 'center', fontSize: 14, color: C.faint }}>{hi ? 'इस अवधि में कुछ नहीं आया' : 'Nothing was due in this period'}</p>
   }
   return (
     <div>
@@ -680,9 +680,9 @@ export function RateBars({ C, lang, items, onPick }) {
             <Tag key={r.key} type={onPick ? 'button' : undefined} onClick={onPick ? () => onPick(r.key) : undefined}
               style={{ display: 'grid', gap: 5, background: 'transparent', border: 'none', padding: 0, textAlign: 'left', width: '100%', cursor: onPick ? 'pointer' : 'default' }}>
               <span style={{ display: 'flex', justifyContent: 'space-between', gap: 10, alignItems: 'baseline' }}>
-                <span style={{ fontSize: 13, fontWeight: 700, color: C.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.label}</span>
-                <span style={{ fontSize: 12, color: C.tl, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
-                  <b style={{ color: C.text, fontSize: 14 }}>{r.rate}%</b> · {r.done}/{r.due}
+                <span style={{ fontSize: 14.5, fontWeight: 700, color: C.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.label}</span>
+                <span style={{ fontSize: 13.5, color: C.tl, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
+                  <b style={{ color: C.text, fontSize: 15.5 }}>{r.rate}%</b> · {r.done}/{r.due}
                 </span>
               </span>
               <span style={{ height: 10, borderRadius: 999, background: C.cardAlt, overflow: 'hidden', display: 'block' }}>
@@ -707,7 +707,7 @@ export function StatusChip({ C, lang, rate }) {
     <span
       style={{
         display: 'inline-flex', alignItems: 'center', gap: 5, padding: '3px 9px',
-        borderRadius: 999, background: s.bg, color: s.tone, fontSize: 11.5, fontWeight: 700,
+        borderRadius: 999, background: s.bg, color: s.tone, fontSize: 13, fontWeight: 700,
       }}
     >
       <Icon name={s.icon} size={12} color={s.tone} /> {s.label}
@@ -743,7 +743,7 @@ export function MetricGuide({ C, lang }) {
         type="button"
         onClick={() => setOpen((o) => !o)}
         style={{
-          background: 'transparent', color: C.tl, fontSize: 12.5, fontWeight: 600,
+          background: 'transparent', color: C.tl, fontSize: 14, fontWeight: 600,
           display: 'inline-flex', alignItems: 'center', gap: 6, padding: 0,
         }}
       >
@@ -753,7 +753,7 @@ export function MetricGuide({ C, lang }) {
       {open && (
         <div style={{ marginTop: 8, display: 'grid', gap: 6 }}>
           {items.map(([term, desc]) => (
-            <div key={term} style={{ fontSize: 12.5, color: C.tl, lineHeight: 1.5 }}>
+            <div key={term} style={{ fontSize: 14, color: C.tl, lineHeight: 1.5 }}>
               <b style={{ color: C.text }}>{term}</b> — {desc}
             </div>
           ))}

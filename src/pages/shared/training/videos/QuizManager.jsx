@@ -127,17 +127,17 @@ export default function QuizManager({ video, onClose }) {
           {/* previous questions */}
           {questions.length > 0 ? (
             <div style={{ display: 'grid', gap: 8, marginBottom: 18 }}>
-              <div style={{ fontSize: 12.5, fontWeight: 700, color: C.tl }}>{questions.length} {questions.length > 1 ? t.questions : t.question}</div>
+              <div style={{ fontSize: 14, fontWeight: 700, color: C.tl }}>{questions.length} {questions.length > 1 ? t.questions : t.question}</div>
               {questions.map((q, i) => (
                 <div key={q.id} style={{ border: `1px solid ${C.border}`, borderRadius: 10, padding: 12 }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
-                    <div style={{ fontWeight: 700, fontSize: 14, minWidth: 0, overflowWrap: 'anywhere' }}>{i + 1}. {q.question}</div>
+                    <div style={{ fontWeight: 700, fontSize: 15.5, minWidth: 0, overflowWrap: 'anywhere' }}>{i + 1}. {q.question}</div>
                     <button onClick={() => remove(q.id)} style={{ background: 'transparent', color: C.red, width: 36, height: 36, margin: '-8px -8px 0 0', display: 'grid', placeItems: 'center', borderRadius: 10, flexShrink: 0 }} aria-label={t.delete}>
                       <Icon name="trash" size={16} color={C.red} />
                     </button>
                   </div>
-                  {q.question_hi && <div style={{ fontSize: 12.5, color: C.tl, marginTop: 2 }}>{q.question_hi}</div>}
-                  <div style={{ fontSize: 12.5, color: C.tl, marginTop: 6, display: 'grid', gap: 2 }}>
+                  {q.question_hi && <div style={{ fontSize: 14, color: C.tl, marginTop: 2 }}>{q.question_hi}</div>}
+                  <div style={{ fontSize: 14, color: C.tl, marginTop: 6, display: 'grid', gap: 2 }}>
                     {OPTS.map((o) => (
                       <span key={o} style={{ color: q.correct_option === o ? C.green : C.tl, fontWeight: q.correct_option === o ? 700 : 500 }}>
                         {o.toUpperCase()}: {q[`option_${o}`]}{q[`option_${o}_hi`] ? `  ·  ${q[`option_${o}_hi`]}` : ''}
@@ -149,15 +149,15 @@ export default function QuizManager({ video, onClose }) {
               ))}
             </div>
           ) : (
-            <div style={{ fontSize: 13, color: C.tl, marginBottom: 16 }}>{t.noQuestionsYet}</div>
+            <div style={{ fontSize: 14.5, color: C.tl, marginBottom: 16 }}>{t.noQuestionsYet}</div>
           )}
 
           {/* add a new question — footer Submit saves it */}
           {adding && (
           <div style={{ borderTop: `1px solid ${C.border}`, paddingTop: 14 }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 10, flexWrap: 'wrap' }}>
-              <div style={{ fontWeight: 700, fontSize: 14 }}>{t.addQuestion}</div>
-              <div style={{ fontSize: 12, color: tErr ? C.red : C.tl, display: 'flex', alignItems: 'center', gap: 6 }}>
+              <div style={{ fontWeight: 700, fontSize: 15.5 }}>{t.addQuestion}</div>
+              <div style={{ fontSize: 13.5, color: tErr ? C.red : C.tl, display: 'flex', alignItems: 'center', gap: 6 }}>
                 {translating ? <><Spinner size={13} /> Converting…</>
                   : tErr ? "Auto-convert failed — type Hindi manually"
                   : autoHi ? <><Icon name="check" size={13} color={C.green} /> Hindi auto-fills</>
@@ -177,7 +177,7 @@ export default function QuizManager({ video, onClose }) {
                   onClick={() => { setMode(m.id); setAutoHi(true) }}
                   title={m.hint}
                   style={{
-                    padding: '7px 12px', minHeight: 36, borderRadius: 8, border: 'none', fontSize: 12.5, fontWeight: 700,
+                    padding: '7px 12px', minHeight: 36, borderRadius: 8, border: 'none', fontSize: 14, fontWeight: 700,
                     background: mode === m.id ? C.brandBg : 'transparent',
                     color: mode === m.id ? '#fff' : C.tl,
                   }}
@@ -195,11 +195,11 @@ export default function QuizManager({ video, onClose }) {
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10 }}>
               {OPTS.map((o) => (
                 <div key={o} style={{ minWidth: 0 }}>
-                  <div style={{ fontSize: 12.5, fontWeight: 600, color: C.tl, marginBottom: 5 }}>
+                  <div style={{ fontSize: 14, fontWeight: 600, color: C.tl, marginBottom: 5 }}>
                     Option {o.toUpperCase()}{form.correct_option === o ? <span style={{ color: C.green }}> · correct</span> : ''}
                   </div>
                   <input style={inputStyle(C)} value={form[`option_${o}`]} onChange={setEn(`option_${o}`)} placeholder={t.typeHere} />
-                  <input style={{ ...inputStyle(C), marginTop: 6, fontSize: 14 }} value={form[`option_${o}_hi`]} onChange={setHi(`option_${o}_hi`)} placeholder="हिंदी (अपने आप)" />
+                  <input style={{ ...inputStyle(C), marginTop: 6, fontSize: 15.5 }} value={form[`option_${o}_hi`]} onChange={setHi(`option_${o}_hi`)} placeholder="हिंदी (अपने आप)" />
                 </div>
               ))}
             </div>
@@ -212,7 +212,7 @@ export default function QuizManager({ video, onClose }) {
               </Field>
             </div>
 
-            {err && <div style={{ color: C.red, fontSize: 13 }}>{err}</div>}
+            {err && <div style={{ color: C.red, fontSize: 14.5 }}>{err}</div>}
           </div>
           )}
         </>

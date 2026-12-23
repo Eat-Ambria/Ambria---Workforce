@@ -642,13 +642,13 @@ export default function TaskBoard() {
                     with the status in the corner where the eye lands last. */}
                 <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
                   <div style={{ minWidth: 0, flex: 1 }}>
-                    <div style={{ fontWeight: 700, fontSize: 15, lineHeight: 1.35, color: C.text, overflowWrap: 'anywhere' }}>
+                    <div style={{ fontWeight: 700, fontSize: 16, lineHeight: 1.35, color: C.text, overflowWrap: 'anywhere' }}>
                       <span style={{ fontWeight: 800, color: C.text, fontVariantNumeric: 'tabular-nums', marginRight: 6, whiteSpace: 'nowrap' }}>
                         {ticketNo(r)}
                       </span>
                       {fixTitle(r, lang === 'hi')}
                     </div>
-                    <div style={{ fontSize: 12.5, color: C.tl, marginTop: 3 }}>
+                    <div style={{ fontSize: 14, color: C.tl, marginTop: 3 }}>
                       {nameOf(r.posted_by, r.posted_by_name)} · {fmtDateTime(r.created_at)}
                     </div>
                   </div>
@@ -672,10 +672,10 @@ export default function TaskBoard() {
 
                 {/* Line 2: who has it, and where. */}
                 {r.assigned_to_name && (
-                  <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '2px 10px', marginTop: 8, fontSize: 12.5, color: C.tl }}>
+                  <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '2px 10px', marginTop: 8, fontSize: 14, color: C.tl }}>
                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, minWidth: 0 }}>
                       <Icon name="user" size={13} color={C.tl} />
-                      <span style={{ fontSize: 13.5, fontWeight: 700, color: C.text }}>{nameOf(r.assigned_to, r.assigned_to_name)}</span>
+                      <span style={{ fontSize: 15, fontWeight: 700, color: C.text }}>{nameOf(r.assigned_to, r.assigned_to_name)}</span>
                     </span>
                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: C.faint }}>
                       <Icon name="pin" size={12} color={C.faint} />
@@ -690,14 +690,14 @@ export default function TaskBoard() {
                 {(flagged || r.due_date || hasCat || r.logged_direct) && (
                   <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6, marginTop: 8 }}>
                     {flagged && (
-                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 11.5, fontWeight: 800, color: pTone, textTransform: 'uppercase', letterSpacing: '0.03em' }}>
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 13, fontWeight: 800, color: pTone, textTransform: 'uppercase', letterSpacing: '0.03em' }}>
                         <span style={{ width: 7, height: 7, borderRadius: '50%', background: pTone }} />
                         {prioLabel(r.priority, t)}
                       </span>
                     )}
                     {r.due_date && (
                       <span style={{
-                        display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 12,
+                        display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 13.5,
                         color: od ? TR_ORANGE : C.tl, fontWeight: od ? 700 : 500,
                       }}>
                         <Icon name={od ? 'warning' : 'clock'} size={12} color={od ? TR_ORANGE : C.tl} />
@@ -725,7 +725,7 @@ export default function TaskBoard() {
                 {(r.approved_by_name || r.rating > 0) && (
                   <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '4px 10px', marginTop: 8 }}>
                     {r.approved_by_name && (
-                      <span style={{ fontSize: 12, color: C.tl, display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                      <span style={{ fontSize: 13.5, color: C.tl, display: 'inline-flex', alignItems: 'center', gap: 4 }}>
                         <Icon name="check" size={12} color={C.green} />
                         {t.approvedByAdmin} {nameOf(r.approved_by, r.approved_by_name)}
                       </span>
@@ -750,14 +750,14 @@ export default function TaskBoard() {
               display: 'inline-flex', alignItems: 'center', gap: 7,
               padding: '9px 16px', minHeight: 40, borderRadius: 999,
               background: C.card, border: `1px solid ${C.border}`,
-              color: C.tl, fontSize: 13, fontWeight: 600,
+              color: C.tl, fontSize: 14.5, fontWeight: 600,
             }}
           >
             <Icon name={showAllDone ? 'chevronLeft' : 'refresh'} size={14} color={C.tl} />
             {showAllDone ? t.showRecentOnly : `${t.showOlder} (${hiddenDone})`}
           </button>
           {!showAllDone && (
-            <div style={{ fontSize: 11.5, color: C.faint, marginTop: 7 }}>
+            <div style={{ fontSize: 13, color: C.faint, marginTop: 7 }}>
               {t.completedWindowNote}
             </div>
           )}
@@ -806,21 +806,21 @@ function PublicLinkBar({ C, t }) {
     <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 14, padding: '10px 12px', marginBottom: 12 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 7, marginBottom: 8 }}>
         <Icon name="taskBoard" size={15} color={C.maroon} />
-        <span style={{ fontSize: 13, fontWeight: 700, color: C.text }}>{t.publicRepairLink}</span>
+        <span style={{ fontSize: 14.5, fontWeight: 700, color: C.text }}>{t.publicRepairLink}</span>
       </div>
       <div style={{ display: 'flex', gap: 8, alignItems: 'stretch' }}>
         <input
           readOnly
           value={link}
           onFocus={(e) => e.target.select()}
-          style={{ ...inputStyle(C), flex: 1, minWidth: 0, fontSize: 13, padding: '9px 11px', background: C.cardAlt, color: C.tl }}
+          style={{ ...inputStyle(C), flex: 1, minWidth: 0, fontSize: 14.5, padding: '9px 11px', background: C.cardAlt, color: C.tl }}
         />
         <Button variant="soft" onClick={copy} style={{ padding: '8px 14px', minHeight: 40, flexShrink: 0 }}>
           <Icon name={copied ? 'check' : 'copy'} size={15} color={C.maroon} />
           {copied ? t.copied : t.copy}
         </Button>
       </div>
-      <div style={{ fontSize: 12, color: C.tl, marginTop: 6, lineHeight: 1.45 }}>{t.publicLinkHint}</div>
+      <div style={{ fontSize: 13.5, color: C.tl, marginTop: 6, lineHeight: 1.45 }}>{t.publicLinkHint}</div>
     </div>
   )
 }
@@ -890,7 +890,7 @@ function LogWorkModal({ user, onClose, onSaved }) {
         </>
       )}
     >
-      <div style={{ background: C.maroonSoft, color: C.maroon, borderRadius: 10, padding: '10px 12px', fontSize: 12.5, marginBottom: 14, lineHeight: 1.5 }}>
+      <div style={{ background: C.maroonSoft, color: C.maroon, borderRadius: 10, padding: '10px 12px', fontSize: 14, marginBottom: 14, lineHeight: 1.5 }}>
         {t.logWorkHint}
       </div>
 
@@ -942,7 +942,7 @@ function LogWorkModal({ user, onClose, onSaved }) {
         <PhotoCapture folder="work_board" value={photos} onChange={setPhotos} />
       </Field>
 
-      {err && <div style={{ color: C.red, fontSize: 13 }}>{err}</div>}
+      {err && <div style={{ color: C.red, fontSize: 14.5 }}>{err}</div>}
     </Modal>
   )
 }
@@ -1119,7 +1119,7 @@ function PostModal({ user, members = [], onClose, onSaved }) {
         <input ref={dueRef} type="date" min={todayISO()} style={inputStyle(C)} value={form.due_date} onChange={set('due_date')} />
       </Field>
       <Field label={`${t.uploadPhoto} (${t.optional})`}><PhotoCapture folder="work_board" value={photos} onChange={setPhotos} /></Field>
-      {err && <div style={{ color: C.red, fontSize: 13 }}>{err}</div>}
+      {err && <div style={{ color: C.red, fontSize: 14.5 }}>{err}</div>}
     </Modal>
   )
 }
@@ -1651,7 +1651,7 @@ function DetailModal({ row, user, admin, members, onClose, onSaved }) {
             style={{ ...inputStyle(C), resize: 'vertical' }}
           />
         </Field>
-        {err && <p style={{ fontSize: 13, color: C.red, marginTop: 4 }}>{err}</p>}
+        {err && <p style={{ fontSize: 14.5, color: C.red, marginTop: 4 }}>{err}</p>}
       </Modal>
     )
   }
@@ -1699,7 +1699,7 @@ function DetailModal({ row, user, admin, members, onClose, onSaved }) {
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12, flexWrap: 'wrap' }}>
         <Badge color={C[(STATUS_META[s] || STATUS_META.open).tone]} bg={C[(STATUS_META[s] || STATUS_META.open).bg]}>{statusLabel(s, t)}</Badge>
         <span style={{
-          fontSize: 12.5, fontWeight: 700, color: C.tl,
+          fontSize: 14, fontWeight: 700, color: C.tl,
           fontVariantNumeric: 'tabular-nums',
         }}>
           {ticketNo(row)}
@@ -1716,7 +1716,7 @@ function DetailModal({ row, user, admin, members, onClose, onSaved }) {
           <button
             type="button"
             onClick={() => setEditingText(true)}
-            style={{ background: 'transparent', color: C.maroon, fontSize: 12.5, fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 4, padding: '8px 4px', minHeight: 36, marginLeft: 'auto' }}
+            style={{ background: 'transparent', color: C.maroon, fontSize: 14, fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 4, padding: '8px 4px', minHeight: 36, marginLeft: 'auto' }}
           >
             <Icon name="edit" size={13} color={C.maroon} /> {t.editText}
           </button>
@@ -1728,18 +1728,18 @@ function DetailModal({ row, user, admin, members, onClose, onSaved }) {
           cleared so the recording is not orphaned in storage. */}
       {!['completed', 'approved'].includes(s) && (row.rejection_note || row.rejection_voice_url) && (
         <div style={{ background: C.cardAlt, border: `1px solid ${C.border}`, borderLeft: `3px solid ${TR_ORANGE}`, borderRadius: 10, padding: 12, marginBottom: 12 }}>
-          <div style={{ fontSize: 12.5, fontWeight: 800, color: TR_ORANGE, marginBottom: 6 }}>
+          <div style={{ fontSize: 14, fontWeight: 800, color: TR_ORANGE, marginBottom: 6 }}>
             {t.sentBackReasonLabel}
           </div>
           {row.rejection_note && (
-            <p style={{ fontSize: 13.5, color: C.text, marginBottom: row.rejection_voice_url ? 8 : 0, whiteSpace: 'pre-line' }}>
+            <p style={{ fontSize: 15, color: C.text, marginBottom: row.rejection_voice_url ? 8 : 0, whiteSpace: 'pre-line' }}>
               {row.rejection_note}
             </p>
           )}
           {row.rejection_voice_url && <AudioPlayer src={row.rejection_voice_url} label={t.voiceNote} />}
         </div>
       )}
-      {row.description && <p style={{ fontSize: 14, color: C.tl, marginBottom: 12, whiteSpace: 'pre-line' }}>{fixDesc(row, lang === 'hi')}</p>}
+      {row.description && <p style={{ fontSize: 15.5, color: C.tl, marginBottom: 12, whiteSpace: 'pre-line' }}>{fixDesc(row, lang === 'hi')}</p>}
       {row.voice_url && (
         <div style={{ marginBottom: 12 }}>
           <AudioPlayer src={row.voice_url} label={t.voiceNote} />
@@ -1748,12 +1748,12 @@ function DetailModal({ row, user, admin, members, onClose, onSaved }) {
       {/* Who raised it, who has it, and by when — one grouped panel rather than
           loose lines scattered between the photos and the buttons. */}
       <div style={{ background: C.cardAlt, borderRadius: 12, padding: '10px 12px', marginBottom: 12, display: 'grid', gap: 6 }}>
-        <div style={{ fontSize: 13, color: C.tl, display: 'flex', alignItems: 'center', gap: 6 }}>
+        <div style={{ fontSize: 14.5, color: C.tl, display: 'flex', alignItems: 'center', gap: 6 }}>
           <Icon name="calendar" size={13} color={C.faint} />
           <span style={{ minWidth: 0, overflowWrap: 'anywhere' }}>{posterName} · {fmtDateTime(row.created_at)}</span>
         </div>
         {row.assigned_to_name && (
-          <div style={{ fontSize: 13.5, color: C.text, display: 'flex', alignItems: 'center', gap: 6 }}>
+          <div style={{ fontSize: 15, color: C.text, display: 'flex', alignItems: 'center', gap: 6 }}>
             <Icon name="user" size={13} color={C.faint} />
             <span style={{ minWidth: 0 }}>{t.assignedTo}: <b>{assigneeName}</b></span>
           </div>
@@ -1763,7 +1763,7 @@ function DetailModal({ row, user, admin, members, onClose, onSaved }) {
             the answer has to be there then. It also says WHO sent it — the
             once-a-day guard counts another admin's nudge too. */}
         {row.assigned_to_name && lastRemind && (
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: C.tl }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13.5, color: C.tl }}>
             <Icon name="bell" size={12} color={C.tl} />
             <span>
               {t.lastReminded} {agoText(lastRemind.created_at, lang)}
@@ -1772,7 +1772,7 @@ function DetailModal({ row, user, admin, members, onClose, onSaved }) {
           </div>
         )}
         {row.due_date && s !== 'open' && (
-          <div style={{ fontSize: 13, display: 'flex', alignItems: 'center', gap: 6, color: overdue ? TR_ORANGE : C.tl }}>
+          <div style={{ fontSize: 14.5, display: 'flex', alignItems: 'center', gap: 6, color: overdue ? TR_ORANGE : C.tl }}>
             <Icon name={overdue ? 'warning' : 'clock'} size={13} color={overdue ? TR_ORANGE : C.faint} />
             <span>{t.dueDate}: <b>{fmtDate(row.due_date)}</b></span>
           </div>
@@ -1805,7 +1805,7 @@ function DetailModal({ row, user, admin, members, onClose, onSaved }) {
         <button
           type="button"
           onClick={() => setReassigning(true)}
-          style={{ background: 'transparent', color: C.maroon, fontSize: 13.5, fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 6, minHeight: 40, padding: '0 2px', marginBottom: 8 }}
+          style={{ background: 'transparent', color: C.maroon, fontSize: 15, fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 6, minHeight: 40, padding: '0 2px', marginBottom: 8 }}
         >
           <Icon name="edit" size={15} color={C.maroon} /> {t.reassign}
         </button>
@@ -1861,7 +1861,7 @@ function DetailModal({ row, user, admin, members, onClose, onSaved }) {
           but then the note says the request was closed without proof. */}
       {closing && canCloseNow && (
         <div ref={closeRef} style={{ background: C.gBg, borderRadius: 12, padding: 12, marginTop: 4, marginBottom: 4 }}>
-          <div style={{ fontSize: 12.5, fontWeight: 700, color: C.green, marginBottom: 8 }}>{t.closeOnBehalf}</div>
+          <div style={{ fontSize: 14, fontWeight: 700, color: C.green, marginBottom: 8 }}>{t.closeOnBehalf}</div>
           <Field label={`${t.uploadPhoto} (${t.optional})`} hint={t.closeOnBehalfHint}>
             <PhotoCapture folder="work_board" value={resPhotos} onChange={setResPhotos} />
           </Field>
@@ -1886,26 +1886,26 @@ function DetailModal({ row, user, admin, members, onClose, onSaved }) {
       <div style={{ marginTop: 16, paddingTop: 14, borderTop: `1px solid ${C.border}` }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
           <Icon name="mic" size={16} color={C.tl} />
-          <span style={{ fontSize: 13.5, fontWeight: 700, color: C.text }}>{t.updates}</span>
+          <span style={{ fontSize: 15, fontWeight: 700, color: C.text }}>{t.updates}</span>
           {updates.length > 0 && (
-            <span style={{ fontSize: 12, fontWeight: 700, color: C.tl }}>{updates.length}</span>
+            <span style={{ fontSize: 13.5, fontWeight: 700, color: C.tl }}>{updates.length}</span>
           )}
         </div>
 
         {updates.length === 0 ? (
-          <div style={{ fontSize: 12.5, color: C.faint, marginBottom: 12 }}>{t.noUpdatesYet}</div>
+          <div style={{ fontSize: 14, color: C.faint, marginBottom: 12 }}>{t.noUpdatesYet}</div>
         ) : (
           <div style={{ display: 'grid', gap: 10, marginBottom: 14 }}>
             {updates.map((u) => (
               <div key={u.id} style={{
                 borderLeft: `3px solid ${C.border}`, paddingLeft: 11,
               }}>
-                <div style={{ fontSize: 12, color: C.faint, marginBottom: 3 }}>
+                <div style={{ fontSize: 13.5, color: C.faint, marginBottom: 3 }}>
                   <b style={{ color: C.tl, fontWeight: 700 }}>{u.by_name || '—'}</b>
                   {' · '}{fmtDateTime(u.created_at)}
                 </div>
                 {u.note && (
-                  <div style={{ fontSize: 13.5, color: C.text, whiteSpace: 'pre-line', lineHeight: 1.5 }}>
+                  <div style={{ fontSize: 15, color: C.text, whiteSpace: 'pre-line', lineHeight: 1.5 }}>
                     {u.note}
                   </div>
                 )}
@@ -1923,7 +1923,7 @@ function DetailModal({ row, user, admin, members, onClose, onSaved }) {
           <>
             {/* Who it reaches, said before it is written rather than discovered
                 afterwards. */}
-            <div style={{ fontSize: 12.5, color: C.tl, marginBottom: 8 }}>
+            <div style={{ fontSize: 14, color: C.tl, marginBottom: 8 }}>
               {t.updateGoesTo} <b>{posterName}</b>
             </div>
             <Field label={`${t.addUpdate} (${t.optional})`}>
@@ -1969,16 +1969,16 @@ function DetailModal({ row, user, admin, members, onClose, onSaved }) {
           with no note and no photo, and the sign-off must still be visible. */}
       {['approval_requested', 'completed', 'approved'].includes(s) && (row.resolution_note || (row.resolution_photos || []).length > 0 || row.resolution_voice_url || row.approved_by_name) && (
         <div style={{ background: C.gBg, borderRadius: 12, padding: 12, marginTop: 4 }}>
-          <div style={{ fontSize: 13, fontWeight: 700, color: C.text, marginBottom: 6 }}>{t.completed} — {assigneeName}</div>
+          <div style={{ fontSize: 14.5, fontWeight: 700, color: C.text, marginBottom: 6 }}>{t.completed} — {assigneeName}</div>
           {/* Who signed it off. Both admins and the super admin see this; it is
               the whole point of storing it. */}
           {row.approved_by_name && (
-            <div style={{ fontSize: 12.5, color: C.tl, fontWeight: 600, marginBottom: 6 }}>
+            <div style={{ fontSize: 14, color: C.tl, fontWeight: 600, marginBottom: 6 }}>
               <Icon name="check" size={13} color={C.green} style={{ display: 'inline', verticalAlign: 'middle', marginRight: 4 }} />
               {t.approvedByAdmin} {row.approved_by_name}
             </div>
           )}
-          {row.resolution_note && <p style={{ fontSize: 13.5, color: C.tl, marginBottom: 8 }}>{row.resolution_note}</p>}
+          {row.resolution_note && <p style={{ fontSize: 15, color: C.tl, marginBottom: 8 }}>{row.resolution_note}</p>}
           {row.resolution_voice_url && (
             <div style={{ marginBottom: 8 }}>
               <AudioPlayer src={row.resolution_voice_url} label={t.completionVoice} />
@@ -1997,20 +1997,20 @@ function DetailModal({ row, user, admin, members, onClose, onSaved }) {
       )}
 
       {s === 'approval_requested' && isAssignee && (
-        <div style={{ fontSize: 13, color: C.yellow, fontWeight: 600, marginTop: 10 }}>{t.awaitingApprovalMsg || 'Sent to admin for approval.'}</div>
+        <div style={{ fontSize: 14.5, color: C.yellow, fontWeight: 600, marginTop: 10 }}>{t.awaitingApprovalMsg || 'Sent to admin for approval.'}</div>
       )}
 
       {/* rating — admin rates the work while it's awaiting approval (before
           approving). Never your own work: someone else scores that. */}
       {s === 'approval_requested' && admin && !ownWork && (
         <div style={{ marginTop: 14, paddingTop: 14, borderTop: `1px solid ${C.border}` }}>
-          <div style={{ fontSize: 13, fontWeight: 700, color: C.tl, marginBottom: 8 }}>{t.workRating}</div>
+          <div style={{ fontSize: 14.5, fontWeight: 700, color: C.tl, marginBottom: 8 }}>{t.workRating}</div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <Stars value={rating} onRate={rate} C={C} />
-            {rating > 0 && <span style={{ fontSize: 13, fontWeight: 700, color: C.text }}>{rating}/5</span>}
+            {rating > 0 && <span style={{ fontSize: 14.5, fontWeight: 700, color: C.text }}>{rating}/5</span>}
           </div>
           {rating === 0 && (
-            <div style={{ fontSize: 12.5, color: C.faint, marginTop: 6 }}>{t.rateHint}</div>
+            <div style={{ fontSize: 14, color: C.faint, marginTop: 6 }}>{t.rateHint}</div>
           )}
         </div>
       )}
@@ -2020,12 +2020,12 @@ function DetailModal({ row, user, admin, members, onClose, onSaved }) {
           your own work. Reassign is NOT in that group: passing a job on is not
           judging it. */}
       {admin && ownWork && (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 12.5, color: C.tl, marginTop: 12 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 14, color: C.tl, marginTop: 12 }}>
           <Icon name="warning" size={14} color={C.tl} /> {t.ownWorkLocked}
         </div>
       )}
 
-      {err && <div style={{ color: C.red, fontSize: 13, marginTop: 10 }}>{err}</div>}
+      {err && <div style={{ color: C.red, fontSize: 14.5, marginTop: 10 }}>{err}</div>}
 
       {editingText && (
         <EditTextModal
@@ -2125,7 +2125,7 @@ function EditTextModal({ row, onClose, onSaved }) {
           ))}
         </select>
       </Field>
-      {err && <div style={{ color: C.red, fontSize: 13, marginTop: 8 }}>{err}</div>}
+      {err && <div style={{ color: C.red, fontSize: 14.5, marginTop: 8 }}>{err}</div>}
     </Modal>
   )
 }
@@ -2136,7 +2136,7 @@ function ScopeChip({ children, active, onClick, C, full }) {
       type="button"
       onClick={onClick}
       style={{
-        padding: '8px 13px', minHeight: 40, borderRadius: 999, fontSize: 13.5, fontWeight: 600, lineHeight: 1.3,
+        padding: '8px 13px', minHeight: 40, borderRadius: 999, fontSize: 15, fontWeight: 600, lineHeight: 1.3,
         background: active ? C.brandBg : C.card, color: active ? '#fff' : C.tl,
         border: `1px solid ${active ? C.maroon : C.border}`,
         flex: full ? 1 : undefined, // full: share the row evenly (segmented control)
@@ -2196,7 +2196,7 @@ const PersonPicker = forwardRef(function PersonPicker({ C, t, lang, people, valu
       />
       <div style={{ maxHeight: 210, overflowY: 'auto', border: `1px solid ${C.border}`, borderRadius: 10 }} className="modal-scroll">
         {matches.length === 0 ? (
-          <div style={{ padding: '12px 12px', fontSize: 13, color: C.tl }}>{t.noMatch}</div>
+          <div style={{ padding: '12px 12px', fontSize: 14.5, color: C.tl }}>{t.noMatch}</div>
         ) : matches.map((m) => {
           const on = m.id === value
           return (
@@ -2217,8 +2217,8 @@ const PersonPicker = forwardRef(function PersonPicker({ C, t, lang, people, valu
                 {on && <Icon name="check" size={11} color="#fff" />}
               </span>
               <span style={{ minWidth: 0 }}>
-                <span style={{ fontSize: 13.5, fontWeight: on ? 700 : 600, color: on ? C.maroon : C.text }}>{personName(m, lang)}</span>
-                <span style={{ fontSize: 12, color: C.tl, marginLeft: 6 }}>
+                <span style={{ fontSize: 15, fontWeight: on ? 700 : 600, color: on ? C.maroon : C.text }}>{personName(m, lang)}</span>
+                <span style={{ fontSize: 13.5, color: C.tl, marginLeft: 6 }}>
                   {[m.department ? deptName(m.department, lang) : null, propName(m.property, lang)].filter(Boolean).join(' · ')}
                 </span>
               </span>
@@ -2227,7 +2227,7 @@ const PersonPicker = forwardRef(function PersonPicker({ C, t, lang, people, valu
         })}
       </div>
       {chosen && (
-        <div style={{ fontSize: 12.5, color: C.maroon, fontWeight: 600, marginTop: 6 }}>
+        <div style={{ fontSize: 14, color: C.maroon, fontWeight: 600, marginTop: 6 }}>
           {t.assignedTo}: {personName(chosen, lang)}
         </div>
       )}

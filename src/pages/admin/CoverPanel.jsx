@@ -92,10 +92,10 @@ export default function CoverPanel() {
         }}
       >
         <div style={{ minWidth: 0 }}>
-          <div style={{ fontSize: 14, fontWeight: 700, color: C.text }}>
+          <div style={{ fontSize: 15.5, fontWeight: 700, color: C.text }}>
             {p ? personName(p, lang) : d.user_id}
           </div>
-          <div style={{ fontSize: 12.5, color: C.tl, marginTop: 2, display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          <div style={{ fontSize: 14, color: C.tl, marginTop: 2, display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             {p?.property && <span>{propName(p.property, lang)}</span>}
             <Icon name="chevronRight" size={12} color={C.faint} />
             <span style={{ fontWeight: 700, color: C.maroon }}>{propName(d.property, lang)}</span>
@@ -111,15 +111,15 @@ export default function CoverPanel() {
             )}
           </div>
           {d.note && (
-            <div style={{ fontSize: 12.5, color: C.tl, marginTop: 3, fontStyle: 'italic' }}>{d.note}</div>
+            <div style={{ fontSize: 14, color: C.tl, marginTop: 3, fontStyle: 'italic' }}>{d.note}</div>
           )}
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-          <span style={{ fontSize: 12.5, color: C.tl, whiteSpace: 'nowrap' }}>
+          <span style={{ fontSize: 14, color: C.tl, whiteSpace: 'nowrap' }}>
             {fmtDate(d.from_date)} → {d.to_date ? fmtDate(d.to_date) : t.untilFurtherNotice}
           </span>
           {isLive && (
-            <Button variant="ghost" onClick={() => endCover(d)} style={{ padding: '7px 12px', fontSize: 12.5 }}>
+            <Button variant="ghost" onClick={() => endCover(d)} style={{ padding: '7px 12px', fontSize: 14 }}>
               {t.endCover}
             </Button>
           )}
@@ -140,22 +140,22 @@ export default function CoverPanel() {
         {t.coverTitle}
       </SectionTitle>
 
-      <div style={{ fontSize: 12.5, color: C.tl, marginBottom: 14, lineHeight: 1.5 }}>{t.coverExplain}</div>
+      <div style={{ fontSize: 14, color: C.tl, marginBottom: 14, lineHeight: 1.5 }}>{t.coverExplain}</div>
 
-      {err && <div style={{ color: C.red, fontSize: 13, marginBottom: 10 }}>{err}</div>}
+      {err && <div style={{ color: C.red, fontSize: 14.5, marginBottom: 10 }}>{err}</div>}
 
       <Card style={{ marginBottom: 14 }}>
-        <div style={{ fontSize: 13, fontWeight: 700, color: C.tl, marginBottom: 10 }}>
+        <div style={{ fontSize: 14.5, fontWeight: 700, color: C.tl, marginBottom: 10 }}>
           {t.onCoverNow} · {live.length}
         </div>
         {live.length === 0
-          ? <div style={{ fontSize: 13, color: C.faint }}>{t.noCoverNow}</div>
+          ? <div style={{ fontSize: 14.5, color: C.faint }}>{t.noCoverNow}</div>
           : <div style={{ display: 'grid', gap: 8 }}>{live.map((d) => row(d, true))}</div>}
       </Card>
 
       {past.length > 0 && (
         <Card>
-          <div style={{ fontSize: 13, fontWeight: 700, color: C.tl, marginBottom: 10 }}>
+          <div style={{ fontSize: 14.5, fontWeight: 700, color: C.tl, marginBottom: 10 }}>
             {t.pastCover} · {past.length}
           </div>
           <div style={{ display: 'grid', gap: 8 }}>{past.slice(0, 20).map((d) => row(d, false))}</div>
@@ -235,7 +235,7 @@ function AddCover({ people, user, onClose, onSaved }) {
       {/* who they actually are — a name alone does not say whether sending them
           to another venue makes any sense */}
       {chosen && (
-        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center', background: C.cardAlt, border: `1px solid ${C.border}`, borderRadius: 10, padding: '9px 12px', marginBottom: 14, fontSize: 12.5, color: C.tl }}>
+        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center', background: C.cardAlt, border: `1px solid ${C.border}`, borderRadius: 10, padding: '9px 12px', marginBottom: 14, fontSize: 14, color: C.tl }}>
           {chosen.department && (
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
               <span style={{ width: 8, height: 8, borderRadius: '50%', background: DEPARTMENT_MAP[chosen.department]?.color || C.tl }} />
@@ -289,7 +289,7 @@ function AddCover({ people, user, onClose, onSaved }) {
         />
       </Field>
 
-      {err && <div style={{ color: C.red, fontSize: 13, marginTop: 8 }}>{err}</div>}
+      {err && <div style={{ color: C.red, fontSize: 14.5, marginTop: 8 }}>{err}</div>}
     </Modal>
   )
 }

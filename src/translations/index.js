@@ -16,6 +16,7 @@ export const T = {
     training: 'Training',
     valet: 'Valet',
     vendors: 'Vendors',
+    equipment: 'Equipment',
     userManagement: 'User Management',
     analytics: 'Analytics',
     // valet bookings
@@ -630,6 +631,7 @@ export const T = {
     training: 'ट्रेनिंग',
     valet: 'वैले',
     vendors: 'वेंडर',
+    equipment: 'उपकरण',
     userManagement: 'यूज़र प्रबंधन',
     analytics: 'विश्लेषण',
     // valet bookings

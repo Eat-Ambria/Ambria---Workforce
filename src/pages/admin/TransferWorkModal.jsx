@@ -173,7 +173,7 @@ export default function TransferWorkModal({ user, onClose, onDone }) {
   }
 
   const line = (icon, color, text) => (
-    <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8, fontSize: 13.5, lineHeight: 1.45 }}>
+    <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8, fontSize: 15, lineHeight: 1.45 }}>
       <Icon name={icon} size={15} color={color} style={{ marginTop: 2, flexShrink: 0 }} />
       <span>{text}</span>
     </div>
@@ -227,7 +227,7 @@ export default function TransferWorkModal({ user, onClose, onDone }) {
           </Field>
 
           {!fromId && (
-            <div style={{ fontSize: 12.5, color: C.tl, lineHeight: 1.5 }}>
+            <div style={{ fontSize: 14, color: C.tl, lineHeight: 1.5 }}>
               {hi
                 ? 'किसी को बंद (inactive) करने से पहले करें — बंद करते ही उसका काम किसी के नाम नहीं रहता, फिर यहाँ ट्रांसफ़र करने को कुछ नहीं बचता।'
                 : 'Do this before switching someone\'s account off — deactivating unassigns their work, and then there is nothing left here to move.'}
@@ -256,12 +256,12 @@ export default function TransferWorkModal({ user, onClose, onDone }) {
                   <button
                     type="button"
                     onClick={() => setShowSkipped((v) => !v)}
-                    style={{ justifySelf: 'start', background: 'transparent', padding: 0, fontSize: 12.5, fontWeight: 700, color: C.maroon }}
+                    style={{ justifySelf: 'start', background: 'transparent', padding: 0, fontSize: 14, fontWeight: 700, color: C.maroon }}
                   >
                     {showSkipped ? (hi ? 'छिपाएँ' : 'Hide which') : (hi ? 'कौन-से, देखें' : 'Show which')}
                   </button>
                   {showSkipped && (
-                    <div style={{ display: 'grid', gap: 4, fontSize: 12.5, color: C.tl }}>
+                    <div style={{ display: 'grid', gap: 4, fontSize: 14, color: C.tl }}>
                       {[...plan.dup, ...plan.venue, ...plan.fixVenue].map((r) => (
                         <div key={r.id}>{titleOf(r)} · {propName(r.property, lang)}</div>
                       ))}
@@ -272,7 +272,7 @@ export default function TransferWorkModal({ user, onClose, onDone }) {
             </div>
           )}
 
-          {err && <div style={{ color: C.red, fontSize: 13, marginTop: 8 }}>{err}</div>}
+          {err && <div style={{ color: C.red, fontSize: 14.5, marginTop: 8 }}>{err}</div>}
         </>
       )}
     </Modal>

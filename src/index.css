@@ -351,3 +351,16 @@ h1, h2, h3 { letter-spacing: -0.01em; }
 @media (hover: hover) {
   .vp-card[data-click="1"]:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(15,23,42,0.10); }
 }
+
+/* Equipment sheet cells: compact 14px on a computer, 16px on a phone (below
+   16px an iPhone zooms the page in when a cell is tapped) */
+.eq-cell { font-size: 16px; }
+@media (max-width: 768px) { .eq-cell { font-size: 16px; } }
+/* the status select shows its outline only when pointed at or in use */
+.eq-status:hover { border-color: var(--border, #e5e7eb) !important; }
+.eq-status:focus { border-color: var(--maroon, #7B1E2F) !important; }
+.eq-cell::placeholder { color: var(--faint, #9aa3af); }
+
+/* Equipment sheet row actions: quiet until pointed at */
+.eq-act:hover, .eq-act:focus-visible { background: rgba(128,128,128,0.14) !important; color: var(--maroon) !important; }
+.eq-del:hover, .eq-del:focus-visible { color: #DC2626 !important; }

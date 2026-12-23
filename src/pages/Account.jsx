@@ -85,7 +85,7 @@ export default function Account() {
 
   // 16px in the boxes: anything smaller and iOS zooms the page on focus
   const box = { ...inputStyle(C), fontSize: 16, minHeight: 46 }
-  const subhead = { fontSize: 11, fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', color: C.faint, marginBottom: 10 }
+  const subhead = { fontSize: 12.5, fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', color: C.faint, marginBottom: 10 }
 
   return (
     // One column a phone's width even on desktop: a PIN box stretched across
@@ -100,14 +100,14 @@ export default function Account() {
           <Avatar name={personName(user, lang)} seed={user?.id} size={48} />
           <div style={{ minWidth: 0, flex: 1 }}>
             <div style={{ fontWeight: 800, fontSize: 16.5, color: C.text, overflowWrap: 'anywhere', lineHeight: 1.25 }}>{personName(user, lang)}</div>
-            <div style={{ fontSize: 13, color: C.tl, marginTop: 2 }}>{roleLabels(t)[user?.role] || user?.role}{prop ? ` · ${prop}` : ''}</div>
+            <div style={{ fontSize: 14.5, color: C.tl, marginTop: 2 }}>{roleLabels(t)[user?.role] || user?.role}{prop ? ` · ${prop}` : ''}</div>
           </div>
         </div>
         <div style={{ borderTop: `1px solid ${C.border}`, marginTop: 12, paddingTop: 10 }}>
-          <div style={{ fontSize: 13.5, color: C.tl, overflowWrap: 'anywhere' }}>
+          <div style={{ fontSize: 15, color: C.tl, overflowWrap: 'anywhere' }}>
             {t.username}: <b style={{ color: C.text }}>@{user?.username}</b>
           </div>
-          <div style={{ display: 'flex', alignItems: 'flex-start', gap: 6, fontSize: 12.5, color: C.tl, marginTop: 6, lineHeight: 1.4 }}>
+          <div style={{ display: 'flex', alignItems: 'flex-start', gap: 6, fontSize: 14, color: C.tl, marginTop: 6, lineHeight: 1.4 }}>
             <Icon name="info" size={14} color={C.faint} style={{ marginTop: 2, flexShrink: 0 }} />
             <span>{t.loginIdHint || 'You can sign in with your username or your phone number.'}</span>
           </div>
@@ -122,8 +122,8 @@ export default function Account() {
               <Icon name="bell" size={20} color={C.maroon} />
             </span>
             <div style={{ flex: '1 1 160px', minWidth: 0 }}>
-              <div style={{ fontWeight: 700, fontSize: 14.5, color: C.text }}>{t.pushTitle || 'Push notifications'}</div>
-              <div style={{ fontSize: 12.5, color: pushState === 'denied' ? C.red : C.tl, marginTop: 1, lineHeight: 1.4 }}>
+              <div style={{ fontWeight: 700, fontSize: 16, color: C.text }}>{t.pushTitle || 'Push notifications'}</div>
+              <div style={{ fontSize: 14, color: pushState === 'denied' ? C.red : C.tl, marginTop: 1, lineHeight: 1.4 }}>
                 {pushState === 'denied'
                   ? (t.pushDenied || 'Blocked in browser settings — allow notifications to enable.')
                   : (t.pushHint || 'Get alerts on this device even when the app is closed.')}
@@ -175,19 +175,19 @@ export default function Account() {
             />
           </Field>
         </div>
-        <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 13.5, color: C.tl, minHeight: 40, marginTop: -8, cursor: 'pointer' }}>
+        <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 15, color: C.tl, minHeight: 40, marginTop: -8, cursor: 'pointer' }}>
           <input type="checkbox" checked={showPin} onChange={(e) => setShowPin(e.target.checked)} style={{ accentColor: C.maroon, width: 18, height: 18 }} />
           {t.showPin || 'Show PIN'}
         </label>
-        <div style={{ fontSize: 12, color: C.faint, marginBottom: 12 }}>{t.pinKeepHint || 'Leave the PIN fields blank to keep your current PIN.'}</div>
+        <div style={{ fontSize: 13.5, color: C.faint, marginBottom: 12 }}>{t.pinKeepHint || 'Leave the PIN fields blank to keep your current PIN.'}</div>
 
         {err && (
-          <div style={{ background: C.rBg, color: C.red, borderRadius: 10, padding: '9px 12px', fontSize: 13.5, marginBottom: 12, display: 'flex', alignItems: 'center', gap: 8 }}>
+          <div style={{ background: C.rBg, color: C.red, borderRadius: 10, padding: '9px 12px', fontSize: 15, marginBottom: 12, display: 'flex', alignItems: 'center', gap: 8 }}>
             <Icon name="warning" size={16} color={C.red} style={{ flexShrink: 0 }} /> {err}
           </div>
         )}
         {ok && (
-          <div style={{ background: C.gBg, color: C.green, borderRadius: 10, padding: '9px 12px', fontSize: 13.5, fontWeight: 600, marginBottom: 12, display: 'flex', alignItems: 'center', gap: 6 }}>
+          <div style={{ background: C.gBg, color: C.green, borderRadius: 10, padding: '9px 12px', fontSize: 15, fontWeight: 600, marginBottom: 12, display: 'flex', alignItems: 'center', gap: 6 }}>
             <Icon name="check" size={16} color={C.green} /> {t.saved || 'Saved'}
           </div>
         )}

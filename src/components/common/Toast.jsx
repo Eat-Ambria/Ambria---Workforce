@@ -32,7 +32,7 @@ export default function Toast({ message, tone = 'success', onDone, ms = 2600 }) 
         background: bg, color: ink,
         border: `1px solid ${ink}33`, borderRadius: 999,
         padding: '10px 18px 10px 14px', boxShadow: C.shadowLg || C.shadow,
-        fontSize: 13.5, fontWeight: 700, maxWidth: 'calc(100vw - 32px)',
+        fontSize: 15, fontWeight: 700, maxWidth: 'calc(100vw - 32px)',
       }}
     >
       <Icon name={tone === 'error' ? 'warning' : 'check'} size={16} color={ink} />

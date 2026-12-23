@@ -91,7 +91,7 @@ export default function AppLayout() {
                 display: 'inline-flex', alignItems: 'center', gap: 6,
                 padding: '6px 11px', borderRadius: 999,
                 background: C.card, border: `1px solid ${C.borderStrong}`,
-                color: C.tl, fontSize: 12.5, fontWeight: 600, boxShadow: C.shadow,
+                color: C.tl, fontSize: 14, fontWeight: 600, boxShadow: C.shadow,
               }}
             >
               <Icon name={wideMode ? 'minimize' : 'maximize'} size={14} color={C.tl} />

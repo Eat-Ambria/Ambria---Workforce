@@ -183,9 +183,9 @@ export default function Videos() {
         <Card style={{ marginBottom: 12, padding: phone ? 14 : 16 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10, marginBottom: 8 }}>
             <div style={{ minWidth: 0 }}>
-              <div style={{ fontSize: 14.5, fontWeight: 700, color: C.text }}>{t.yourProgress}</div>
+              <div style={{ fontSize: 16, fontWeight: 700, color: C.text }}>{t.yourProgress}</div>
               {empDept && (
-                <div style={{ display: 'flex', alignItems: 'center', gap: 5, marginTop: 2, fontSize: 12.5, color: C.tl }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 5, marginTop: 2, fontSize: 14, color: C.tl }}>
                   <Icon name="training" size={13} color={empDept.color} />
                   <span style={{ fontWeight: 700, color: C.text }}>{deptName(user?.department, lang)}</span>
                   <span>· {lang === 'hi' ? 'आपके विभाग की ट्रेनिंग' : 'Your department training'}</span>
@@ -193,7 +193,7 @@ export default function Videos() {
               )}
             </div>
             <span style={{ fontSize: 20, fontWeight: 800, color: C.maroon, fontVariantNumeric: 'tabular-nums', lineHeight: 1.1, flexShrink: 0 }}>
-              {completedCount}<span style={{ fontSize: 14, color: C.tl, fontWeight: 700 }}>/{videos.length}</span>
+              {completedCount}<span style={{ fontSize: 15.5, color: C.tl, fontWeight: 700 }}>/{videos.length}</span>
             </span>
           </div>
           <ProgressBar value={pct} height={8} />
@@ -206,7 +206,7 @@ export default function Videos() {
               active={statusFilter === 'overdue'} onClick={() => setStatusFilter((f) => (f === 'overdue' ? 'all' : 'overdue'))} />
           </div>
           {statusFilter !== 'all' && (
-            <button onClick={() => setStatusFilter('all')} style={{ marginTop: 6, minHeight: 36, padding: '0 2px', background: 'transparent', color: C.maroon, fontSize: 12.5, fontWeight: 700 }}>
+            <button onClick={() => setStatusFilter('all')} style={{ marginTop: 6, minHeight: 36, padding: '0 2px', background: 'transparent', color: C.maroon, fontSize: 14, fontWeight: 700 }}>
               {lang === 'hi' ? 'सभी दिखाएँ' : 'Show all'}
             </button>
           )}
@@ -219,7 +219,7 @@ export default function Videos() {
           {/* The count beside the button, so the row says something rather
               than holding one button at its far end. */}
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, marginBottom: 12 }}>
-            <span style={{ fontSize: 13, fontWeight: 600, color: C.tl, fontVariantNumeric: 'tabular-nums' }}>
+            <span style={{ fontSize: 14.5, fontWeight: 600, color: C.tl, fontVariantNumeric: 'tabular-nums' }}>
               {shown.length} {lang === 'hi' ? 'वीडियो' : (shown.length === 1 ? 'video' : 'videos')}
             </span>
             <Button variant="primary" onClick={() => setEditing('new')} style={{ minHeight: 42 }}>
@@ -275,7 +275,7 @@ export default function Videos() {
                   ) : (
                     <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
                       <Icon name={hasVideo ? 'play' : 'training'} size={30} color={dept.color || C.maroon} fill={hasVideo ? (dept.color || C.maroon) : 'none'} />
-                      <span style={{ fontSize: 11, color: C.tl }}>{hasVideo ? (lang === 'hi' ? 'वीडियो' : 'Video') : (lang === 'hi' ? 'वीडियो नहीं जोड़ा' : 'No video linked')}</span>
+                      <span style={{ fontSize: 12.5, color: C.tl }}>{hasVideo ? (lang === 'hi' ? 'वीडियो' : 'Video') : (lang === 'hi' ? 'वीडियो नहीं जोड़ा' : 'No video linked')}</span>
                     </div>
                   )}
                   {/* play overlay when a youtube thumbnail is shown */}
@@ -302,18 +302,18 @@ export default function Videos() {
 
                 {/* title + meta */}
                 <div style={{ padding: phone ? '9px 10px 10px' : '10px 12px 12px' }}>
-                  <div style={{ fontSize: 13.5, fontWeight: 700, color: done ? C.green : C.text, lineHeight: 1.35, overflowWrap: 'anywhere' }}>
+                  <div style={{ fontSize: 15, fontWeight: 700, color: done ? C.green : C.text, lineHeight: 1.35, overflowWrap: 'anywhere' }}>
                     {lang === 'hi' && v.topic_hi ? v.topic_hi : v.topic}
                   </div>
 
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 7 }}>
                     {chip && (
-                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 11, fontWeight: 700, color: chip.color, background: chip.bg, padding: '3px 8px', borderRadius: 999 }}>
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 12.5, fontWeight: 700, color: chip.color, background: chip.bg, padding: '3px 8px', borderRadius: 999 }}>
                         <Icon name="calendar" size={11} color={chip.color} /> {chip.text}
                       </span>
                     )}
                     {qCount > 0 && (
-                      <span style={{ fontSize: 11, fontWeight: 700, color: C.blue, background: C.bBg, padding: '3px 8px', borderRadius: 999 }}>
+                      <span style={{ fontSize: 12.5, fontWeight: 700, color: C.blue, background: C.bBg, padding: '3px 8px', borderRadius: 999 }}>
                         {res?.passed ? `${lang === 'hi' ? 'पास' : 'Passed'} ${res.score}/${res.total}` : `${qCount} Q ${lang === 'hi' ? 'असेसमेंट' : 'assessment'}`}
                       </span>
                     )}
@@ -373,7 +373,7 @@ function Stat({ C, tone, label, value, active, onClick }) {
       }}
     >
       <div style={{ fontSize: 20, fontWeight: 800, color: tone, lineHeight: 1.1, fontVariantNumeric: 'tabular-nums' }}>{value}</div>
-      <div style={{ fontSize: 12, color: C.tl, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{label}</div>
+      <div style={{ fontSize: 13.5, color: C.tl, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{label}</div>
     </button>
   )
 }
@@ -383,7 +383,7 @@ function Chip({ children, active, onClick, C }) {
     <button
       onClick={onClick}
       style={{
-        padding: '8px 11px', minHeight: 40, borderRadius: 999, fontSize: 13.5, fontWeight: 600, lineHeight: 1.3,
+        padding: '8px 11px', minHeight: 40, borderRadius: 999, fontSize: 15, fontWeight: 600, lineHeight: 1.3,
         background: active ? C.brandBg : C.card, color: active ? '#fff' : C.tl,
         border: `1px solid ${active ? C.maroon : C.border}`,
       }}
@@ -400,7 +400,7 @@ function AdminBtn({ C, icon, label, tone, onClick }) {
       style={{
         width: '100%', minWidth: 0, minHeight: 40, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 5,
         padding: '6px 6px', borderRadius: 9, border: `1px solid ${C.border}`, background: C.cardAlt,
-        fontSize: 12, fontWeight: 700, color: tone || C.tl, whiteSpace: 'nowrap', overflow: 'hidden',
+        fontSize: 13.5, fontWeight: 700, color: tone || C.tl, whiteSpace: 'nowrap', overflow: 'hidden',
       }}
     >
       <Icon name={icon} size={14} color={tone || C.tl} />{label}

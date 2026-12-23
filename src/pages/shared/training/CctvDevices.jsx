@@ -61,13 +61,13 @@ function Cell({ C, label, value, code, children, style }) {
   return (
     <div style={{ minWidth: 0, ...style }}>
       <div style={{
-        fontSize: 10.5, fontWeight: 700, color: C.faint,
+        fontSize: 11.5, fontWeight: 700, color: C.faint,
         textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 5,
       }}>
         {label}
       </div>
       <div style={{
-        fontSize: 14.5, fontWeight: 600, color: C.text, display: 'flex',
+        fontSize: 16, fontWeight: 600, color: C.text, display: 'flex',
         alignItems: 'center', gap: 6, minWidth: 0, lineHeight: 1.35,
       }}>
         {children ?? (value
@@ -225,7 +225,7 @@ export default function CctvDevices() {
                         <span style={{ wordBreak: 'break-all', ...CODE }}>{d.password}</span>
                       ) : (
                         <span aria-label={t.password} style={{
-                          fontSize: 11, letterSpacing: '0.22em', lineHeight: 1,
+                          fontSize: 12.5, letterSpacing: '0.22em', lineHeight: 1,
                           color: C.text, position: 'relative', top: -1,
                         }}>
                           ●●●●●●●●
@@ -256,7 +256,7 @@ export default function CctvDevices() {
 
               {d.notes && (
                 <div style={{
-                  fontSize: 13, fontWeight: 500, color: C.tl, lineHeight: 1.45,
+                  fontSize: 14.5, fontWeight: 500, color: C.tl, lineHeight: 1.45,
                   marginTop: 12, paddingTop: 10, borderTop: `1px solid ${C.border}`,
                 }}>
                   {d.notes}
@@ -414,7 +414,7 @@ function DeviceModal({ record, propScope, onClose, onSaved }) {
         <input style={inputStyle(C)} value={form.notes} onChange={set('notes')} />
       </Field>
 
-      {err && <div style={{ color: C.red, fontSize: 13 }}>{err}</div>}
+      {err && <div style={{ color: C.red, fontSize: 14.5 }}>{err}</div>}
     </Modal>
   )
 }

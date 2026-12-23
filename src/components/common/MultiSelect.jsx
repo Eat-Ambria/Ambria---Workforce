@@ -73,12 +73,12 @@ export default function MultiSelect({ C, placeholder, options, selected, onChang
             <input autoFocus placeholder={t.search} value={q} onChange={(e) => setQ(e.target.value)} style={{ ...inputStyle(C), marginBottom: 8 }} />
           )}
           {!single && selected.length > 0 && (
-            <button type="button" onClick={() => onChange([])} style={{ background: 'transparent', color: C.maroon, fontSize: 12.5, fontWeight: 600, padding: '2px 6px 8px' }}>
+            <button type="button" onClick={() => onChange([])} style={{ background: 'transparent', color: C.maroon, fontSize: 14, fontWeight: 600, padding: '2px 6px 8px' }}>
               {t.clearFilters} ({selected.length})
             </button>
           )}
           {list.length === 0 ? (
-            <div style={{ fontSize: 13, color: C.faint, padding: '8px 10px' }}>{t.noMatch}</div>
+            <div style={{ fontSize: 14.5, color: C.faint, padding: '8px 10px' }}>{t.noMatch}</div>
           ) : (
             list.map((o) => {
               const on = sel.has(o.value)
@@ -92,7 +92,7 @@ export default function MultiSelect({ C, placeholder, options, selected, onChang
                   <span style={{ width: 18, height: 18, borderRadius: single ? '50%' : 5, border: `1.5px solid ${on ? C.brandBg : C.border}`, background: on ? C.brandBg : 'transparent', display: 'grid', placeItems: 'center', flexShrink: 0 }}>
                     {on && <Icon name="check" size={12} color="#fff" />}
                   </span>
-                  <span style={{ fontSize: 14, color: C.text }}>{o.label}{o.sub ? <span style={{ color: C.faint, fontSize: 12 }}> {o.sub}</span> : null}</span>
+                  <span style={{ fontSize: 15.5, color: C.text }}>{o.label}{o.sub ? <span style={{ color: C.faint, fontSize: 13.5 }}> {o.sub}</span> : null}</span>
                 </button>
               )
             })

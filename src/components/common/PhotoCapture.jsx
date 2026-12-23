@@ -203,13 +203,13 @@ export default function PhotoCapture({ folder = 'misc', multiple = true, value =
           would arrive as a surprise. The count now reads against the limit, and
           the trailing hint drops once there is no more room. */}
       {multiple && value.length > 0 && (
-        <div style={{ fontSize: 11.5, color: full ? C.tl : C.faint, marginTop: 7 }}>
+        <div style={{ fontSize: 13, color: full ? C.tl : C.faint, marginTop: 7 }}>
           {value.length}/{max} {value.length === 1 ? t.photoAdded : t.photosAdded}
           {full ? '' : ` · ${t.addMorePhotos}`}
         </div>
       )}
 
-      {err && <div style={{ color: C.red, fontSize: 13, marginTop: 8 }}>{err}</div>}
+      {err && <div style={{ color: C.red, fontSize: 14.5, marginTop: 8 }}>{err}</div>}
 
       {viewAt !== null && value[viewAt] && (
         <PhotoViewer
@@ -235,7 +235,7 @@ function btn(C, bg, fg, border) {
     border: `1px solid ${border || bg}`,
     borderRadius: 10,
     padding: '11px 12px',
-    fontSize: 14,
+    fontSize: 15.5,
     fontWeight: 600,
   }
 }

@@ -50,7 +50,7 @@ function dueStatus(due, hi) {
 // The heading colour follows the theme: the fixed slate it used to be was the
 // light theme's `faint`, and on the dark sheet it sat a step too bright.
 const thBase = {
-  padding: '11px 10px', fontSize: 10.5, fontWeight: 700,
+  padding: '11px 10px', fontSize: 11.5, fontWeight: 700,
   textTransform: 'uppercase', letterSpacing: '0.1em', textAlign: 'left',
 }
 const tdCell = { padding: '9px 10px', minWidth: 0 }
@@ -65,7 +65,7 @@ const RAIL = (C) => `${C.maroon}55`
 const cellInput = (C) => ({
   width: '100%', background: C.white, color: C.text,
   border: `1px solid ${C.border}`, borderRadius: 7,
-  padding: '6px 8px', fontSize: 13.5, fontWeight: 500, outline: 'none',
+  padding: '6px 8px', fontSize: 15, fontWeight: 500, outline: 'none',
 })
 
 // A password or a phone number reads as a code, the same way it does on the CCTV
@@ -504,7 +504,7 @@ export default function WifiServices() {
     <div>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between',
                     gap: 12, flexWrap: 'wrap', marginBottom: 12 }}>
-        <span style={{ fontSize: 12.5, color: C.faint, lineHeight: 1.5, flex: '1 1 260px' }}>
+        <span style={{ fontSize: 14, color: C.faint, lineHeight: 1.5, flex: '1 1 260px' }}>
           {hi
             ? 'हर प्रॉपर्टी का वाई-फ़ाई — सीधे यहीं बदलें, फिर सहेजें।'
             : 'The wifi at each property — edit in place, then save.'}
@@ -515,7 +515,7 @@ export default function WifiServices() {
         </Button>
       </div>
 
-      {err && <div style={{ color: C.red, fontSize: 13, marginBottom: 10 }}>{err}</div>}
+      {err && <div style={{ color: C.red, fontSize: 14.5, marginBottom: 10 }}>{err}</div>}
 
       {rows.length === 0 ? (
         <EmptyState
@@ -775,7 +775,7 @@ export default function WifiServices() {
                     {r.due_date && (
                       <span style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 6, marginTop: 5, flexWrap: 'wrap' }}>
                         <span style={{
-                          fontSize: 9.5, fontWeight: 700, letterSpacing: '0.04em',
+                          fontSize: 10.5, fontWeight: 700, letterSpacing: '0.04em',
                           color: C[st.color] || C.faint,
                           background: `${C[st.color] || C.faint}18`,
                           borderRadius: 999, padding: '2px 8px', whiteSpace: 'nowrap',
@@ -791,7 +791,7 @@ export default function WifiServices() {
                             title={hi ? 'बिल भरा — अगले महीने की तारीख़' : 'Paid — move to next month'}
                             style={{
                               display: 'inline-flex', alignItems: 'center', gap: 3,
-                              fontSize: 10, fontWeight: 800, letterSpacing: '0.03em',
+                              fontSize: 11, fontWeight: 800, letterSpacing: '0.03em',
                               color: C.green, background: C.gBg,
                               border: `1px solid ${C.green}55`, borderRadius: 999,
                               padding: '2px 8px', cursor: 'pointer', whiteSpace: 'nowrap',
@@ -892,7 +892,7 @@ export default function WifiServices() {
             </>
           )}
           {toast && (
-            <span style={{ fontSize: 13, fontWeight: 700, color: C.green,
+            <span style={{ fontSize: 14.5, fontWeight: 700, color: C.green,
                            display: 'inline-flex', alignItems: 'center', gap: 6 }}>
               <Icon name="check" size={15} color={C.green} /> {hi ? 'सहेज दिया' : 'Saved'}
             </span>

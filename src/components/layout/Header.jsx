@@ -50,10 +50,10 @@ export default function Header({ showBrand, onMenu }) {
         )}
         {showBrand && <BrandMark size={32} radius={9} />}
         <div style={{ minWidth: 0 }}>
-          <div style={{ fontWeight: 700, fontSize: 15, color: C.text, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', letterSpacing: '-0.01em' }}>
+          <div style={{ fontWeight: 700, fontSize: 16, color: C.text, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', letterSpacing: '-0.01em' }}>
             {personName(user, lang) || t.appName}
           </div>
-          {prop && <div style={{ fontSize: 12, color: C.tl }}>{prop}</div>}
+          {prop && <div style={{ fontSize: 13.5, color: C.tl }}>{prop}</div>}
         </div>
       </div>
 
@@ -93,5 +93,5 @@ const iconBtn = (C) => ({
 
 const avatar = (C) => ({
   width: 38, height: 38, borderRadius: '50%', background: C.maroonSoft, color: C.maroon,
-  display: 'grid', placeItems: 'center', fontSize: 13, fontWeight: 700, border: `1px solid ${C.border}`,
+  display: 'grid', placeItems: 'center', fontSize: 14.5, fontWeight: 700, border: `1px solid ${C.border}`,
 })

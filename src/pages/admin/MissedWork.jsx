@@ -82,7 +82,7 @@ export default function MissedWork({ lang, t, rows, periodLabel }) {
         <span style={{ fontSize: 22, fontWeight: 800, color: totalMissed ? C.red : C.green, fontVariantNumeric: 'tabular-nums' }}>
           {totalMissed}
         </span>
-        <span style={{ fontSize: 13, color: C.tl }}>
+        <span style={{ fontSize: 14.5, color: C.tl }}>
           {hi
             ? `बार काम नहीं हुआ — ${totalOwed} बार होना था, ${source.length} अलग काम, ${periodLabel}`
             : `missed of ${totalOwed} due · ${source.length} different jobs · ${periodLabel}`}
@@ -96,21 +96,21 @@ export default function MissedWork({ lang, t, rows, periodLabel }) {
             <Card key={g.key} style={{ padding: 0, overflow: 'hidden' }}>
               <div style={{ padding: '12px 14px', borderBottom: `1px solid ${C.border}`, boxShadow: `inset 3px 0 0 ${ink}` }}>
                 <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
-                  <span style={{ fontSize: 11.5, fontWeight: 800, letterSpacing: '0.1em', textTransform: 'uppercase', color: ink }}>
+                  <span style={{ fontSize: 13, fontWeight: 800, letterSpacing: '0.1em', textTransform: 'uppercase', color: ink }}>
                     {frequencyLabel(g.key, lang)}
                   </span>
-                  <span style={{ fontSize: 12.5, color: C.tl, fontVariantNumeric: 'tabular-nums' }}>
+                  <span style={{ fontSize: 14, color: C.tl, fontVariantNumeric: 'tabular-nums' }}>
                     {hi
                       ? `${g.expected} में से `
                       : `${g.expected} due · `}
-                    <b style={{ color: C.red, fontSize: 14 }}>{g.missed}</b>
+                    <b style={{ color: C.red, fontSize: 15.5 }}>{g.missed}</b>
                     {hi ? ' नहीं हुए' : ' missed'}
                   </span>
                 </div>
               </div>
 
               {/* header row, so the numbers below have names */}
-              <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) 92px 76px 20px', gap: 10, padding: '8px 14px', background: C.cardAlt, fontSize: 9.5, fontWeight: 700, color: C.faint, textTransform: 'uppercase', letterSpacing: '0.09em' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) 92px 76px 20px', gap: 10, padding: '8px 14px', background: C.cardAlt, fontSize: 10.5, fontWeight: 700, color: C.faint, textTransform: 'uppercase', letterSpacing: '0.09em' }}>
                 <span>{hi ? 'किसका काम' : 'Whose work'}</span>
                 <span style={{ textAlign: 'center' }}>{hi ? 'हुए' : 'Done'}</span>
                 <span style={{ textAlign: 'right' }}>{hi ? 'नहीं हुए' : 'Missed'}</span>
@@ -138,7 +138,7 @@ export default function MissedWork({ lang, t, rows, periodLabel }) {
                           {p.department && (
                             <span style={{ width: 7, height: 7, borderRadius: '50%', flexShrink: 0, background: DEPARTMENT_MAP[p.department]?.color || C.tl }} />
                           )}
-                          <span style={{ fontSize: 13.5, fontWeight: 700, color: C.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                          <span style={{ fontSize: 15, fontWeight: 700, color: C.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                             {p.name}
                           </span>
                         </span>
@@ -146,18 +146,18 @@ export default function MissedWork({ lang, t, rows, periodLabel }) {
                             department dot. No dot on the unassigned row, so no
                             indent either — otherwise it sits adrift of the name
                             above it. */}
-                        <span style={{ display: 'block', fontSize: 11, color: C.faint, marginTop: 2, paddingLeft: p.department ? 14 : 0 }}>
+                        <span style={{ display: 'block', fontSize: 12.5, color: C.faint, marginTop: 2, paddingLeft: p.department ? 14 : 0 }}>
                           {p.tasks.length} {hi ? 'काम' : (p.tasks.length === 1 ? 'job' : 'jobs')}
                           {p.department ? ` · ${deptName(p.department, lang)}` : ''}
                         </span>
                       </span>
                       <span style={{ textAlign: 'center' }}>
-                        <span style={{ display: 'block', fontSize: 12.5, color: C.tl, fontVariantNumeric: 'tabular-nums', marginBottom: 4 }}>
+                        <span style={{ display: 'block', fontSize: 14, color: C.tl, fontVariantNumeric: 'tabular-nums', marginBottom: 4 }}>
                           {p.done}/{p.expected}
                         </span>
                         <ProgressBar value={donePct} tone={donePct === 0 ? C.red : C.yellow} height={5} />
                       </span>
-                      <span style={{ fontSize: 15, fontWeight: 800, color: C.red, fontVariantNumeric: 'tabular-nums', textAlign: 'right' }}>
+                      <span style={{ fontSize: 16, fontWeight: 800, color: C.red, fontVariantNumeric: 'tabular-nums', textAlign: 'right' }}>
                         {p.missed}
                       </span>
                       <Icon name="chevronRight" size={15} color={C.faint} style={{ transform: open ? 'rotate(90deg)' : 'none' }} />
@@ -166,17 +166,17 @@ export default function MissedWork({ lang, t, rows, periodLabel }) {
                     {open && (
                       <div style={{ padding: '2px 14px 12px', display: 'grid', gap: 7 }}>
                         {p.tasks.map((r) => (
-                          <div key={r.task.id} style={{ display: 'flex', justifyContent: 'space-between', gap: 10, fontSize: 12.5, lineHeight: 1.45 }}>
+                          <div key={r.task.id} style={{ display: 'flex', justifyContent: 'space-between', gap: 10, fontSize: 14, lineHeight: 1.45 }}>
                             <span style={{ minWidth: 0 }}>
                               <span style={{ color: C.text }}>
                                 {hi && r.task.title_hi ? r.task.title_hi : r.task.title}
                               </span>
-                              <span style={{ display: 'flex', gap: 8, flexWrap: 'wrap', fontSize: 11, color: C.faint, marginTop: 1 }}>
+                              <span style={{ display: 'flex', gap: 8, flexWrap: 'wrap', fontSize: 12.5, color: C.faint, marginTop: 1 }}>
                                 <span>{propName(r.task.property, lang)}</span>
                                 {scheduleText(r.task, lang) && <span>{scheduleText(r.task, lang)}</span>}
                               </span>
                             </span>
-                            <span style={{ flexShrink: 0, fontSize: 11.5, color: C.red, fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>
+                            <span style={{ flexShrink: 0, fontSize: 13, color: C.red, fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>
                               {r.missed} {hi ? 'बार' : 'x'}
                             </span>
                           </div>
@@ -213,7 +213,7 @@ export function MissedByFrequency({ lang, rows }) {
   }).filter((b) => b.due > 0)
 
   if (!bands.length) {
-    return <p style={{ padding: '24px 0', textAlign: 'center', fontSize: 12.5, color: C.faint }}>{hi ? 'इस अवधि में कुछ नहीं आया' : 'Nothing was due in this period'}</p>
+    return <p style={{ padding: '24px 0', textAlign: 'center', fontSize: 14, color: C.faint }}>{hi ? 'इस अवधि में कुछ नहीं आया' : 'Nothing was due in this period'}</p>
   }
   return (
     <div style={{ display: 'grid', gap: 10, gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))' }}>
@@ -226,22 +226,22 @@ export function MissedByFrequency({ lang, rows }) {
             border: `1px solid ${C.border}`, borderRadius: 12, padding: '12px 13px',
             boxShadow: `inset 3px 0 0 ${ink}`, background: C.card, minWidth: 0,
           }}>
-            <div style={{ fontSize: 11.5, fontWeight: 800, letterSpacing: '0.08em', textTransform: 'uppercase', color: ink }}>
+            <div style={{ fontSize: 13, fontWeight: 800, letterSpacing: '0.08em', textTransform: 'uppercase', color: ink }}>
               {frequencyLabel(b.key, lang)}
             </div>
             <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, marginTop: 8 }}>
               <span style={{ fontSize: 28, fontWeight: 800, lineHeight: 1, fontVariantNumeric: 'tabular-nums', color: b.missed ? C.red : C.green }}>
                 {b.missed}
               </span>
-              <span style={{ fontSize: 12.5, fontWeight: 700, color: C.tl }}>{hi ? 'बार छूटा' : 'missed'}</span>
+              <span style={{ fontSize: 14, fontWeight: 700, color: C.tl }}>{hi ? 'बार छूटा' : 'missed'}</span>
             </div>
-            <div style={{ fontSize: 12, color: C.tl, marginTop: 6, fontVariantNumeric: 'tabular-nums' }}>
+            <div style={{ fontSize: 13.5, color: C.tl, marginTop: 6, fontVariantNumeric: 'tabular-nums' }}>
               {hi ? `${b.due} में से ${b.done} हुए` : `${b.done} of ${b.due} done`}
               {b.jobs > 0 && <span style={{ color: C.faint }}>{hi ? ` · ${b.jobs} काम` : ` · ${b.jobs} ${b.jobs === 1 ? 'job' : 'jobs'}`}</span>}
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 7, marginTop: 8 }}>
               <span style={{ flex: 1 }}><ProgressBar value={rate} tone={tone} height={6} /></span>
-              <span style={{ fontSize: 11.5, fontWeight: 800, color: C.text, fontVariantNumeric: 'tabular-nums' }}>{rate}%</span>
+              <span style={{ fontSize: 13, fontWeight: 800, color: C.text, fontVariantNumeric: 'tabular-nums' }}>{rate}%</span>
             </div>
           </div>
         )

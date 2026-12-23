@@ -153,14 +153,14 @@ export default function PlayerModal({ video, user, completed, preview = false, o
                   allowFullScreen
                 />
               ) : (
-                <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', color: '#fff', fontSize: 13 }}>
+                <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', color: '#fff', fontSize: 14.5 }}>
                   {hi ? 'वीडियो अभी नहीं जोड़ा गया' : 'No video linked yet'}
                 </div>
               )}
             </div>
           )}
           {video.youtube_id && (
-            <div style={{ fontSize: 12, color: C.tl, marginTop: 8, display: 'flex', alignItems: 'center', gap: 6 }}>
+            <div style={{ fontSize: 13.5, color: C.tl, marginTop: 8, display: 'flex', alignItems: 'center', gap: 6 }}>
               <Icon name="clock" size={13} color={C.tl} />
               {freeSeek
                 ? (hi ? 'अधिकतम गति 1.5x · पूरा वीडियो देख लिया — कहीं भी आगे-पीछे करें' : 'Max 1.5× · fully watched, seek anywhere')
@@ -169,7 +169,7 @@ export default function PlayerModal({ video, user, completed, preview = false, o
           )}
 
           {preview ? (
-            <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8, marginTop: 14, padding: '10px 12px', background: C.cardAlt, border: `1px solid ${C.border}`, borderRadius: 10, fontSize: 13, color: C.tl }}>
+            <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8, marginTop: 14, padding: '10px 12px', background: C.cardAlt, border: `1px solid ${C.border}`, borderRadius: 10, fontSize: 14.5, color: C.tl }}>
               <Icon name="eye" size={16} color={C.tl} />
               <span>{t.previewNote}</span>
             </div>
@@ -178,21 +178,21 @@ export default function PlayerModal({ video, user, completed, preview = false, o
               <Icon name="check" size={18} /> {hi ? 'यह वीडियो पूरा हो चुका है' : 'This video is complete'}
             </div>
           ) : qCount > 0 ? (
-            <div style={{ marginTop: 14, padding: '10px 12px', background: C.bBg, borderRadius: 10, fontSize: 13, color: C.blue, display: 'flex', gap: 8, alignItems: 'flex-start' }}>
+            <div style={{ marginTop: 14, padding: '10px 12px', background: C.bBg, borderRadius: 10, fontSize: 14.5, color: C.blue, display: 'flex', gap: 8, alignItems: 'flex-start' }}>
               <Icon name="warning" size={16} color={C.blue} />
               <span>{hi
                 ? `पूरा वीडियो देखें, फिर ${qCount} सवालों का टेस्ट दें। पास होने के लिए ${needed}/${qCount} सही चाहिए (60%)। पास न होने पर वीडियो दोबारा देखना होगा।`
                 : `Watch the full video, then take the ${qCount}-question test. You need ${needed}/${qCount} correct (60%) to pass — otherwise you'll rewatch and retry.`}</span>
             </div>
           ) : (
-            <div style={{ marginTop: 14, fontSize: 13, color: C.tl }}>
+            <div style={{ marginTop: 14, fontSize: 14.5, color: C.tl }}>
               {hi ? 'इस वीडियो के लिए अभी टेस्ट नहीं जोड़ा गया है।' : 'No assessment has been added for this video yet.'}
             </div>
           )}
 
           {/* watch progress — the assessment stays locked until the video is finished */}
           {!completed && isYouTube && !videoDone && (
-            <div style={{ marginTop: 10, display: 'flex', alignItems: 'center', gap: 8, fontSize: 12.5, color: C.tl }}>
+            <div style={{ marginTop: 10, display: 'flex', alignItems: 'center', gap: 8, fontSize: 14, color: C.tl }}>
               <Icon name="lock" size={14} color={C.tl} />
               {hi ? `असेसमेंट अनलॉक करने के लिए वीडियो पूरा देखें — ${Math.round(watched * 100)}% देखा` : `Watch the full video to unlock the assessment — ${Math.round(watched * 100)}% watched`}
             </div>
@@ -204,12 +204,12 @@ export default function PlayerModal({ video, user, completed, preview = false, o
       {phase === 'quiz' && (
         questions === null ? <Loader /> : (
           <div style={{ display: 'grid', gap: 16 }}>
-            <div style={{ fontSize: 13, color: C.tl }}>
+            <div style={{ fontSize: 14.5, color: C.tl }}>
               {hi ? `पास होने के लिए ${needed}/${qCount} सही चाहिए` : `Score ${needed}/${qCount} to pass`}
             </div>
             {questions.map((q, qi) => (
               <div key={q.id}>
-                <div style={{ fontWeight: 700, fontSize: 14.5, marginBottom: 8 }}>
+                <div style={{ fontWeight: 700, fontSize: 16, marginBottom: 8 }}>
                   {qi + 1}. {hi && q.question_hi ? q.question_hi : q.question}
                 </div>
                 <div style={{ display: 'grid', gap: 6 }}>
@@ -221,7 +221,7 @@ export default function PlayerModal({ video, user, completed, preview = false, o
                         key={o}
                         onClick={() => setAnswers((a) => ({ ...a, [q.id]: o }))}
                         style={{
-                          textAlign: 'left', padding: '10px 12px', borderRadius: 10, fontSize: 14,
+                          textAlign: 'left', padding: '10px 12px', borderRadius: 10, fontSize: 15.5,
                           border: `1.5px solid ${active ? C.maroon : C.border}`,
                           background: active ? C.maroonSoft : C.card,
                           color: active ? C.maroon : C.text, fontWeight: active ? 700 : 500,
@@ -234,7 +234,7 @@ export default function PlayerModal({ video, user, completed, preview = false, o
                 </div>
               </div>
             ))}
-            {err && <div style={{ color: C.red, fontSize: 13 }}>{err}</div>}
+            {err && <div style={{ color: C.red, fontSize: 14.5 }}>{err}</div>}
           </div>
         )
       )}
@@ -248,10 +248,10 @@ export default function PlayerModal({ video, user, completed, preview = false, o
           <div style={{ fontSize: 26, fontWeight: 800, color: result.passed ? C.green : C.red, fontVariantNumeric: 'tabular-nums' }}>
             {result.score}/{result.total}
           </div>
-          <div style={{ fontSize: 13, color: C.tl, marginTop: 2 }}>
+          <div style={{ fontSize: 14.5, color: C.tl, marginTop: 2 }}>
             {Math.round((result.score / result.total) * 100)}%
           </div>
-          <div style={{ fontSize: 14, color: C.text, marginTop: 12, fontWeight: 600 }}>
+          <div style={{ fontSize: 15.5, color: C.text, marginTop: 12, fontWeight: 600 }}>
             {result.passed
               ? (hi ? 'बधाई! यह वीडियो अब पूरा है।' : 'Passed! This video is now complete.')
               : (hi ? `पास होने के लिए 60% चाहिए। वीडियो दोबारा देखें और फिर टेस्ट दें।` : 'You need 60% to pass. Please rewatch the video, then take the test again.')}

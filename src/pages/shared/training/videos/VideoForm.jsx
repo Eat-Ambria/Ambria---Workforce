@@ -98,7 +98,7 @@ export default function VideoForm({ video, user, defaultDepartment, onClose, onS
           />
           {translating && <span style={{ position: 'absolute', right: 10, top: 11 }}><Spinner size={16} /></span>}
         </div>
-        <div style={{ fontSize: 12, marginTop: 5, color: translateErr ? C.red : C.tl, display: 'flex', alignItems: 'center', gap: 5 }}>
+        <div style={{ fontSize: 13.5, marginTop: 5, color: translateErr ? C.red : C.tl, display: 'flex', alignItems: 'center', gap: 5 }}>
           {translating ? (
             'Translating from English…'
           ) : translateErr ? (
@@ -130,11 +130,11 @@ export default function VideoForm({ video, user, defaultDepartment, onClose, onS
       {ytId ? (
         <img src={ytThumb(ytId)} alt="" style={{ width: '100%', borderRadius: 10, border: `1px solid ${C.border}` }} />
       ) : isEmbedUrl(form.youtube_url) ? (
-        <div style={{ fontSize: 12.5, color: C.tl }}>Embed URL will play directly in the player.</div>
+        <div style={{ fontSize: 14, color: C.tl }}>Embed URL will play directly in the player.</div>
       ) : form.youtube_url.trim() ? (
-        <div style={{ fontSize: 12.5, color: C.red }}>{t.videoUrlInvalid}</div>
+        <div style={{ fontSize: 14, color: C.red }}>{t.videoUrlInvalid}</div>
       ) : null}
-      {err && <div style={{ color: C.red, fontSize: 13, marginTop: 8 }}>{err}</div>}
+      {err && <div style={{ color: C.red, fontSize: 14.5, marginTop: 8 }}>{err}</div>}
     </Modal>
   )
 }

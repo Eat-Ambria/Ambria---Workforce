@@ -8,7 +8,7 @@ export default function PoweredBy({ light = false, style }) {
     <div
       style={{
         textAlign: 'center',
-        fontSize: 11.5,
+        fontSize: 13,
         letterSpacing: '0.02em',
         color: light ? 'rgba(255,255,255,0.72)' : C.faint,
         padding: '16px 16px calc(16px + env(safe-area-inset-bottom, 0px))',
@@ -20,7 +20,7 @@ export default function PoweredBy({ light = false, style }) {
       {/* Which build this phone is running. Small, but it is the only way to
           tell from a screenshot whether a fix has reached somebody yet. */}
       {import.meta.env.VITE_BUILD && (
-        <span style={{ display: 'block', fontSize: 10, marginTop: 2, opacity: 0.75 }}>
+        <span style={{ display: 'block', fontSize: 11, marginTop: 2, opacity: 0.75 }}>
           v {import.meta.env.VITE_BUILD}
         </span>
       )}
