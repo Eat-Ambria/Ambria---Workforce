@@ -154,7 +154,7 @@ export function PeriodBar({ C, hi, period, setPeriod, customFrom, setCustomFrom,
               style={{
                 flex: '1 1 auto', minWidth: 0, whiteSpace: 'nowrap',
                 padding: roomy ? '8px 16px' : '7px 5px', borderRadius: 9,
-                fontSize: roomy ? 13.5 : 11.5, fontWeight: on ? 700 : 600,
+                fontSize: roomy ? 15 : 13, fontWeight: on ? 700 : 600,
                 ...(on ? { background: C.card, color: C.maroon } : null),
                 '--seg-ink': C.tl, '--seg-hover': C.card, '--seg-hover-ink': C.text,
                 border: 'none', boxShadow: on ? C.shadow : 'none', cursor: 'pointer',
@@ -169,26 +169,26 @@ export function PeriodBar({ C, hi, period, setPeriod, customFrom, setCustomFrom,
       {period === 'custom' && (
         <div style={{ display: 'flex', gap: 10, alignItems: 'flex-end', flexWrap: 'wrap', marginBottom: 12 }}>
           <div style={{ flex: '1 1 150px', minWidth: 140 }}>
-            <div style={{ fontSize: 11.5, fontWeight: 600, color: C.tl, marginBottom: 4 }}>
+            <div style={{ fontSize: 13, fontWeight: 600, color: C.tl, marginBottom: 4 }}>
               {hi ? 'तारीख़ / से' : 'Date / from'}
             </div>
             <input
               type="date" max={today} value={customFrom}
               onChange={(e) => setCustomFrom(e.target.value)}
-              style={{ ...inputStyle(C), padding: '9px 11px', fontSize: 13 }}
+              style={{ ...inputStyle(C), padding: '9px 11px', fontSize: 14.5 }}
             />
           </div>
           <div style={{ flex: '1 1 150px', minWidth: 140 }}>
-            <div style={{ fontSize: 11.5, fontWeight: 600, color: C.tl, marginBottom: 4 }}>
+            <div style={{ fontSize: 13, fontWeight: 600, color: C.tl, marginBottom: 4 }}>
               {hi ? 'तक (वैकल्पिक)' : 'To (optional)'}
             </div>
             <input
               type="date" min={customFrom} max={today} value={customTo}
               onChange={(e) => setCustomTo(e.target.value)}
-              style={{ ...inputStyle(C), padding: '9px 11px', fontSize: 13 }}
+              style={{ ...inputStyle(C), padding: '9px 11px', fontSize: 14.5 }}
             />
           </div>
-          <div style={{ fontSize: 11.5, color: C.faint, flex: '1 1 190px', paddingBottom: 9, lineHeight: 1.5 }}>
+          <div style={{ fontSize: 13, color: C.faint, flex: '1 1 190px', paddingBottom: 9, lineHeight: 1.5 }}>
             {hi ? 'सिर्फ़ एक दिन देखना हो तो "तक" खाली छोड़ दें।' : 'Leave "to" empty to look at a single day.'}
           </div>
         </div>
@@ -203,7 +203,7 @@ export function VenuePicker({ C, hi, props, myProps, scopeAll, propId, setPropId
       value={propId}
       onChange={(e) => setPropId(e.target.value)}
       disabled={!props || (!scopeAll && myProps.length < 2)}
-      style={{ ...inputStyle(C), width: 'auto', minWidth: 180, padding: '8px 12px', fontSize: 13, borderRadius: 999 }}
+      style={{ ...inputStyle(C), width: 'auto', minWidth: 180, padding: '8px 12px', fontSize: 14.5, borderRadius: 999 }}
     >
       {scopeAll && <option value="">{hi ? 'सभी प्रॉपर्टी' : 'All properties'}</option>}
       {myProps.map((p) => (
@@ -222,14 +222,14 @@ export function ValetError({ C, hi, err }) {
     <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
       <Icon name="warning" size={18} color={C.red} />
       <div>
-        <div style={{ fontWeight: 700, fontSize: 14, color: C.text, marginBottom: 4 }}>
+        <div style={{ fontWeight: 700, fontSize: 15.5, color: C.text, marginBottom: 4 }}>
           {err.isSetup
             ? (hi ? 'वैले की तरफ़ सेटअप बाकी है' : 'The valet side is not set up yet')
             : (hi ? 'आँकड़े नहीं आ पाए' : 'Could not load the figures')}
         </div>
-        <div style={{ fontSize: 12.5, color: C.tl, lineHeight: 1.55 }}>{err.message}</div>
+        <div style={{ fontSize: 14, color: C.tl, lineHeight: 1.55 }}>{err.message}</div>
         {err.isSetup ? (
-          <div style={{ fontSize: 12, color: C.faint, marginTop: 6 }}>
+          <div style={{ fontSize: 13.5, color: C.faint, marginTop: 6 }}>
             {hi ? `कोड ${err.code} — दोबारा कोशिश करने से ठीक नहीं होगा, वैले टीम को बताएँ।`
                 : `Code ${err.code} — retrying will not fix this; tell the valet team.`}
           </div>
@@ -237,7 +237,7 @@ export function ValetError({ C, hi, err }) {
           // No Try-again button: the page already retries on its own every few
           // seconds and clears this card the moment one succeeds. A button that
           // does what is about to happen anyway is a control you have to explain.
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: C.faint, marginTop: 8 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13.5, color: C.faint, marginTop: 8 }}>
             <span style={{ width: 6, height: 6, borderRadius: '50%', background: C.yellow, flexShrink: 0 }} />
             {hi ? 'अपने आप दोबारा कोशिश हो रही है…' : 'Trying again on its own…'}
           </div>
@@ -304,7 +304,7 @@ export function LiveStamp({ C, hi, at, failed }) {
   return (
     <div style={{
       display: 'flex', alignItems: 'center', gap: 6, justifyContent: 'flex-end',
-      fontSize: 11.5, color: failed ? C.yellow : C.faint, marginBottom: 10,
+      fontSize: 13, color: failed ? C.yellow : C.faint, marginBottom: 10,
     }}>
       <span style={{
         width: 6, height: 6, borderRadius: '50%', flexShrink: 0,

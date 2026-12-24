@@ -5,7 +5,7 @@
 // venue-locked admin never sees another venue's functions.
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import ValetPlan, { planDates, slotKey } from './ValetPlan'
 import { light } from '../../constants/colors'
 import { VALET_MATRIX } from '../../constants/valetMatrix'
@@ -59,12 +59,12 @@ describe('ValetPlan', () => {
   it('shows the booking once, and the unbooked functions as such', () => {
     renderPlan()
     expect(screen.getByText(/Pushpanjali/)).toBeTruthy()
-    expect(screen.getByText('Outdoor / other')).toBeTruthy()
+    // outdoor catering is not a venue: no valet, not shown
+    expect(screen.queryByText('Outdoor / other')).toBeNull()
+    expect(screen.queryByTitle('Kapoor')).toBeNull()
     // each box: pax, then the valet time from the FP
     expect(screen.getByTitle('Sharma').textContent.replace(/\s+/g, ' ')).toBe('350paxfrom 7 PM✓ Booked')
     expect(screen.getByTitle('Gupta').textContent.replace(/\s+/g, ' ')).toBe('200paxfrom 5 PM')
-    // no valet time in the FP: just the pax, no time
-    expect(screen.getByTitle('Kapoor').textContent.replace(/\s+/g, ' ')).toBe('30pax')
     // the booked F&B function is not listed a second time; past 15 days is left out
     expect(screen.queryAllByTitle('SHARMA')).toHaveLength(0)
     expect(screen.queryByTitle('Late')).toBeNull()
@@ -72,9 +72,9 @@ describe('ValetPlan', () => {
 
   it('sums the fortnight at the top', () => {
     renderPlan()
-    expect(screen.getByText('Functions in the next 15 days').previousSibling.textContent).toBe('3')
+    expect(screen.getByText('Functions in the next 15 days').previousSibling.textContent).toBe('2')
     expect(screen.getByText('Valet booked', { selector: 'span[style*="display: block"]' }).previousSibling.textContent).toBe('1')
-    expect(screen.getByText('Valet still to book').previousSibling.textContent).toBe('2')
+    expect(screen.getByText('Valet still to book').previousSibling.textContent).toBe('1')
   })
 
   it('tapping a function shows its details, and Book valet opens the form prefilled', () => {
@@ -117,13 +117,13 @@ describe('ValetPlan', () => {
     const withPax = doc.write.mock.calls[0][0]
     expect(withPax).not.toContain('Gupta')   // no guest names on paper
     expect(withPax).toContain('200 pax')
-    expect(withPax).toContain('from 7 PM')   // valet start only
+    expect(withPax).toMatch(/from 7\u00a0PM/)   // valet start only
     expect(withPax).not.toContain('1 AM')
     expect(withPax).toContain('✓ Booked')
     fireEvent.click(screen.getByText('PDF without pax'))
     const noPax = doc.write.mock.calls[1][0]
     expect(noPax).not.toContain('Gupta')
-    expect(noPax).toContain('from 5 PM')
+    expect(noPax).toMatch(/from 5\u00a0PM/)
     expect(noPax).not.toMatch(/\d pax/)
     open.mockRestore()
   })
@@ -131,9 +131,13 @@ describe('ValetPlan', () => {
   it('steps between fortnights and opens past dates to look at, not to book', () => {
     const onStartChange = vi.fn()
     const past = { id: 'p1', date: '2026-12-10', time: '19:00', guest: 'Old', venue: 'Ambria Exotica', code: 'ex', pax: 120, paxFrom: 'lms', valetStart: '07:00 PM', valetEnd: '11:00 PM' }
-    renderPlan({ start: '2026-12-04', onStartChange, functions: [...functions, past] })
+    renderPlan({ start: '2026-12-04', onStartChange, onSaveStaff: vi.fn(), functions: [...functions, past] })
     expect(screen.getByText('Functions in these 15 days')).toBeTruthy()
-    expect(screen.getByText(/past dates — view only/)).toBeTruthy()
+    expect(screen.getByText(/past dates — no new bookings/)).toBeTruthy()
+    // staff numbers on a past date can still be changed
+    fireEvent.doubleClick(within(screen.getByTitle('Old').parentElement).getByText('Driver'))
+    expect(screen.getByText('Valet staff')).toBeTruthy()
+    fireEvent.click(screen.getByText('Cancel'))
     // the past function is there, and opens, but offers no booking
     fireEvent.click(screen.getByTitle('Old'))
     expect(screen.getByText('Valet not booked yet', { selector: 'div' })).toBeTruthy()
@@ -147,12 +151,106 @@ describe('ValetPlan', () => {
     expect(onStartChange).toHaveBeenLastCalledWith(TODAY)
   })
 
+  it('takes a custom date frame: From/To, 7/15/30 chips, arrows step by its length', () => {
+    const onStartChange = vi.fn()
+    const onDaysChange = vi.fn()
+    renderPlan({ start: TODAY, onStartChange, days: 7, onDaysChange })
+    expect(planDates(TODAY, 7)).toHaveLength(7)
+    expect(screen.getByText('Functions in the next 7 days')).toBeTruthy()
+    const end = screen.getByRole('button', { name: 'End date' })
+    expect(end.dataset.value).toBe('2026-12-25')
+    fireEvent.click(screen.getByText('30 days'))
+    expect(onDaysChange).toHaveBeenLastCalledWith(30)
+    // our own calendar: open it, pick the 28th
+    fireEvent.click(end)
+    const cal = screen.getByRole('dialog', { name: 'End date' })
+    expect(cal.querySelector('[data-day="2026-12-18"]').disabled).toBe(true)   // before From
+    fireEvent.click(cal.querySelector('[data-day="2026-12-28"]'))
+    expect(onDaysChange).toHaveBeenLastCalledWith(10)
+    fireEvent.click(screen.getByLabelText('Next 7 days'))
+    expect(onStartChange).toHaveBeenLastCalledWith('2026-12-26')
+  })
+
+  it('Key Man / Driver / Guard: a double-click opens a pop-up to change them', async () => {
+    const onSaveStaff = vi.fn(async () => true)
+    const onCreate = vi.fn()
+    const b = { ...booking, staff_breakdown: [{ role: 'Key Man', count: 2 }, { role: 'Driver', count: 8 }, { role: 'Guard', count: 2 }] }
+    renderPlan({ bookings: [b], onSaveStaff, onCreate, planStaff: {} })
+    // a booking: its saved counts
+    fireEvent.doubleClick(screen.getByLabelText('Driver: 8'))
+    expect(screen.getByText('Valet staff')).toBeTruthy()
+    fireEvent.change(screen.getByLabelText('Driver'), { target: { value: '10' } })
+    fireEvent.click(screen.getByLabelText('Guard +1'))
+    expect(screen.getByText('Total staff').nextSibling.textContent).toBe('15')
+    fireEvent.click(screen.getByText('Save'))
+    await vi.waitFor(() => expect(onSaveStaff).toHaveBeenLastCalledWith(expect.objectContaining({ booking: b }), [
+      { role: 'Key Man', count: 2 }, { role: 'Driver', count: 10 }, { role: 'Guard', count: 3 },
+    ]))
+    await vi.waitFor(() => expect(screen.queryByText('Valet staff')).toBeNull())
+    // Gupta at Exotica is not booked: the same pop-up, no booking form
+    const gupta = screen.getByTitle('Gupta').parentElement
+    fireEvent.doubleClick(within(gupta).getByText('Guard'))
+    fireEvent.change(screen.getByLabelText('Guard'), { target: { value: '3' } })
+    fireEvent.click(screen.getByText('Save'))
+    await vi.waitFor(() => expect(onSaveStaff).toHaveBeenCalledTimes(2))
+    const [entry, list] = onSaveStaff.mock.calls[1]
+    expect(entry.fn.id).toBe('f2')
+    expect(list.find((y) => y.role === 'Guard').count).toBe(3)
+    expect(onCreate).not.toHaveBeenCalled()
+  })
+
+  it('shows counts typed into an unbooked box, and prints them', () => {
+    const doc = { write: vi.fn(), close: vi.fn() }
+    const open = vi.spyOn(window, 'open').mockReturnValue({ document: doc, focus: vi.fn(), print: vi.fn() })
+    renderPlan({ planStaff: { f2: { fn_id: 'f2', key_man: 1, driver: 5, guard: 2 } } })
+    const gupta = screen.getByTitle('Gupta').parentElement
+    expect(within(gupta).getByLabelText('Driver: 5')).toBeTruthy()
+    fireEvent.click(screen.getByText('PDF without pax'))
+    const html = doc.write.mock.calls[0][0]
+    // full names, not K / D / G (by request)
+    expect(html).toContain('<i>Key Man</i><b>1</b>')
+    expect(html).toContain('<i>Driver</i><b>5</b>')
+    expect(html).toContain('<i>Guard</i><b>2</b>')
+    expect(html).not.toContain('K = Key Man')
+    open.mockRestore()
+  })
+
+  it('a function with no valet time in its FP: Add time saves one, and it shows', async () => {
+    const mehra = { id: 'f5', date: '2026-12-22', time: '18:30', guest: 'Mehra', venue: 'Ambria Exotica', code: 'ex', pax: 40, paxFrom: 'fnb', fpReady: false, valetStart: '', valetEnd: '' }
+    const onSaveTime = vi.fn().mockResolvedValue(true)
+    const { unmount } = renderPlan({ functions: [...functions, mehra], onSaveTime })
+    // FP time already there: no Add time on that box
+    expect(within(screen.getByTitle('Gupta').parentElement).queryByText('Add time')).toBeNull()
+    fireEvent.click(within(screen.getByTitle('Mehra').parentElement).getByText('Add time'))
+    // our own picker: tap 6 (PM is the default), then :15, then back to :00
+    fireEvent.click(screen.getByLabelText('6 PM'))
+    fireEvent.click(screen.getByLabelText(':15'))
+    expect(screen.getByText('6:15 PM')).toBeTruthy()
+    fireEvent.click(screen.getByLabelText(':00'))
+    fireEvent.click(screen.getByText('Save'))
+    await vi.waitFor(() => expect(onSaveTime).toHaveBeenCalled())
+    expect(onSaveTime.mock.calls[0][0].fn.id).toBe('f5')
+    expect(onSaveTime.mock.calls[0][1]).toBe('18:00')
+    unmount()
+    // once saved, the box shows it, staff stays the chart's suggestion, and the PDF prints it
+    const doc = { write: vi.fn(), close: vi.fn() }
+    const open = vi.spyOn(window, 'open').mockReturnValue({ document: doc, focus: vi.fn(), print: vi.fn() })
+    renderPlan({ functions: [...functions, mehra], onSaveTime, planStaff: { f5: { fn_id: 'f5', valet_start: '18:00', key_man: null, driver: null, guard: null } } })
+    const box = screen.getByTitle('Mehra').parentElement
+    expect(screen.getByTitle('Mehra').textContent.replace(/\s+/g, ' ')).toBe('40paxfrom 6 PM')
+    expect(within(box).getByText('Edit time')).toBeTruthy()
+    expect(within(box).getByLabelText(/^Driver: \d+$/)).toBeTruthy()
+    fireEvent.click(screen.getByText('PDF without pax'))
+    expect(doc.write.mock.calls[0][0]).toMatch(/from 6\u00a0PM/)
+    open.mockRestore()
+  })
+
   it('on a phone: compact stats, no "+" boxes, pax-only venue labels', () => {
     const mm = window.matchMedia
     window.matchMedia = () => ({ matches: true, addEventListener() {}, removeEventListener() {} })
     try {
       renderPlan()
-      expect(screen.getByText('To book').previousSibling.textContent).toBe('2')
+      expect(screen.getByText('To book').previousSibling.textContent).toBe('1')
       expect(screen.queryAllByLabelText('Add booking')).toHaveLength(0)
       // the venue label is just its pax, without the function count
       expect(screen.queryByText(/function/)).toBeNull()
@@ -161,11 +259,34 @@ describe('ValetPlan', () => {
     }
   })
 
-  it('outdoor functions cannot be booked here, and say where the pax came from', () => {
-    renderPlan()
-    fireEvent.click(screen.getByTitle('Kapoor'))
+  it('leaves outdoor catering out, and says where a pax came from', () => {
+    const mehra = { id: 'f5', date: '2026-12-22', time: '18:30', guest: 'Mehra', venue: 'Ambria Exotica', code: 'ex', pax: 40, paxFrom: 'fnb', fpReady: false, valetStart: '', valetEnd: '' }
+    renderPlan({ functions: [...functions, mehra] })
+    expect(screen.queryByTitle('Kapoor')).toBeNull()
+    fireEvent.click(screen.getByTitle('Mehra'))
     expect(screen.getByText(/from F&B — not found in LMS/)).toBeTruthy()
-    expect(screen.queryByText('Book valet')).toBeNull()
+  })
+
+  it('PDF: a busy day is one summary card, its functions listed on their own page', () => {
+    const many = [0, 1, 2, 3].map((i) => ({ id: `m${i}`, date: '2026-12-24', time: '19:00', guest: `M${i}`, venue: 'Ambria Exotica', code: 'ex', pax: 100, paxFrom: 'lms', valetStart: '07:00 PM' }))
+    const doc = { write: vi.fn(), close: vi.fn() }
+    const open = vi.spyOn(window, 'open').mockReturnValue({ document: doc, focus: vi.fn(), print: vi.fn() })
+    renderPlan({ functions: [...functions, ...many] })
+    fireEvent.click(screen.getByText('PDF with pax'))
+    const html = doc.write.mock.calls[0][0]
+    expect(html).toContain('<b>4</b> functions')
+    expect(html).toContain('see list 1 below')
+    expect(html).toMatch(/1\. Thu, 24 Dec · Exotica — 4 functions · 400 pax|1\. Thu 24 Dec · Exotica — 4 functions · 400 pax/)
+    expect((html.match(/<tr><td>\d<\/td>/g) || []).length).toBe(4)
+    expect(html).toContain('id="fit"')   // the grid shrinks to one page if it must
+    open.mockRestore()
+  })
+
+  it('leaves Janakpuri off the plan', () => {
+    const jpFn = { id: 'f6', date: '2026-12-22', time: '19:00', guest: 'Bansal', venue: 'Ambria Janakpuri', code: 'jp', pax: 80, paxFrom: 'lms', valetStart: '07:00 PM' }
+    renderPlan({ visibleProps: [PP, EX, { code: 'jp' }], functions: [...functions, jpFn] })
+    expect(screen.queryByText(/Janakpuri/)).toBeNull()
+    expect(screen.queryByTitle('Bansal')).toBeNull()
   })
 
   it('shows a venue-locked admin their own venue only', () => {

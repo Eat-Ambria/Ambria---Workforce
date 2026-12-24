@@ -907,3 +907,15 @@ Site-wide text bump: every literal `fontSize` in .jsx (not tests, not
 Equipment.jsx) was raised by a script — ≤10.5 → +1, 11–14.5 → +1.5,
 15–15.5 → +1, 16 and above unchanged. Expressions with Math./strings
 (e.g. BottomTabBar clamp) were left alone.
+
+### 2026-12-24 — Valet Plan: date frame, staff counts, one-page PDF
+Tab renamed "Valet Plan". From/To dates (our own `DatePicker`), 7/15/30-day
+chips, arrows step by the frame length (max 62 days). Outdoor/ODC and
+Janakpuri are left off the plan (`PLAN_SKIP`). Each box shows Key Man /
+Driver / Guard; a double-click opens a pop-up (− / + / type) — booked boxes
+save to `valet_bookings.staff_breakdown`, unbooked ones to the new
+`valet_plan_staff` table (SUPABASE-MIGRATION-VALET-PLAN-STAFF.sql); past
+dates editable for staff, still no booking. Valet time pop-up uses our own
+`TimePicker`. PDF: full staff names, fits one A4 landscape page (FIT_SCRIPT
+zooms the grid), a venue-day with more than 3 functions prints as one
+summary card with its functions listed on the next page.

@@ -16,7 +16,7 @@ import { useMediaQuery, useIsMobile } from '../../hooks/useMediaQuery'
 import { lmsVenueContracts, lmsContractsAge, lmsDateToIso, LMS_VENUE_BY_PROP, PROP_BY_LMS_VENUE, LMS_ALL_VENUES, VENUE_COLORS, VENUE_DOT_RING } from '../../lib/lms'
 import ValetAnalytics from './ValetAnalytics'
 import ValetRecords from './ValetRecords'
-import ValetPlan, { planDates } from './ValetPlan'
+import ValetPlan, { PLAN_DAYS, planDates } from './ValetPlan'
 import { loadFnbFunctions, withLmsPax } from '../../lib/fnbFp'
 
 const WEEKDAYS = ['S', 'M', 'T', 'W', 'T', 'F', 'S']
@@ -198,22 +198,91 @@ export default function Valet() {
   // First day of the plan's fifteen. Today by default; the date picker and the
   // arrows move it, past dates included, to look back at what was planned.
   const [planStart, setPlanStart] = useState(() => todayISO())
+  // how many days the plan shows from that start: 15 unless set otherwise
+  const [planDays, setPlanDays] = useState(PLAN_DAYS)
+  // Key Man / Driver / Guard typed into boxes not booked yet: fn_id -> row
+  const [planStaff, setPlanStaff] = useState({})
   // the latest request wins: stepping quickly through fortnights must not let
   // a slow earlier answer overwrite a later one
   const planReq = useRef(0)
   const loadPlan = useCallback(async () => {
     const req = ++planReq.current
-    const days = planDates(planStart)
+    const days = planDates(planStart, planDays)
     let q = supabase.from('valet_bookings').select('*')
       .gte('event_date', days[0]).lte('event_date', days[days.length - 1])
       .order('event_time', { ascending: true })
     if (!scopeAll) q = q.eq('property', user.property)
-    const { data } = await q
+    const [{ data }, staffRes] = await Promise.all([
+      q,
+      // a missing table (migration not run yet) just means no typed counts
+      supabase.from('valet_plan_staff').select('*')
+        .gte('event_date', days[0]).lte('event_date', days[days.length - 1])
+        .then((r) => r, () => ({ data: null })),
+    ])
     if (req !== planReq.current) return
     setPlanBookings(data || [])
+    setPlanStaff(Object.fromEntries((staffRes?.data || []).map((r) => [String(r.fn_id), r])))
     setPlanLoading(false)
-  }, [scopeAll, user, planStart])
+  }, [scopeAll, user, planStart, planDays])
   useEffect(() => { if (view === 'plan') loadPlan() }, [view, loadPlan])
+
+  // Key Man / Driver / Guard typed straight into a plan box: saves the new
+  // breakdown and its total on the booking, then re-reads the plan.
+  // A booked box saves into its booking; a box not booked yet saves into
+  // valet_plan_staff, one row per F&B function.
+  async function savePlanStaff(e, breakdown) {
+    const b = e.booking
+    const fail = async (error) => {
+      await confirm({
+        title: lang === 'hi' ? 'सेव नहीं हुआ' : 'Could not save',
+        message: !b && /valet_plan_staff/.test(error.message || '')
+          ? 'SUPABASE-MIGRATION-VALET-PLAN-STAFF.sql may not have been run yet.'
+          : error.message,
+        hideCancel: true, danger: false,
+      })
+      return false
+    }
+    if (b) {
+      const total = breakdown.reduce((s, x) => s + (Number(x.count) || 0), 0)
+      const { error } = await supabase.from('valet_bookings')
+        .update({ staff_breakdown: breakdown, staff_total: total }).eq('id', b.id)
+      if (error) return fail(error)
+      setPlanBookings((list) => list.map((x) => (x.id === b.id ? { ...x, staff_breakdown: breakdown, staff_total: total } : x)))
+      load()
+      return true
+    }
+    const get = (role) => breakdown.find((x) => x.role === role)?.count ?? null
+    const row = {
+      fn_id: String(e.fn.id), property: e.venue.code, event_date: e.iso,
+      key_man: get('Key Man'), driver: get('Driver'), guard: get('Guard'), updated_at: new Date().toISOString(),
+    }
+    const { error } = await supabase.from('valet_plan_staff').upsert(row, { onConflict: 'fn_id' })
+    if (error) return fail(error)
+    setPlanStaff((m) => ({ ...m, [row.fn_id]: { ...m[row.fn_id], ...row } }))
+    return true
+  }
+
+  // A valet start typed by hand for a function whose FP has none ("19:00"),
+  // or null to clear it. Same row as the typed staff counts.
+  async function savePlanTime(e, time) {
+    const row = {
+      fn_id: String(e.fn.id), property: e.venue.code, event_date: e.iso,
+      valet_start: time || null, updated_at: new Date().toISOString(),
+    }
+    const { error } = await supabase.from('valet_plan_staff').upsert(row, { onConflict: 'fn_id' })
+    if (error) {
+      await confirm({
+        title: lang === 'hi' ? 'सेव नहीं हुआ' : 'Could not save',
+        message: /valet_start/.test(error.message || '')
+          ? 'SUPABASE-MIGRATION-VALET-PLAN-TIME.sql may not have been run yet.'
+          : error.message,
+        hideCancel: true, danger: false,
+      })
+      return false
+    }
+    setPlanStaff((m) => ({ ...m, [row.fn_id]: { ...m[row.fn_id], ...row } }))
+    return true
+  }
 
   // Cancel a booking from the 15-Day Plan's detail window. Asks first; says so
   // if the delete fails instead of quietly leaving it booked. True once gone.
@@ -436,7 +505,7 @@ export default function Valet() {
           { key: 'calendar', label: t.calendar },
           // Venues down the side, the next 15 days across — pax, timing and
           // valet staff per function, the way the F&B prospectus reads.
-          { key: 'plan', label: lang === 'hi' ? '15 दिन का प्लान' : '15-Day Plan' },
+          { key: 'plan', label: lang === 'hi' ? 'वैले प्लान' : 'Valet Plan' },
           { key: 'calculator', label: t.calculator },
           // These two read the LIVE valet parking system — a different
           // Supabase project. Everything above them is our own bookings table.
@@ -456,11 +525,13 @@ export default function Valet() {
           C={C} lang={lang} today={today} maxDate={maxDate}
           visibleProps={visibleProps} scopeAll={scopeAll}
           start={planStart} onStartChange={setPlanStart}
+          days={planDays} onDaysChange={setPlanDays}
           bookings={planBookings} loading={planLoading}
           functions={planFns} fnLoading={fnbLoading || lmsLoading} fnError={fnbError}
           matrix={matrix} valetById={valetById}
           onEditBooking={(b) => openEdit(b, true)}
           onCancelBooking={cancelPlanBooking}
+          onSaveStaff={savePlanStaff} onSaveTime={savePlanTime} planStaff={planStaff}
           onCreate={(iso, prefill) => openCreate(iso, prefill, true)}
         />
       ) : view === 'calculator' ? (
@@ -503,7 +574,7 @@ export default function Valet() {
               variant="primary"
               onClick={exportUpcoming}
               disabled={exporting}
-              style={{ marginLeft: 'auto', padding: '9px 14px', minHeight: 40, fontSize: 13, whiteSpace: 'nowrap' }}
+              style={{ marginLeft: 'auto', padding: '9px 14px', minHeight: 40, fontSize: 14.5, whiteSpace: 'nowrap' }}
             >
               {exporting ? <Spinner size={15} color="#fff" /> : <Icon name="download" size={15} color="#fff" />}
               {t.exportPdf}
@@ -535,7 +606,7 @@ export default function Valet() {
                 {/* only venues that have their own colour — a venue the CRM does not
                     know (no LMS id) would otherwise borrow another venue's hue */}
                 {visibleProps.filter((pr) => VENUE_COLORS[pr.code]).map((pr) => (
-                  <span key={pr.code} style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 12, color: C.tl }}>
+                  <span key={pr.code} style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 13.5, color: C.tl }}>
                     <span style={{ width: 9, height: 9, borderRadius: '50%', background: VENUE_COLORS[pr.code], boxShadow: `inset 0 0 0 1px ${VENUE_DOT_RING}`, flexShrink: 0 }} />
                     {propName(pr.code, lang)}
                   </span>
@@ -543,11 +614,11 @@ export default function Valet() {
               </div>
             ) : <span />}
             {lmsLoading ? (
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12, color: C.tl, marginLeft: 'auto' }}>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13.5, color: C.tl, marginLeft: 'auto' }}>
                 <Spinner size={13} /> {t.loadingEvents}
               </span>
             ) : (
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12, color: lmsError ? C.red : C.faint, marginLeft: 'auto' }}>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13.5, color: lmsError ? C.red : C.faint, marginLeft: 'auto' }}>
                 {lmsError ? <><Icon name="warning" size={13} color={C.red} /> {t.eventsLoadFailed}</>
                   : lmsSyncing ? <><Spinner size={13} /> {t.syncing}</>
                   : <><Icon name="check" size={12} color={C.green} /> {syncedAgoLabel(lmsAge, t)}</>}
@@ -562,7 +633,7 @@ export default function Valet() {
               {/* weekday header */}
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: isMobile ? 4 : 6, marginBottom: 6 }}>
                 {weekdays(lang).map((w, i) => (
-                  <div key={i} style={{ textAlign: 'center', fontSize: 11.5, fontWeight: 700, color: C.faint, letterSpacing: '0.02em' }}>{w}</div>
+                  <div key={i} style={{ textAlign: 'center', fontSize: 13, fontWeight: 700, color: C.faint, letterSpacing: '0.02em' }}>{w}</div>
                 ))}
               </div>
               {/* day grid */}
@@ -620,7 +691,7 @@ export default function Valet() {
                           on every venue colour in both themes. Today is still
                           marked: it keeps the maroon border and the bold weight. */}
                       <span style={{
-                        fontSize: 14,
+                        fontSize: 15.5,
                         fontWeight: isToday ? 800 : 600,
                         color: isToday && !bookedVenues.length ? C.maroon : C.text,
                       }}>
@@ -631,7 +702,7 @@ export default function Valet() {
                           yellow bands fought the colours it was labelling. Two
                           bookings still say so, in ink rather than brand fill. */}
                       {list.length > 1 && (
-                        <span style={{ fontSize: 10, fontWeight: 800, color: C.tl, lineHeight: 1.4 }}>
+                        <span style={{ fontSize: 11, fontWeight: 800, color: C.tl, lineHeight: 1.4 }}>
                           {list.length}
                         </span>
                       )}
@@ -803,7 +874,7 @@ function MonthPicker({ C, lang, month, onPick }) {
                   onClick={() => { onPick({ y: year, m }); setOpen(false) }}
                   style={{
                     padding: '11px 0', borderRadius: 10, cursor: 'pointer',
-                    fontSize: 13, fontWeight: on ? 800 : 600,
+                    fontSize: 14.5, fontWeight: on ? 800 : 600,
                     background: on ? C.brandBg : 'transparent',
                     color: on ? '#fff' : C.text,
                     // The current month keeps a ring when it is not the selected
@@ -864,7 +935,7 @@ function DayModal({ C, t, date, list, lmsList = [], lmsError = '', lmsCount, sco
       footer={
         noNewBookings
           ? (
-            <div style={{ fontSize: 13, color: C.tl, textAlign: 'center', width: '100%' }}>
+            <div style={{ fontSize: 14.5, color: C.tl, textAlign: 'center', width: '100%' }}>
               {isPast
                 ? (t.pastDateNoBooking || "Past date — bookings can't be added.")
                 : (lang === 'hi'
@@ -873,7 +944,7 @@ function DayModal({ C, t, date, list, lmsList = [], lmsError = '', lmsCount, sco
             </div>
           )
           : allBooked
-            ? <div style={{ fontSize: 13, color: C.tl, textAlign: 'center', width: '100%' }}>{t.dateFullyBooked}</div>
+            ? <div style={{ fontSize: 14.5, color: C.tl, textAlign: 'center', width: '100%' }}>{t.dateFullyBooked}</div>
             : null
       }
     >
@@ -883,7 +954,7 @@ function DayModal({ C, t, date, list, lmsList = [], lmsError = '', lmsCount, sco
         // section under it, and a 130px "nothing here" pushed that off a phone.
         <div style={{
           display: 'flex', alignItems: 'center', gap: 8, padding: '12px 14px', borderRadius: 12,
-          background: C.cardAlt, border: `1px dashed ${C.borderStrong}`, fontSize: 13.5, color: C.tl,
+          background: C.cardAlt, border: `1px dashed ${C.borderStrong}`, fontSize: 15, color: C.tl,
         }}>
           <Icon name="calendar" size={16} color={C.faint} /> {t.noBookings}
         </div>
@@ -956,13 +1027,13 @@ function LmsVenuePanel({ C, t, date, list = [], booked = [], error = '', isPast 
       </SubHead>
 
       {error ? (
-        <div style={{ background: C.rBg, color: C.red, fontSize: 12.5, borderRadius: 10, padding: '9px 12px' }}>
+        <div style={{ background: C.rBg, color: C.red, fontSize: 14, borderRadius: 10, padding: '9px 12px' }}>
           {error}. Make sure the <b>lms-proxy</b> function is deployed.
         </div>
       ) : open.length === 0 && hidden > 0 ? (
         // Not "no events" — every one of them has a booking, which is a
         // different thing and the thing somebody wants to know.
-        <div style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 13, color: C.green }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 14.5, color: C.green }}>
           <Icon name="check" size={15} color={C.green} />
           {lang === 'hi'
             ? `सभी ${hidden} इवेंट की बुकिंग हो चुकी है`
@@ -970,9 +1041,9 @@ function LmsVenuePanel({ C, t, date, list = [], booked = [], error = '', isPast 
         </div>
       ) : list.length === 0 ? (
         <div>
-          <div style={{ fontSize: 13, color: C.tl }}>{t.noLmsEvents}</div>
+          <div style={{ fontSize: 14.5, color: C.tl }}>{t.noLmsEvents}</div>
           {typeof loadedCount === 'number' && loadedCount > 0 && (
-            <div style={{ fontSize: 11.5, color: C.faint, marginTop: 5, lineHeight: 1.45 }}>
+            <div style={{ fontSize: 13, color: C.faint, marginTop: 5, lineHeight: 1.45 }}>
               {t.lmsLoadedNote.replace('{n}', loadedCount)}
             </div>
           )}
@@ -982,7 +1053,7 @@ function LmsVenuePanel({ C, t, date, list = [], booked = [], error = '', isPast 
           {/* A quiet line, not a badge: it explains why the list is shorter than
               the CRM's own count without competing with the events themselves. */}
           {hidden > 0 && (
-            <div style={{ fontSize: 11.5, color: C.faint }}>
+            <div style={{ fontSize: 13, color: C.faint }}>
               {lang === 'hi'
                 ? `${hidden} इवेंट की बुकिंग हो चुकी है, इसलिए यहाँ नहीं दिख रहे`
                 : `${hidden} already booked, so not listed here`}
@@ -990,8 +1061,8 @@ function LmsVenuePanel({ C, t, date, list = [], booked = [], error = '', isPast 
           )}
           {open.map((c) => (
             <div key={c.rowId} style={{ background: C.cardAlt, border: `1px solid ${C.border}`, borderRadius: 12, padding: 12 }}>
-              <div style={{ fontWeight: 700, fontSize: 14.5, color: C.text, overflowWrap: 'anywhere' }}>{c.customer || c.functionType || 'Venue event'}</div>
-              <div style={{ fontSize: 12.5, color: C.tl, marginTop: 5, display: 'flex', flexWrap: 'wrap', gap: '4px 12px' }}>
+              <div style={{ fontWeight: 700, fontSize: 16, color: C.text, overflowWrap: 'anywhere' }}>{c.customer || c.functionType || 'Venue event'}</div>
+              <div style={{ fontSize: 14, color: C.tl, marginTop: 5, display: 'flex', flexWrap: 'wrap', gap: '4px 12px' }}>
                 {c.time && <Meta C={C} icon="clock" text={fmtTime(c.time)} />}
                 {c.guests != null && <Meta C={C} icon="team" text={`${c.guests} pax`} />}
                 {c.functionType && <Meta C={C} icon="star" text={String(c.functionType)} />}
@@ -1003,7 +1074,7 @@ function LmsVenuePanel({ C, t, date, list = [], booked = [], error = '', isPast 
                 <Button
                   variant="soft"
                   onClick={() => onCreateFrom(prefillFrom(c))}
-                  style={{ marginTop: 10, padding: '8px 14px', minHeight: 40, fontSize: 13 }}
+                  style={{ marginTop: 10, padding: '8px 14px', minHeight: 40, fontSize: 14.5 }}
                 >
                   <Icon name="plus" size={15} color={C.maroon} /> {t.valetBooking}
                 </Button>
@@ -1029,9 +1100,9 @@ function BookingCard({ C, t, lang, b, scopeAll, matrix, valetById = {}, busy, on
     <Card style={{ padding: 14 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 }}>
         <div style={{ minWidth: 0, flex: 1 }}>
-          <div style={{ fontWeight: 700, fontSize: 15, color: C.text, overflowWrap: 'anywhere' }}>{b.customer_name || '—'}</div>
+          <div style={{ fontWeight: 700, fontSize: 16, color: C.text, overflowWrap: 'anywhere' }}>{b.customer_name || '—'}</div>
           {scopeAll && (
-            <div style={{ fontSize: 12.5, fontWeight: 600, color: C.tl, marginTop: 3, display: 'flex', alignItems: 'center', gap: 4 }}>
+            <div style={{ fontSize: 14, fontWeight: 600, color: C.tl, marginTop: 3, display: 'flex', alignItems: 'center', gap: 4 }}>
               <Icon name="pin" size={13} color={C.tl} /> {propName(b.property, lang)}
             </div>
           )}
@@ -1076,7 +1147,7 @@ function BookingCard({ C, t, lang, b, scopeAll, matrix, valetById = {}, busy, on
       {(breakdown || total != null) && (
         <div style={{ marginTop: 12, background: C.cardAlt, border: `1px solid ${C.border}`, borderRadius: 10, padding: '10px 12px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-            <span style={{ fontSize: 13, fontWeight: 700, color: C.tl }}>{t.staffNeeded}</span>
+            <span style={{ fontSize: 14.5, fontWeight: 700, color: C.tl }}>{t.staffNeeded}</span>
             <span style={{ fontSize: 20, fontWeight: 800, color: C.maroon, fontVariantNumeric: 'tabular-nums', lineHeight: 1 }}>{total ?? 0}</span>
           </div>
           {breakdown && (
@@ -1089,7 +1160,7 @@ function BookingCard({ C, t, lang, b, scopeAll, matrix, valetById = {}, busy, on
         </div>
       )}
 
-      {b.notes && <p style={{ fontSize: 13, color: C.tl, marginTop: 10, lineHeight: 1.5, overflowWrap: 'anywhere' }}>{b.notes}</p>}
+      {b.notes && <p style={{ fontSize: 14.5, color: C.tl, marginTop: 10, lineHeight: 1.5, overflowWrap: 'anywhere' }}>{b.notes}</p>}
     </Card>
   )
 }
@@ -1105,10 +1176,10 @@ function SubHead({ C, icon, count, children }) {
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
       <Icon name={icon} size={16} color={C.maroon} />
-      <span style={{ fontSize: 14, fontWeight: 800, color: C.text }}>{children}</span>
+      <span style={{ fontSize: 15.5, fontWeight: 800, color: C.text }}>{children}</span>
       {count != null && (
         <span style={{
-          fontSize: 11.5, fontWeight: 800, color: C.tl, background: C.cardAlt,
+          fontSize: 13, fontWeight: 800, color: C.tl, background: C.cardAlt,
           border: `1px solid ${C.border}`, borderRadius: 999, padding: '1px 8px',
           fontVariantNumeric: 'tabular-nums',
         }}>
@@ -1121,7 +1192,7 @@ function SubHead({ C, icon, count, children }) {
 
 function Meta({ C, icon, text }) {
   return (
-    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 13, color: C.tl, minWidth: 0, overflowWrap: 'anywhere' }}>
+    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 14.5, color: C.tl, minWidth: 0, overflowWrap: 'anywhere' }}>
       <Icon name={icon} size={14} color={C.tl} style={{ flexShrink: 0 }} /> {text}
     </span>
   )
@@ -1142,7 +1213,7 @@ function StaffBreakdown({ C, result }) {
             }}>
               <span style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 3, background: C.brandBg, opacity: on ? 1 : 0.15 }} />
               <div style={{ fontSize: 26, fontWeight: 800, lineHeight: 1, letterSpacing: '-0.02em', color: on ? C.text : C.faint, fontVariantNumeric: 'tabular-nums' }}>{b.count}</div>
-              <div style={{ fontSize: 12.5, color: C.tl, fontWeight: 600, marginTop: 6, overflowWrap: 'anywhere' }}>{b.role}</div>
+              <div style={{ fontSize: 14, color: C.tl, fontWeight: 600, marginTop: 6, overflowWrap: 'anywhere' }}>{b.role}</div>
             </div>
           )
         })}
@@ -1338,7 +1409,7 @@ function CreateModal({ C, t, lang, user, visibleProps, defaultProp, date, minDat
       }
     >
       {noneAvailable && (
-        <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8, background: C.rBg, color: C.red, fontSize: 13, fontWeight: 600, borderRadius: 10, padding: '10px 12px', marginBottom: 14 }}>
+        <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8, background: C.rBg, color: C.red, fontSize: 14.5, fontWeight: 600, borderRadius: 10, padding: '10px 12px', marginBottom: 14 }}>
           <Icon name="warning" size={15} color={C.red} style={{ flexShrink: 0, marginTop: 1 }} />
           {t.dateFullyBooked}
         </div>
@@ -1364,7 +1435,7 @@ function CreateModal({ C, t, lang, user, visibleProps, defaultProp, date, minDat
       </div>
 
       {guestsOver && (
-        <div style={{ color: C.red, fontSize: 12.5, fontWeight: 600, marginTop: -6, marginBottom: 12 }}>
+        <div style={{ color: C.red, fontSize: 14, fontWeight: 600, marginTop: -6, marginBottom: 12 }}>
           {t.guestLimitExceeded}
         </div>
       )}
@@ -1416,7 +1487,7 @@ function CreateModal({ C, t, lang, user, visibleProps, defaultProp, date, minDat
         </select>
         {/* An empty dropdown looks broken. Say what is actually missing. */}
         {valetVendors.length === 0 && (
-          <span style={{ display: 'block', fontSize: 11.5, color: C.faint, marginTop: 5, lineHeight: 1.45 }}>
+          <span style={{ display: 'block', fontSize: 13, color: C.faint, marginTop: 5, lineHeight: 1.45 }}>
             {t.noValetStaffHint}
           </span>
         )}
@@ -1428,7 +1499,7 @@ function CreateModal({ C, t, lang, user, visibleProps, defaultProp, date, minDat
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 10 }}>
             <span style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
               <Icon name="valet" size={18} color={C.maroon} />
-              <span style={{ fontSize: 14, fontWeight: 700, color: C.text }}>{t.staffNeeded}</span>
+              <span style={{ fontSize: 15.5, fontWeight: 700, color: C.text }}>{t.staffNeeded}</span>
             </span>
             {/* A real button, not bare text: it was a 16px-tall tap target. */}
             <button
@@ -1437,7 +1508,7 @@ function CreateModal({ C, t, lang, user, visibleProps, defaultProp, date, minDat
                 display: 'inline-flex', alignItems: 'center', gap: 5, flexShrink: 0,
                 minHeight: 36, padding: '6px 12px', borderRadius: 999,
                 background: C.maroonSoft, color: C.maroon, border: 'none',
-                fontSize: 12.5, fontWeight: 700, cursor: 'pointer',
+                fontSize: 14, fontWeight: 700, cursor: 'pointer',
               }}
             >
               {!editStaff && <Icon name="edit" size={14} color={C.maroon} />}
@@ -1462,7 +1533,7 @@ function CreateModal({ C, t, lang, user, visibleProps, defaultProp, date, minDat
                   aria-pressed={on}
                   style={{
                     flex: 1, minHeight: 36, padding: '7px 10px', borderRadius: 999, whiteSpace: 'nowrap',
-                    fontSize: 13, fontWeight: on ? 700 : 600,
+                    fontSize: 14.5, fontWeight: on ? 700 : 600,
                     background: on ? C.brandBg : 'transparent',
                     color: on ? '#fff' : C.tl,
                     border: 'none', cursor: 'pointer',
@@ -1484,7 +1555,7 @@ function CreateModal({ C, t, lang, user, visibleProps, defaultProp, date, minDat
                       value={x.count}
                       style={{ ...inputStyle(C), textAlign: 'center', fontSize: 20, fontWeight: 800, padding: '6px 4px' }}
                     />
-                    <div style={{ fontSize: 13, color: C.tl, fontWeight: 600, marginTop: 6 }}>{x.role}</div>
+                    <div style={{ fontSize: 14.5, color: C.tl, fontWeight: 600, marginTop: 6 }}>{x.role}</div>
                   </div>
                 ))}
               </div>
@@ -1502,7 +1573,7 @@ function CreateModal({ C, t, lang, user, visibleProps, defaultProp, date, minDat
           {heavy && (
             <div style={{
               display: 'flex', alignItems: 'flex-start', gap: 7, marginTop: 10,
-              fontSize: 11.5, lineHeight: 1.5,
+              fontSize: 13, lineHeight: 1.5,
               color: manual ? C.faint : C.tl,
               background: manual ? 'transparent' : C.yBg,
               border: `1px solid ${manual ? 'transparent' : `${C.yellow}55`}`,
@@ -1525,10 +1596,10 @@ function CreateModal({ C, t, lang, user, visibleProps, defaultProp, date, minDat
           )}
 
           {manual && !editStaff && (
-            <div style={{ fontSize: 11.5, color: C.maroon, fontWeight: 600, marginTop: 8 }}>{t.staffOverridden}</div>
+            <div style={{ fontSize: 13, color: C.maroon, fontWeight: 600, marginTop: 8 }}>{t.staffOverridden}</div>
           )}
           {!manual && alloc?.extrapolated && (
-            <div style={{ fontSize: 11.5, color: C.tl, marginTop: 8 }}>
+            <div style={{ fontSize: 13, color: C.tl, marginTop: 8 }}>
               {lang === 'hi'
                 ? 'अनुमान — स्टाफ़ टेबल से ज़्यादा मेहमान; संख्या बढ़ाकर निकाली गई।'
                 : 'Estimated — beyond the staffing table; numbers scaled up.'}
@@ -1543,7 +1614,7 @@ function CreateModal({ C, t, lang, user, visibleProps, defaultProp, date, minDat
 
       {/* Boxed, so a failed save is noticed at the bottom of a long form. */}
       {err && (
-        <div role="alert" style={{ display: 'flex', alignItems: 'flex-start', gap: 8, background: C.rBg, color: C.red, fontSize: 13, fontWeight: 600, borderRadius: 10, padding: '10px 12px' }}>
+        <div role="alert" style={{ display: 'flex', alignItems: 'flex-start', gap: 8, background: C.rBg, color: C.red, fontSize: 14.5, fontWeight: 600, borderRadius: 10, padding: '10px 12px' }}>
           <Icon name="warning" size={15} color={C.red} style={{ flexShrink: 0, marginTop: 1 }} />
           {err}
         </div>
@@ -1665,7 +1736,7 @@ function Calculator({ C, t, lang, visibleProps, defaultProp, matrix, canEdit, on
         gridTemplateColumns: wideCalc ? 'minmax(0, 5fr) minmax(0, 7fr)' : 'minmax(0, 1fr)',
       }}>
         <Card>
-          <div style={{ fontSize: 13, color: C.tl, marginBottom: 12, lineHeight: 1.45 }}>
+          <div style={{ fontSize: 14.5, color: C.tl, marginBottom: 12, lineHeight: 1.45 }}>
             {hi ? 'प्रॉपर्टी और मेहमानों की गिनती से वैले स्टाफ़ का अनुमान' : 'Estimate valet staff by property and guest count'}
           </div>
           <div style={{ display: 'flex', gap: 10 }}>
@@ -1683,7 +1754,7 @@ function Calculator({ C, t, lang, visibleProps, defaultProp, matrix, canEdit, on
             </div>
           </div>
           {guestsOver && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: 7, color: C.red, fontSize: 12.5, fontWeight: 600, marginTop: -4 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 7, color: C.red, fontSize: 14, fontWeight: 600, marginTop: -4 }}>
               <Icon name="warning" size={14} color={C.red} /> {t.guestLimitExceeded}
             </div>
           )}
@@ -1692,14 +1763,14 @@ function Calculator({ C, t, lang, visibleProps, defaultProp, matrix, canEdit, on
         {result ? (
           <Card>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 12, flexWrap: 'wrap' }}>
-              <span style={{ fontWeight: 800, fontSize: 15, color: C.text, minWidth: 0 }}>{result.property}</span>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 600, color: C.tl, background: C.cardAlt, border: `1px solid ${C.border}`, borderRadius: 999, padding: '4px 11px', whiteSpace: 'nowrap' }}>
+              <span style={{ fontWeight: 800, fontSize: 16, color: C.text, minWidth: 0 }}>{result.property}</span>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 14.5, fontWeight: 600, color: C.tl, background: C.cardAlt, border: `1px solid ${C.border}`, borderRadius: 999, padding: '4px 11px', whiteSpace: 'nowrap' }}>
                 <Icon name="team" size={14} color={C.tl} /> {guests} {hi ? 'मेहमान' : 'guests'}
               </span>
             </div>
 
             {result.extrapolated && (
-              <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8, background: C.yBg, color: C.text, fontSize: 12.5, lineHeight: 1.45, borderRadius: 10, padding: '9px 12px', marginBottom: 12 }}>
+              <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8, background: C.yBg, color: C.text, fontSize: 14, lineHeight: 1.45, borderRadius: 10, padding: '9px 12px', marginBottom: 12 }}>
                 <Icon name="info" size={15} color={C.yellow} style={{ flexShrink: 0, marginTop: 1 }} />
                 {hi
                   ? 'अनुमान — मेहमानों की गिनती स्टाफ़ टेबल से ज़्यादा है; संख्या बढ़ाकर निकाली गई है।'
@@ -1727,10 +1798,10 @@ function Calculator({ C, t, lang, visibleProps, defaultProp, matrix, canEdit, on
             <div style={{ minWidth: 0 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 <Icon name="edit" size={17} color={C.maroon} />
-                <span style={{ fontWeight: 700, fontSize: 15, color: C.text }}>{t.editStaffingLogic}</span>
+                <span style={{ fontWeight: 700, fontSize: 16, color: C.text }}>{t.editStaffingLogic}</span>
               </div>
               {!editing && (
-                <p style={{ fontSize: 13, color: C.tl, marginTop: 4, lineHeight: 1.45 }}>
+                <p style={{ fontSize: 14.5, color: C.tl, marginTop: 4, lineHeight: 1.45 }}>
                   {t.editStaffingHint} <b style={{ color: C.text }}>{(matrix[property] || VALET_MATRIX[property])?.name}</b>.
                 </p>
               )}
@@ -1790,8 +1861,8 @@ function MatrixEditor({ C, t, property, matrix, onSaved, onCancel }) {
         <div style={{ minWidth: 68 + roles.length * 58 + 40 + (roles.length + 1) * 6 }}>
           {/* header */}
           <div style={{ display: 'grid', gridTemplateColumns: cols, gap: 6, alignItems: 'end', marginBottom: 6 }}>
-            <div style={{ fontSize: 11.5, fontWeight: 700, color: C.tl }}>{t.upToGuests}</div>
-            {roles.map((r) => <div key={r} style={{ fontSize: 11.5, fontWeight: 700, color: C.tl, textAlign: 'center' }}>{r}</div>)}
+            <div style={{ fontSize: 13, fontWeight: 700, color: C.tl }}>{t.upToGuests}</div>
+            {roles.map((r) => <div key={r} style={{ fontSize: 13, fontWeight: 700, color: C.tl, textAlign: 'center' }}>{r}</div>)}
             <div />
           </div>
           {/* rows */}
@@ -1809,11 +1880,11 @@ function MatrixEditor({ C, t, property, matrix, onSaved, onCancel }) {
         </div>
       </div>
 
-      <button onClick={addTier} style={{ background: 'transparent', color: C.maroon, fontSize: 13.5, fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 5, marginTop: 2, minHeight: 40, padding: '0 4px' }}>
+      <button onClick={addTier} style={{ background: 'transparent', color: C.maroon, fontSize: 15, fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 5, marginTop: 2, minHeight: 40, padding: '0 4px' }}>
         <Icon name="plus" size={15} color={C.maroon} /> {t.addTier}
       </button>
 
-      {err && <div style={{ color: C.red, fontSize: 13, marginTop: 10 }}>{err}</div>}
+      {err && <div style={{ color: C.red, fontSize: 14.5, marginTop: 10 }}>{err}</div>}
 
       <div style={{ display: 'flex', gap: 10, marginTop: 14 }}>
         <Button variant="ghost" onClick={onCancel} style={{ flex: 1 }}>{t.cancel}</Button>

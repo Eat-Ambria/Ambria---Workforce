@@ -224,7 +224,7 @@ export default function ValetRecords({ visibleProps, scopeAll }) {
             value={typed}
             onChange={(e) => setTyped(e.target.value)}
             placeholder={hi ? 'नाम, नंबर, गाड़ी या टोकन' : 'Name, number, car or token'}
-            style={{ ...inputStyle(C), padding: '10px 38px 10px 34px', fontSize: 13.5, borderRadius: 999 }}
+            style={{ ...inputStyle(C), padding: '10px 38px 10px 34px', fontSize: 15, borderRadius: 999 }}
           />
           {typed && (
             <button
@@ -243,14 +243,14 @@ export default function ValetRecords({ visibleProps, scopeAll }) {
           variant="ghost"
           disabled={!total || busy}
           onClick={exportCsv}
-          style={{ padding: '8px 13px', minHeight: 40, fontSize: 13, whiteSpace: 'nowrap', ...(isMobile ? { marginLeft: 'auto' } : {}) }}
+          style={{ padding: '8px 13px', minHeight: 40, fontSize: 14.5, whiteSpace: 'nowrap', ...(isMobile ? { marginLeft: 'auto' } : {}) }}
         >
           <Icon name="download" size={15} color={C.tl} />
           {busy ? (hi ? 'बन रहा है…' : 'Preparing…') : (hi ? 'गेस्ट लिस्ट (CSV)' : 'Guest list (CSV)')}
         </Button>
       </div>
 
-      {note && <div style={{ fontSize: 12.5, color: C.tl, marginBottom: 10, textAlign: 'right' }}>{note}</div>}
+      {note && <div style={{ fontSize: 14, color: C.tl, marginBottom: 10, textAlign: 'right' }}>{note}</div>}
 
       <LiveStamp C={C} hi={hi} at={at} failed={staleErr} />
 
@@ -270,7 +270,7 @@ export default function ValetRecords({ visibleProps, scopeAll }) {
         />
       ) : (
         <>
-          <div style={{ fontSize: 12, color: C.faint, marginBottom: 8 }}>
+          <div style={{ fontSize: 13.5, color: C.faint, marginBottom: 8 }}>
             {hi ? `${total} में से ${from}–${to}` : `${from}–${to} of ${total}`}
             {' · '}{rangeLabel(range.from, range.to, hi)}{' · '}{scopeLabel}
           </div>
@@ -301,12 +301,12 @@ export default function ValetRecords({ visibleProps, scopeAll }) {
               variant="ghost"
               disabled={offset === 0}
               onClick={() => setOffset((o) => Math.max(0, o - PAGE))}
-              style={{ padding: '8px 13px', minHeight: 40, fontSize: 13 }}
+              style={{ padding: '8px 13px', minHeight: 40, fontSize: 14.5 }}
             >
               <Icon name="chevronLeft" size={15} color={C.tl} />
               {hi ? 'पिछला' : 'Previous'}
             </Button>
-            <span style={{ fontSize: 12.5, color: C.tl, fontVariantNumeric: 'tabular-nums' }}>
+            <span style={{ fontSize: 14, color: C.tl, fontVariantNumeric: 'tabular-nums' }}>
               {hi ? `पेज ${Math.floor(offset / PAGE) + 1} / ${Math.max(1, Math.ceil(total / PAGE))}`
                   : `Page ${Math.floor(offset / PAGE) + 1} of ${Math.max(1, Math.ceil(total / PAGE))}`}
             </span>
@@ -314,14 +314,14 @@ export default function ValetRecords({ visibleProps, scopeAll }) {
               variant="ghost"
               disabled={to >= total}
               onClick={() => setOffset((o) => o + PAGE)}
-              style={{ padding: '8px 13px', minHeight: 40, fontSize: 13 }}
+              style={{ padding: '8px 13px', minHeight: 40, fontSize: 14.5 }}
             >
               {hi ? 'अगला' : 'Next'}
               <Icon name="chevronRight" size={15} color={C.tl} />
             </Button>
           </div>
 
-          <div style={{ fontSize: 11.5, color: C.faint, marginTop: 14, lineHeight: 1.6 }}>
+          <div style={{ fontSize: 13, color: C.faint, marginTop: 14, lineHeight: 1.6 }}>
             {hi
               ? 'दिन 05:30 बजे से गिना जाता है — रात 1 बजे आई गाड़ी पिछले दिन की मानी जाती है। रेटिंग सिर्फ़ मेहमान देता है, और ज़्यादातर जवाब नहीं देते — इसलिए "—" का मतलब जवाब नहीं आया, ख़राब नहीं।'
               : 'A service day starts at 05:30 — a car that arrives at 01:00 belongs to the night before. The rating is the guest\'s, asked once; most never reply, so "—" means no answer, not a bad one.'}
@@ -351,7 +351,7 @@ function Head({ C, hi, showVenue }) {
     <div style={{
       display: 'grid', gridTemplateColumns: cols(showVenue), gap: 10,
       padding: '9px 14px', background: C.cardAlt, borderBottom: `1px solid ${C.border}`,
-      fontSize: 10, fontWeight: 800, letterSpacing: '0.05em', textTransform: 'uppercase', color: C.faint,
+      fontSize: 11, fontWeight: 800, letterSpacing: '0.05em', textTransform: 'uppercase', color: C.faint,
       position: 'sticky', top: 0, zIndex: 1,
     }}>
       {cells.map((c) => <span key={c}>{c}</span>)}
@@ -397,39 +397,39 @@ function Row({ C, hi, r, showVenue }) {
       display: 'grid', gridTemplateColumns: cols(showVenue), gap: 10,
       padding: '9px 14px', borderBottom: `1px solid ${C.border}`, alignItems: 'start',
     }}>
-      <span style={{ fontSize: 12.5, fontWeight: 600, color: C.text }}>{fmtDay(r.service_date, hi)}</span>
+      <span style={{ fontSize: 14, fontWeight: 600, color: C.text }}>{fmtDay(r.service_date, hi)}</span>
 
-      <span style={{ fontSize: 12.5, fontWeight: 700, color: C.tl, fontVariantNumeric: 'tabular-nums' }}>
+      <span style={{ fontSize: 14, fontWeight: 700, color: C.tl, fontVariantNumeric: 'tabular-nums' }}>
         {r.token_number ?? '—'}
       </span>
 
       <span style={{ minWidth: 0 }}>
-        <span style={{ display: 'block', fontSize: 13, fontWeight: 600, color: C.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+        <span style={{ display: 'block', fontSize: 14.5, fontWeight: 600, color: C.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
           {r.guest_name || '—'}
         </span>
         {r.guest_phone && (
-          <span style={{ display: 'block', fontSize: 11.5, color: C.faint, fontVariantNumeric: 'tabular-nums' }}>
+          <span style={{ display: 'block', fontSize: 13, color: C.faint, fontVariantNumeric: 'tabular-nums' }}>
             {r.guest_phone}
           </span>
         )}
       </span>
 
       <span style={{ minWidth: 0 }}>
-        <span style={{ display: 'block', fontSize: 12.5, fontWeight: 700, color: C.text, fontVariantNumeric: 'tabular-nums' }}>
+        <span style={{ display: 'block', fontSize: 14, fontWeight: 700, color: C.text, fontVariantNumeric: 'tabular-nums' }}>
           {r.car_number || '—'}
         </span>
         {r.car_tier && <TierChip C={C} tier={r.car_tier} style={{ marginTop: 2 }} />}
       </span>
 
       {showVenue && (
-        <span style={{ fontSize: 12, color: C.tl, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+        <span style={{ fontSize: 13.5, color: C.tl, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
           {r.property_name || '—'}
         </span>
       )}
 
       {/* Who handled it, each with the time. fetched_by is null until the car
           goes back out, which is the normal state of anything still parked. */}
-      <span style={{ minWidth: 0, fontSize: 12, color: C.tl, lineHeight: 1.5 }}>
+      <span style={{ minWidth: 0, fontSize: 13.5, color: C.tl, lineHeight: 1.5 }}>
         <span style={{ display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
           {(hi && r.parked_by_hi) || r.parked_by || '—'}
           {r.parked_at && <span style={{ color: C.faint }}> · {fmtClock(r.parked_at)}</span>}
@@ -444,7 +444,7 @@ function Row({ C, hi, r, showVenue }) {
         <Rating C={C} hi={hi} rating={rating} comment={comment} />
       </span>
 
-      <span style={{ fontSize: 11.5, fontWeight: 700, color: tone, whiteSpace: 'nowrap' }}>
+      <span style={{ fontSize: 13, fontWeight: 700, color: tone, whiteSpace: 'nowrap' }}>
         {humanise(r.status)}
       </span>
     </div>
@@ -455,7 +455,7 @@ function TierChip({ C, tier, style }) {
   const tone = tierTone(C, tier)
   return (
     <span style={{
-      display: 'inline-block', fontSize: 10, fontWeight: 800,
+      display: 'inline-block', fontSize: 11, fontWeight: 800,
       letterSpacing: '0.03em', textTransform: 'uppercase',
       color: tone.fg, background: tone.bg,
       border: `1px solid ${tone.bd}`, borderRadius: 999, padding: '0 7px',
@@ -471,7 +471,7 @@ function Rating({ C, hi, rating, comment }) {
     <>
       {rating ? (
         <span style={{
-          display: 'inline-block', fontSize: 11, fontWeight: 800,
+          display: 'inline-block', fontSize: 12.5, fontWeight: 800,
           color: C[(RATING_TONE[rating] || {}).ink] || C.tl,
           background: C[(RATING_TONE[rating] || {}).bg] || C.cardAlt,
           border: `1px solid ${C.border}`, borderRadius: 999, padding: '1px 8px',
@@ -481,10 +481,10 @@ function Rating({ C, hi, rating, comment }) {
       ) : (
         // Not 0 and not blank: the guest is asked once and most never reply,
         // so this cell means "no answer", which is not a bad score.
-        <span style={{ fontSize: 12.5, color: C.faint }}>—</span>
+        <span style={{ fontSize: 14, color: C.faint }}>—</span>
       )}
       {comment && (
-        <span style={{ display: 'block', fontSize: 11.5, color: C.tl, marginTop: 3, lineHeight: 1.45, overflowWrap: 'anywhere' }}>
+        <span style={{ display: 'block', fontSize: 13, color: C.tl, marginTop: 3, lineHeight: 1.45, overflowWrap: 'anywhere' }}>
           {comment}
         </span>
       )}
@@ -492,7 +492,7 @@ function Rating({ C, hi, rating, comment }) {
           landed yet — they are asked what went wrong and type back minutes
           later. Saying "no comment" here would be wrong more often than right. */}
       {rating === 'poor' && !comment && (
-        <span style={{ display: 'block', fontSize: 11, color: C.faint, marginTop: 3, fontStyle: 'italic' }}>
+        <span style={{ display: 'block', fontSize: 12.5, color: C.faint, marginTop: 3, fontStyle: 'italic' }}>
           {hi ? 'वजह का इंतज़ार' : 'awaiting their reason'}
         </span>
       )}
@@ -507,31 +507,31 @@ function RecordCard({ C, hi, r, showVenue }) {
   const rating = r.rating ?? null
   const comment = r.review_comment ?? null
   const tone = C[STATUS_TONE[r.status] || 'tl'] || C.tl
-  const cap = { display: 'block', fontSize: 10, fontWeight: 800, letterSpacing: '0.05em', textTransform: 'uppercase', color: C.faint, marginBottom: 2 }
-  const who = { display: 'block', fontSize: 12.5, color: C.text, overflowWrap: 'anywhere' }
+  const cap = { display: 'block', fontSize: 11, fontWeight: 800, letterSpacing: '0.05em', textTransform: 'uppercase', color: C.faint, marginBottom: 2 }
+  const who = { display: 'block', fontSize: 14, color: C.text, overflowWrap: 'anywhere' }
 
   return (
     <Card style={{ padding: 12 }}>
       <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 }}>
         <div style={{ minWidth: 0, flex: 1 }}>
-          <span style={{ display: 'block', fontSize: 14.5, fontWeight: 700, color: C.text, overflowWrap: 'anywhere' }}>
+          <span style={{ display: 'block', fontSize: 16, fontWeight: 700, color: C.text, overflowWrap: 'anywhere' }}>
             {r.guest_name || '—'}
           </span>
           {r.guest_phone && (
-            <span style={{ display: 'block', fontSize: 12.5, color: C.tl, fontVariantNumeric: 'tabular-nums', marginTop: 1 }}>
+            <span style={{ display: 'block', fontSize: 14, color: C.tl, fontVariantNumeric: 'tabular-nums', marginTop: 1 }}>
               {r.guest_phone}
             </span>
           )}
         </div>
         <span style={{
-          flexShrink: 0, fontSize: 11.5, fontWeight: 800, color: tone, whiteSpace: 'nowrap',
+          flexShrink: 0, fontSize: 13, fontWeight: 800, color: tone, whiteSpace: 'nowrap',
           padding: '3px 9px', borderRadius: 999, border: `1px solid ${C.border}`, background: C.cardAlt,
         }}>
           {humanise(r.status)}
         </span>
       </div>
 
-      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '4px 10px', marginTop: 8, fontSize: 12.5, color: C.tl }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '4px 10px', marginTop: 8, fontSize: 14, color: C.tl }}>
         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
           <span style={{ fontWeight: 800, color: C.text, fontVariantNumeric: 'tabular-nums' }}>{r.car_number || '—'}</span>
           {r.car_tier && <TierChip C={C} tier={r.car_tier} />}

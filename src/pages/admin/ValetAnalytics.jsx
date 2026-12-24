@@ -48,7 +48,7 @@ export default function ValetAnalytics({ visibleProps, scopeAll }) {
   const isMobile = useIsMobile()
   // 40px tall, and on a phone they share whatever row they land on evenly
   // rather than hugging the right edge.
-  const dlBtn = { padding: '8px 13px', minHeight: 40, fontSize: 13, whiteSpace: 'nowrap', ...(isMobile ? { flex: '1 1 auto' } : {}) }
+  const dlBtn = { padding: '8px 13px', minHeight: 40, fontSize: 14.5, whiteSpace: 'nowrap', ...(isMobile ? { flex: '1 1 auto' } : {}) }
 
   const scope = useValetScope()
   const { period, setPeriod, customFrom, setCustomFrom, customTo, setCustomTo,
@@ -228,7 +228,7 @@ export default function ValetAnalytics({ visibleProps, scopeAll }) {
       </div>
 
       {note && (
-        <div style={{ fontSize: 12.5, color: C.tl, marginBottom: 12, textAlign: 'right' }}>{note}</div>
+        <div style={{ fontSize: 14, color: C.tl, marginBottom: 12, textAlign: 'right' }}>{note}</div>
       )}
 
       <LiveStamp C={C} hi={hi} at={at} failed={staleErr} />
@@ -238,7 +238,7 @@ export default function ValetAnalytics({ visibleProps, scopeAll }) {
           a line of text. */}
       {clamped && (
         <div style={{
-          fontSize: 12.5, color: C.tl, background: C.yBg, border: `1px solid ${C.border}`,
+          fontSize: 14, color: C.tl, background: C.yBg, border: `1px solid ${C.border}`,
           borderRadius: 10, padding: '8px 12px', marginBottom: 12,
         }}>
           {hi ? `वैले सिर्फ़ पिछले 730 दिन रखता है — ${fmtDay(shown.from, hi)} से दिखाया जा रहा है।`
@@ -286,7 +286,7 @@ export default function ValetAnalytics({ visibleProps, scopeAll }) {
             </Panel>
           )}
 
-          <div style={{ fontSize: 11.5, color: C.faint, marginTop: 16, lineHeight: 1.6 }}>
+          <div style={{ fontSize: 13, color: C.faint, marginTop: 16, lineHeight: 1.6 }}>
             {hi
               ? 'दिन 05:30 बजे से गिना जाता है — रात 1 बजे आई गाड़ी पिछले दिन की मानी जाती है। इंतज़ार का समय माध्य (median) है, और गिनती उसके साथ लिखी है।'
               : 'A service day starts at 05:30 — a car that arrives at 01:00 belongs to the night before. Waits are medians, shown with the count they are drawn from.'}
@@ -303,16 +303,16 @@ function Panel({ C, title, note, count, children, style, compact }) {
   return (
     <div style={{ minWidth: 0, ...style }}>
       <div style={{ display: 'flex', alignItems: 'baseline', gap: 9, marginBottom: 9, flexWrap: 'wrap' }}>
-        <h3 style={{ fontSize: 15, fontWeight: 800, color: C.text, letterSpacing: '-0.01em' }}>{title}</h3>
+        <h3 style={{ fontSize: 16, fontWeight: 800, color: C.text, letterSpacing: '-0.01em' }}>{title}</h3>
         {count != null && (
           <span style={{
-            fontSize: 12, fontWeight: 700, color: C.tl, background: C.cardAlt,
+            fontSize: 13.5, fontWeight: 700, color: C.tl, background: C.cardAlt,
             border: `1px solid ${C.border}`, borderRadius: 999, padding: '1px 9px',
           }}>
             {count}
           </span>
         )}
-        {note && <span style={{ fontSize: 11.5, color: C.faint }}>{note}</span>}
+        {note && <span style={{ fontSize: 13, color: C.faint }}>{note}</span>}
       </div>
       <Card style={compact ? { padding: 12 } : undefined}>{children}</Card>
     </div>
@@ -368,7 +368,7 @@ function Kpis({ C, hi, s, compact }) {
         {cells.map((c) => (
           <Card key={c.label} style={{ padding: compact ? '10px 12px' : '12px 14px', minWidth: 0 }}>
             <div style={{
-              fontSize: 10.5, fontWeight: 800, letterSpacing: '0.05em',
+              fontSize: 11.5, fontWeight: 800, letterSpacing: '0.05em',
               textTransform: 'uppercase', color: C.faint,
             }}>
               {c.label}
@@ -379,7 +379,7 @@ function Kpis({ C, hi, s, compact }) {
             }}>
               {c.value}
             </div>
-            {c.sub && <div style={{ fontSize: 11.5, color: C.tl, marginTop: 2 }}>{c.sub}</div>}
+            {c.sub && <div style={{ fontSize: 13, color: C.tl, marginTop: 2 }}>{c.sub}</div>}
           </Card>
         ))}
       </div>
@@ -391,7 +391,7 @@ function Kpis({ C, hi, s, compact }) {
           {tiers.map(([name, n]) => (
             <span key={name} style={{
               display: 'inline-flex', alignItems: 'center', gap: 6, padding: '4px 11px', borderRadius: 999,
-              background: C.cardAlt, border: `1px solid ${C.border}`, fontSize: 12.5, color: C.tl,
+              background: C.cardAlt, border: `1px solid ${C.border}`, fontSize: 14, color: C.tl,
             }}>
               {name}
               <b style={{ color: C.text, fontVariantNumeric: 'tabular-nums' }}>{num(n)}</b>
@@ -432,7 +432,7 @@ function DayBars({ C, hi, rows }) {
           ))}
         </div>
       </div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, fontSize: 11, color: C.faint, marginTop: 6 }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, fontSize: 12.5, color: C.faint, marginTop: 6 }}>
         <span>{fmtDay(rows[0].d, hi)}</span>
         <span style={{ color: C.tl }}>
           {hi ? 'सबसे ज़्यादा' : 'Busiest'}:{' '}
@@ -474,11 +474,11 @@ function HourBars({ C, hi, rows }) {
       </div>
       {/* Through the same formatter as the tooltip and the peak line, so the
           axis cannot end up written differently from what it labels. */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 10.5, color: C.faint, marginTop: 5 }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11.5, color: C.faint, marginTop: 5 }}>
         {[0, 6, 12, 18, 23].map((h) => <span key={h}>{hh(h)}</span>)}
       </div>
       {top.length > 0 && (
-        <div style={{ fontSize: 12, color: C.tl, marginTop: 8 }}>
+        <div style={{ fontSize: 13.5, color: C.tl, marginTop: 8 }}>
           {hi ? 'सबसे व्यस्त' : 'Peak'}:{' '}
           <b style={{ color: C.text }}>{top.map((r) => `${hh(r.h)} (${r.cars})`).join(' · ')}</b>
         </div>
@@ -494,7 +494,7 @@ const TABLE_GRID_COMPACT = 'minmax(0, 1fr) repeat(4, 46px)'
 const tableHead = (C, compact) => ({
   display: 'grid', gridTemplateColumns: compact ? TABLE_GRID_COMPACT : TABLE_GRID, gap: compact ? 6 : 8,
   padding: '0 2px 6px', alignItems: 'end',
-  fontSize: compact ? 9.5 : 10, fontWeight: 800, letterSpacing: compact ? '0.02em' : '0.05em', textTransform: 'uppercase', color: C.faint,
+  fontSize: compact ? 10.5 : 11, fontWeight: 800, letterSpacing: compact ? '0.02em' : '0.05em', textTransform: 'uppercase', color: C.faint,
   lineHeight: 1.25,
 })
 const tableRow = (C, compact) => ({
@@ -527,7 +527,7 @@ function Operators({ C, hi, rows, compact }) {
           <div key={o.operator_id} style={tableRow(C, compact)}>
             <span style={{ minWidth: 0, display: 'flex', alignItems: 'center', gap: 6 }}>
               <span style={{
-                fontSize: 13, fontWeight: 600, color: C.text,
+                fontSize: 14.5, fontWeight: 600, color: C.text,
                 overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
               }}>
                 {/* operator_name_hi is null for most staff. */}
@@ -536,7 +536,7 @@ function Operators({ C, hi, rows, compact }) {
               {/* Somebody who has left stays in a historical range — dropping
                   them makes the totals stop adding up. */}
               {o.is_active === false && (
-                <span style={{ fontSize: 10, fontWeight: 700, color: C.faint, whiteSpace: 'nowrap' }}>
+                <span style={{ fontSize: 11, fontWeight: 700, color: C.faint, whiteSpace: 'nowrap' }}>
                   {hi ? 'छोड़ चुके' : 'left'}
                 </span>
               )}
@@ -548,7 +548,7 @@ function Operators({ C, hi, rows, compact }) {
           </div>
         ))}
 
-        <div style={{ fontSize: 11, color: C.faint, marginTop: 8, lineHeight: 1.55 }}>
+        <div style={{ fontSize: 12.5, color: C.faint, marginTop: 8, lineHeight: 1.55 }}>
           {hi
             ? 'सिर्फ़ पूरे किए गए काम गिने जाते हैं — दोबारा सौंपी गई गाड़ी दो लोगों के नाम नहीं चढ़ती। इंतज़ार मिनट में।'
             : 'Completed tasks only — a reassigned retrieval does not count for two people. Wait is in minutes.'}
@@ -573,7 +573,7 @@ function ByProperty({ C, hi, rows, compact }) {
         {sorted.map((p) => (
           <div key={p.property_id} style={tableRow(C, compact)}>
             <span style={{
-              fontSize: 13, fontWeight: 600, color: C.text,
+              fontSize: 14.5, fontWeight: 600, color: C.text,
               overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
             }}>
               {p.property_name}
@@ -592,7 +592,7 @@ function ByProperty({ C, hi, rows, compact }) {
 function Cell({ C, v, tone }) {
   return (
     <span style={{
-      fontSize: 13, fontWeight: 700, textAlign: 'right',
+      fontSize: 14.5, fontWeight: 700, textAlign: 'right',
       color: tone || (v ? C.text : C.faint), fontVariantNumeric: 'tabular-nums',
     }}>
       {v || 0}
@@ -604,7 +604,7 @@ function Cell({ C, v, tone }) {
 function Wait({ C, v }) {
   return (
     <span style={{
-      fontSize: 12.5, fontWeight: 700, textAlign: 'right',
+      fontSize: 14, fontWeight: 700, textAlign: 'right',
       color: v == null ? C.faint : C.tl, fontVariantNumeric: 'tabular-nums',
     }}>
       {v == null ? '—' : Number(v).toFixed(1)}

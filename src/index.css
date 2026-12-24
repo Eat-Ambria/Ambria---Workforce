@@ -364,3 +364,8 @@ h1, h2, h3 { letter-spacing: -0.01em; }
 /* Equipment sheet row actions: quiet until pointed at */
 .eq-act:hover, .eq-act:focus-visible { background: rgba(128,128,128,0.14) !important; color: var(--maroon) !important; }
 .eq-del:hover, .eq-del:focus-visible { color: #DC2626 !important; }
+
+/* Valet Plan staff counts: a soft highlight shows a row can be double-clicked */
+@media (hover: hover) { .vp-staff:hover { background: rgba(128,128,128,0.16); } }
+.vp-num::-webkit-outer-spin-button, .vp-num::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.vp-num { -moz-appearance: textfield; }

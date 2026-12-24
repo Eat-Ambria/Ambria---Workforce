@@ -67,7 +67,7 @@ const draw = () => {
 describe('Valet page', () => {
   it('renders, and the 15-Day Plan shows FP valet time and LMS pax', async () => {
     draw()
-    fireEvent.click(await screen.findByText('15-Day Plan'))
+    fireEvent.click(await screen.findByText('Valet Plan'))
     // valet window from the FP, pax from LMS (260, not the F&B 250)
     const chip = await screen.findByTitle('Gupta')
     expect(chip.textContent.replace(/\s+/g, ' ')).toMatch(/^260\s*paxfrom 7 PM$/)
