@@ -63,8 +63,8 @@ describe('ValetPlan', () => {
     expect(screen.queryByText('Outdoor / other')).toBeNull()
     expect(screen.queryByTitle('Kapoor')).toBeNull()
     // each box: pax, then the valet time from the FP
-    expect(screen.getByTitle('Sharma').textContent.replace(/\s+/g, ' ')).toBe('350paxfrom 7 PM✓ Booked')
-    expect(screen.getByTitle('Gupta').textContent.replace(/\s+/g, ' ')).toBe('200paxfrom 5 PM')
+    expect(screen.getByTitle('Sharma').textContent.replace(/\s+/g, ' ')).toBe('350PAXfrom 7 PM✓ Booked')
+    expect(screen.getByTitle('Gupta').textContent.replace(/\s+/g, ' ')).toBe('200PAXfrom 5 PM')
     // the booked F&B function is not listed a second time; past 15 days is left out
     expect(screen.queryAllByTitle('SHARMA')).toHaveLength(0)
     expect(screen.queryByTitle('Late')).toBeNull()
@@ -116,6 +116,10 @@ describe('ValetPlan', () => {
     fireEvent.click(screen.getByText('PDF with pax'))
     const withPax = doc.write.mock.calls[0][0]
     expect(withPax).not.toContain('Gupta')   // no guest names on paper
+    // one line on top: the dates and the day count; no title, no "Printed"
+    expect(withPax).toContain('<span>15 days</span>')
+    expect(withPax).not.toContain('Printed')
+    expect(withPax.split('</head>')[1]).not.toContain('Valet plan —')   // only the tab title keeps it
     expect(withPax).toContain('200 pax')
     expect(withPax).toMatch(/from 7\u00a0PM/)   // valet start only
     expect(withPax).not.toContain('1 AM')
@@ -237,7 +241,7 @@ describe('ValetPlan', () => {
     const open = vi.spyOn(window, 'open').mockReturnValue({ document: doc, focus: vi.fn(), print: vi.fn() })
     renderPlan({ functions: [...functions, mehra], onSaveTime, planStaff: { f5: { fn_id: 'f5', valet_start: '18:00', key_man: null, driver: null, guard: null } } })
     const box = screen.getByTitle('Mehra').parentElement
-    expect(screen.getByTitle('Mehra').textContent.replace(/\s+/g, ' ')).toBe('40paxfrom 6 PM')
+    expect(screen.getByTitle('Mehra').textContent.replace(/\s+/g, ' ')).toBe('40PAXfrom 6 PM')
     expect(within(box).getByText('Edit time')).toBeTruthy()
     expect(within(box).getByLabelText(/^Driver: \d+$/)).toBeTruthy()
     fireEvent.click(screen.getByText('PDF without pax'))
@@ -279,6 +283,27 @@ describe('ValetPlan', () => {
     expect(html).toMatch(/1\. Thu, 24 Dec · Exotica — 4 functions · 400 pax|1\. Thu 24 Dec · Exotica — 4 functions · 400 pax/)
     expect((html.match(/<tr><td>\d<\/td>/g) || []).length).toBe(4)
     expect(html).toContain('id="fit"')   // the grid shrinks to one page if it must
+    open.mockRestore()
+  })
+
+  it('Remarks: blank lines in the PDF when empty, the typed note when written', () => {
+    localStorage.removeItem('valetPlanRemarks')
+    const doc = { write: vi.fn(), close: vi.fn() }
+    const open = vi.spyOn(window, 'open').mockReturnValue({ document: doc, focus: vi.fn(), print: vi.fn() })
+    renderPlan()
+    fireEvent.click(screen.getByText('PDF without pax'))
+    // empty: one slim "Remarks: ____" line
+    expect(doc.write.mock.calls[0][0]).toContain('<span class="rem-h">Remarks:</span><span class="rem-l"></span>')
+    expect(doc.write.mock.calls[0][0].match(/class="rem-l"/g)).toHaveLength(1)
+    fireEvent.click(screen.getByText('Remarks'))
+    fireEvent.change(screen.getByLabelText('Remarks', { selector: 'textarea' }), { target: { value: 'Send 2 extra <drivers>\non 25 Dec' } })
+    fireEvent.click(screen.getByText('Save'))
+    fireEvent.click(screen.getByText('PDF with pax'))
+    const html = doc.write.mock.calls[1][0]
+    expect(html).toContain('Send 2 extra &lt;drivers&gt;<br>on 25 Dec')
+    expect(html).not.toContain('class="rem-l"')
+    expect(localStorage.getItem('valetPlanRemarks')).toBe('Send 2 extra <drivers>\non 25 Dec')
+    localStorage.removeItem('valetPlanRemarks')
     open.mockRestore()
   })
 

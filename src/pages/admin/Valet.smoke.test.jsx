@@ -70,7 +70,7 @@ describe('Valet page', () => {
     fireEvent.click(await screen.findByText('Valet Plan'))
     // valet window from the FP, pax from LMS (260, not the F&B 250)
     const chip = await screen.findByTitle('Gupta')
-    expect(chip.textContent.replace(/\s+/g, ' ')).toMatch(/^260\s*paxfrom 7 PM$/)
+    expect(chip.textContent.replace(/\s+/g, ' ')).toMatch(/^260\s*PAXfrom 7 PM$/)
     expect(screen.queryByText('250')).toBeNull()
   })
 })

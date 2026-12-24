@@ -85,22 +85,35 @@ function bookingStaff(b) {
   return b.staff_total ?? null
 }
 
+const REMARKS_KEY = 'valetPlanRemarks'
+
+// No busy-day list after the grid: the PDF is one page, and nothing a
+// rounding difference pushes past the bottom may start a second one.
+const ONE_PAGE = '<style>@media print { html { height: 210mm; overflow: hidden; } body { height: 209mm; overflow: hidden; } }</style>'
+
 // Shrinks the plan, if it has to, so it prints on ONE A4 landscape page:
 // 285 × 198 mm inside the 6 mm margins, less the heading above the table.
 const FIT_SCRIPT = `<script>(function () {
-  var fit = document.getElementById('fit'); if (!fit) return;
-  var mm = 96 / 25.4, head = document.querySelector('.head');
-  var above = head ? fit.getBoundingClientRect().top - head.getBoundingClientRect().top : 0;
-  var availH = 198 * mm - above - 6, z = 1;
-  // shrink, and widen by the same factor so it still spans the page; wider
-  // columns wrap less, so measure again, a few rounds
-  for (var i = 0; i < 6; i++) {
-    var h = fit.getBoundingClientRect().height;
-    if (h <= availH + 1) break;
-    z = Math.max(0.4, z * (availH / h) * 0.99);
-    fit.style.zoom = String(z);
-    fit.style.width = (285 / z) + 'mm';
+  var fit = document.getElementById('fit'), top = document.getElementById('top'); if (!fit) return;
+  var mm = 96 / 25.4, W = 297, availH = 0.97 * (209 * mm - (top ? fit.getBoundingClientRect().top - top.getBoundingClientRect().top : 0));
+  var rem = document.getElementById('rem');
+  if (rem && rem.previousElementSibling === fit) availH -= rem.getBoundingClientRect().height + 12;
+  function apply(z) { fit.style.zoom = String(z); fit.style.width = (W / z) + 'mm'; }
+  // fits: one page tall, and no card or table wider than its room
+  function fits() {
+    if (fit.getBoundingClientRect().height > availH) return false;
+    var t = fit.querySelector('table'); if (t && t.scrollWidth > t.clientWidth + 1) return false;
+    var c = fit.querySelectorAll('.fn, th.venue');
+    for (var i = 0; i < c.length; i++) if (c[i].scrollWidth > c[i].clientWidth + 1) return false;
+    return true;
   }
+  // the largest zoom that still fits: big where there is room, smaller where not
+  var lo = 0.4, hi = 2.4;
+  for (var k = 0; k < 14; k++) { var m = (lo + hi) / 2; apply(m); if (fits()) lo = m; else hi = m; }
+  apply(lo);
+  // then let the rows grow to the bottom of the page: no empty half page
+  var t = fit.querySelector('table.plan'), h = fit.getBoundingClientRect().height;
+  if (t && h < availH - 2) t.style.height = Math.floor(t.getBoundingClientRect().height / lo + (availH - 2 - h) / lo) + 'px';
 })();</script>`
 
 export default function ValetPlan({
@@ -114,6 +127,15 @@ export default function ValetPlan({
   const last = dates[dates.length - 1]
   const [open, setOpen] = useState(null)   // the function or booking shown in the detail window
   const [printBlocked, setPrintBlocked] = useState(false)
+  // Remarks printed at the end of the PDF. Kept on this device so a note
+  // typed once is still there for the next print; empty = blank lines to
+  // write on by hand.
+  const [remarks, setRemarks] = useState(() => { try { return localStorage.getItem(REMARKS_KEY) || '' } catch { return '' } })
+  const [remarksOpen, setRemarksOpen] = useState(false)
+  const saveRemarks = (v) => {
+    setRemarks(v)
+    try { if (v) localStorage.setItem(REMARKS_KEY, v); else localStorage.removeItem(REMARKS_KEY) } catch { /* private window */ }
+  }
   // A phone gets a compact grid: a narrow venue column so three or four days
   // fit across, no "+" boxes on empty cells, and the stats in one row.
   const phone = useIsMobile()
@@ -203,8 +225,8 @@ export default function ValetPlan({
   const printPlan = (withPax) => {
     // A bit bigger print when there are few days, then the whole table is
     // shrunk, if it must be, to fit ONE landscape page (script below).
-    const k = n <= 7 ? 1.35 : n <= 10 ? 1.25 : n <= 15 ? 1.15 : 1
-    const px = (v) => `${Math.round(v * k * 10) / 10}px`
+    // sizes are a base; the fit script then zooms the grid to fill the page
+    const px = (v) => `${v}px`
     const fmt = (iso, o) => new Date(`${iso}T00:00:00`).toLocaleDateString('en-GB', o)
     const head = dates.map((iso) => {
       const pax = dayPax(iso)
@@ -215,6 +237,8 @@ export default function ValetPlan({
     // "7 PM" never splits, the line may break after "from")
     const staffOf = (e, r) => (e.kind !== 'covered' && r.code !== '_other' ? staffFor(e, matrix, planStaff).list : [])
     const countOf = (st, role) => { const c = st.find((y) => y.role === role)?.count; return c == null ? '—' : String(c) }
+    // "7 PM" never splits; "from" may go on its own line when the column is
+    // narrow, so a long time does not hold the whole grid's type size down
     const fromOf = (e) => (e.fn?.valetStart ? `from ${clock(e.fn.valetStart).replace(/ /g, '\u00a0')}` : '')
     // no guest names on paper, only pax, timing and staff
     const card = (e, r) => {
@@ -222,7 +246,7 @@ export default function ValetPlan({
       const pax = Number(e.pax) || 0
       const lines = [
         withPax ? (pax
-          ? `<div class="pax"><b>${esc(num(pax))}</b> pax</div>`
+          ? `<div class="pax"><b>${esc(num(pax))}</b> <b class="u">PAX</b></div>`
           : '<div class="pax none">pax not set</div>') : '',
         win ? `<div class="time">${esc(win)}</div>` : '',
       ].filter(Boolean)
@@ -231,7 +255,7 @@ export default function ValetPlan({
         ? `<div class="staff">${STAFF_ROLES.map((x) => `<span><i>${esc(x.en)}</i><b>${esc(countOf(st, x.role))}</b></span>`).join('')}</div>`
         : ''
       return `<div class="fn ${e.kind !== 'open' ? 'done' : ''}">${
-        lines.length ? lines.join('') : '<div class="time">—</div>'}${staff}${
+        lines.length ? lines.join('') : (staff ? '' : '<div class="time">—</div>')}${staff}${
         e.kind !== 'open' ? '<div class="ok">✓ Booked</div>' : ''}</div>`
     }
     // A busy day (more than BUSY functions at one venue) keeps the grid to one
@@ -255,8 +279,14 @@ export default function ValetPlan({
       const sub = mine.length
         ? `${mine.length} function${mine.length === 1 ? '' : 's'}${withPax && vPax ? ` · ${num(vPax)} pax` : ''}`
         : 'Nothing on'
-      return `<tr><th class="venue" style="border-left:4px solid ${esc(r.color)}">${esc(r.name)}<br><span class="sub">${esc(sub)}</span></th>${cells}</tr>`
+      return `<tr><th class="venue" style="border-left:4px solid ${esc(r.color)}"><span class="vn">${esc(r.name)}</span><br><span class="sub">${esc(sub)}</span></th>${cells}</tr>`
     }).join('')
+    // Remarks, last thing in the PDF: what was typed, or a labelled blank
+    // box with lines to write on by hand
+    // empty: one slim line, "Remarks: ______", so the grid keeps its size
+    const remarksHtml = remarks
+      ? `<div class="rem" id="rem"><div class="rem-h">Remarks</div><div class="rem-t">${esc(remarks).replace(/\n/g, '<br>')}</div></div>`
+      : '<div class="rem rem-empty" id="rem"><span class="rem-h">Remarks:</span><span class="rem-l"></span></div>'
     // the busy days, each its own table, starting on a fresh page
     const lists = busy.map(({ iso, r, list }, i) => {
       const p = list.reduce((t, e) => t + (Number(e.pax) || 0), 0)
@@ -269,25 +299,41 @@ export default function ValetPlan({
         <table class="list"><thead><tr><th>#</th>${withPax ? '<th>Pax</th>' : ''}<th>Valet</th>${STAFF_ROLES.map((x) => `<th>${esc(x.en)}</th>`).join('')}<th>Status</th></tr></thead><tbody>${rowsHtml}</tbody></table></section>`
     }).join('')
     const extra = `<style>
-      @page { size: A4 landscape; margin: 6mm; }
-      body { margin: 0; }
+      /* margin 0: the browser then has no room for its own header (title) and
+         footer (date, page no.) and leaves them off; the white edge comes
+         from the body's padding instead */
+      @page { size: A4 landscape; margin: 0; }
+      /* edge to edge: the full 297 x 210 mm sheet. Print with the printer's
+         Borderless option on, or it shrinks the page / cuts the edge off */
+      body { margin: 0; padding: 0; }
+      section.day { padding-top: 0; }
       table.plan { table-layout: fixed; }
-      table.plan th, table.plan td { padding: ${px(3)}; font-size: ${px(9.5)}; vertical-align: top; text-align: center; }
+      table.plan th, table.plan td { padding: ${px(1.5)}; font-size: ${px(9.5)}; vertical-align: top; text-align: center; }
       table.plan th { background: #f4eef0; color: #374151; font-weight: normal; }
       table.plan th b { font-size: ${px(11)}; color: #111827; }
       table.plan th.today { background: #7B1E2F; color: #fff; }
       table.plan th.today b, table.plan th.today .sub { color: #fff; }
-      table.plan th.venue { text-align: left; width: ${px(78)}; font-weight: bold; color: #111827; font-size: ${px(11)}; }
+      table.plan th.venue { text-align: left; width: ${px(72)}; font-weight: bold; overflow-wrap: normal; word-break: normal; color: #111827; font-size: ${px(11)}; }
+      .vn { white-space: nowrap; }
       .sub { color: #6b7280; font-size: ${px(8.5)}; font-weight: normal; }
       table.plan td { background: #fff; }
       /* one neat card per function: a coloured edge on the left, the pax
          large, the valet time small below it; booked ones in soft green */
       .fn {
-        box-sizing: border-box; width: 100%; max-width: ${px(120)}; margin: 0 auto 4px; padding: ${px(3)} ${px(4)} ${px(3)} ${px(5)}; text-align: left; overflow: hidden;
-        background: #f9fafb; border: 1px solid #e5e7eb; border-left: 3px solid #9ca3af; border-radius: 5px;
-        page-break-inside: avoid; break-inside: avoid; line-height: 1.25;
+        box-sizing: border-box; width: 100%; margin: 0 0 2px; padding: ${px(1.5)} ${px(2)} ${px(1.5)} ${px(3)}; text-align: left; overflow: hidden;
+        background: #f9fafb; border: 1px solid #e5e7eb; border-left: 2px solid #9ca3af; border-radius: 4px;
+        page-break-inside: avoid; break-inside: avoid; line-height: 1.18;
       }
-      .fit { width: 285mm; }
+      .fit { width: 297mm; }
+      .rem { width: 297mm; box-sizing: border-box; margin-top: 3mm; padding: 2mm 3mm; border: 1px solid #d1d5db; border-radius: 4px; break-inside: avoid; }
+      .rem-h { font-size: 12px; font-weight: bold; color: #7B1E2F; margin-bottom: 1mm; }
+      .rem-t { font-size: 12px; color: #111827; line-height: 1.45; white-space: normal; }
+      .rem-empty { display: flex; align-items: flex-end; gap: 2mm; border: 0; padding: 0 1mm; margin-top: 2mm; }
+      .rem-empty .rem-h { margin: 0; white-space: nowrap; }
+      .rem-l { flex: 1; height: 5mm; border-bottom: 1px solid #9ca3af; }
+      .top { display: flex; align-items: baseline; gap: 10px; margin: 0 0 4px; padding: 0; }
+      .top b { font-size: 15px; color: #7B1E2F; }
+      .top span { font-size: 12px; color: #6b7280; }
       .fn.busy { background: #fff7ed; border-color: #fed7aa; border-left-color: #c2410c; }
       .fn .see { margin-top: 2px; font-size: ${px(7.5)}; color: #9a3412; font-weight: bold; }
       section.day { margin-top: 14px; break-inside: avoid; page-break-inside: avoid; }
@@ -299,17 +345,19 @@ export default function ValetPlan({
       table.list td:first-child, table.list th:first-child { width: 30px; color: #6b7280; }
       .okc { color: #15803d; font-weight: bold; }
       .fn.done { background: #effaf3; border-color: #bbe5c8; border-left-color: #15803d; }
-      .fn .pax { font-size: ${px(9)}; color: #6b7280; }
+      .fn .pax { font-size: ${px(10)}; color: #6b7280; }
       .fn .pax b { white-space: nowrap; }
-      .fn .pax b { font-size: ${px(12)}; color: #111827; letter-spacing: -0.01em; }
-      .fn .time { margin-top: 1px; font-size: ${px(9)}; font-weight: bold; color: #374151; }
+      .fn .pax b { font-size: ${px(14)}; color: #111827; letter-spacing: -0.01em; }
+      .fn .pax b.u { font-size: ${px(10.5)}; font-weight: 800; letter-spacing: 0.03em; }
+      .fn .time { margin-top: 0; font-size: ${px(10.5)}; font-weight: bold; color: #374151; }
       .fn .none { font-size: ${px(8.5)}; font-weight: normal; color: #9ca3af; font-style: italic; }
-      .fn .staff { margin-top: 3px; padding-top: 3px; border-top: 1px solid #e5e7eb; display: grid; gap: 1px; }
+      .fn .staff { margin-top: 1px; padding-top: 1px; border-top: 1px solid #e5e7eb; display: grid; gap: 0; }
+      .fn .staff:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
       .fn.done .staff { border-top-color: #bbe5c8; }
-      .fn .staff span { display: flex; justify-content: space-between; align-items: baseline; gap: 3px; font-size: ${px(8)}; line-height: 1.3; }
+      .fn .staff span { display: flex; justify-content: space-between; align-items: baseline; gap: 3px; font-size: ${px(9.5)}; line-height: 1.2; }
       .fn .staff i { white-space: nowrap; }
       .fn .staff i { font-style: normal; color: #6b7280; }
-      .fn .staff b { color: #111827; font-size: ${px(9.5)}; }
+      .fn .staff b { color: #111827; font-size: ${px(11)}; }
       .fn .ok { margin-top: 2px; color: #15803d; font-weight: bold; font-size: ${px(8)}; }
     </style>`
     const ok = openPrintable({
@@ -317,7 +365,10 @@ export default function ValetPlan({
       heading: first === today ? `Valet plan — next ${n} days` : `Valet plan — ${n} days`,
       // just the dates: no counts, no notes (by request)
       subtitle: `${fmt(dates[0], { day: 'numeric', month: 'long' })} – ${fmt(last, { day: 'numeric', month: 'long', year: 'numeric' })}`,
-      body: `${extra}<div class="fit" id="fit"><table class="plan"><thead><tr><th class="venue">Venue</th>${head}</tr></thead><tbody>${body}</tbody></table></div>${FIT_SCRIPT}${lists}`,
+      bare: true,
+      // one line on top: the dates and how many days (by request — no title,
+      // no "Printed" lines)
+      body: `${extra}<div class="top" id="top"><b>${esc(fmt(dates[0], { day: 'numeric', month: 'short' }))} – ${esc(fmt(last, { day: 'numeric', month: 'short', year: 'numeric' }))}</b><span>${n} ${n === 1 ? 'day' : 'days'}${withPax ? '' : ' · without pax'}</span></div>${lists ? '' : ONE_PAGE}<div class="fit" id="fit"><table class="plan"><thead><tr><th class="venue">Venue</th>${head}</tr></thead><tbody>${body}</tbody></table></div>${lists ? '' : remarksHtml}${FIT_SCRIPT}${lists}${lists ? remarksHtml : ''}`,
     })
     setPrintBlocked(!ok)
   }
@@ -441,7 +492,13 @@ export default function ValetPlan({
               ? <><Icon name="warning" size={13} color={C.red} />{fnError}</>
               : (hi ? 'समय: F&B FP · pax: LMS' : 'Times from the F&B FP · pax from LMS')}
         </span>
-        <span style={{ display: 'flex', gap: 8, ...(phone ? { width: '100%' } : null) }}>
+        <span style={{ display: 'flex', gap: 8, ...(phone ? { width: '100%', flexWrap: 'wrap' } : null) }}>
+          <Button variant="ghost" className="vp-print" onClick={() => setRemarksOpen(true)}
+            title={remarks ? remarks : (hi ? 'PDF के आख़िर में छपेगा' : 'Printed at the end of the PDF')}
+            style={{ padding: '7px 14px', fontSize: 14.5, fontWeight: 700, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6, ...(phone ? { flex: '1 1 100%', padding: '9px 8px' } : null) }}>
+            <Icon name="edit" size={14} color={C.maroon} /> {hi ? 'रिमार्क्स' : 'Remarks'}
+            {remarks && <span aria-label={hi ? 'लिखा है' : 'written'} style={{ width: 7, height: 7, borderRadius: '50%', background: C.maroon }} />}
+          </Button>
           <Button variant="soft" className="vp-print" onClick={() => printPlan(true)} style={{ padding: '7px 14px', fontSize: 14.5, fontWeight: 700, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6, ...(phone ? { flex: 1, padding: '9px 8px' } : null) }}>
             <Icon name="download" size={14} color={C.maroon} /> {hi ? 'PDF (pax के साथ)' : 'PDF with pax'}
           </Button>
@@ -552,6 +609,11 @@ export default function ValetPlan({
         {hi ? 'किसी भी डिब्बे पर टैप करें — पूरी जानकारी और “वैले बुक करें” बटन खुलेगा।' : 'Tap any box to see the full details and book its valet.'}
       </div>
 
+      {remarksOpen && (
+        <RemarksModal C={C} hi={hi} value={remarks}
+          onClose={() => setRemarksOpen(false)}
+          onSave={(v) => { saveRemarks(v.trim()); setRemarksOpen(false) }} />
+      )}
       <Detail
         C={C} hi={hi} e={open} valetById={valetById}
         onClose={() => setOpen(null)}
@@ -642,7 +704,7 @@ function Entry({ C, hi, e, phone, matrix, today, planStaff, onClick, onSaveStaff
     >
       <span style={{ fontSize: phone ? 16 : 17, fontWeight: 800, lineHeight: 1.1, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
         {pax ? num(pax) : '—'}
-        <span style={{ fontSize: 12.5, fontWeight: 600, color: done ? 'rgba(255,255,255,0.85)' : C.tl, marginLeft: 3 }}>pax</span>
+        <span style={{ fontSize: 12.5, fontWeight: 800, color: done ? '#fff' : C.text, marginLeft: 4, letterSpacing: '0.03em' }}>PAX</span>
       </span>
       {parts.length > 0 && (
         <span style={{
@@ -862,6 +924,43 @@ function TimeModal({ C, hi, e, onClose, onSave }) {
           {hi ? 'FP में वैले का समय नहीं है, इसलिए यहाँ डालें।' : 'The FP has no valet time, so set it here.'}
         </div>
       </form>
+    </Modal>
+  )
+}
+
+// The Remarks box: a note that prints at the end of the PDF.
+function RemarksModal({ C, hi, value, onClose, onSave }) {
+  const [val, setVal] = useState(value)
+  const footer = (
+    <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end', width: '100%' }}>
+      {value && (
+        <Button variant="ghost" onClick={() => onSave('')} style={{ marginRight: 'auto', color: C.red }}>
+          {hi ? 'हटाएँ' : 'Clear'}
+        </Button>
+      )}
+      <Button variant="ghost" onClick={onClose}>{hi ? 'रद्द करें' : 'Cancel'}</Button>
+      <Button onClick={() => onSave(val)}>{hi ? 'सेव करें' : 'Save'}</Button>
+    </div>
+  )
+  return (
+    <Modal open onClose={onClose} title={hi ? 'रिमार्क्स' : 'Remarks'} footer={footer} maxWidth={480}>
+      <div style={{ fontSize: 14, color: C.tl, marginBottom: 10 }}>
+        {hi
+          ? 'यह PDF के आख़िर में छपेगा। ख़ाली छोड़ें तो PDF में लिखने के लिए ख़ाली लाइनें आएँगी।'
+          : 'This prints at the end of both PDFs. Leave it empty and the PDF gets blank lines to write on by hand.'}
+      </div>
+      <textarea
+        aria-label={hi ? 'रिमार्क्स' : 'Remarks'}
+        value={val}
+        onChange={(ev) => setVal(ev.target.value)}
+        rows={6}
+        maxLength={1200}
+        placeholder={hi ? 'जैसे: 25 Dec को 2 ड्राइवर ज़्यादा भेजें…' : 'e.g. Send 2 extra drivers on 25 Dec…'}
+        style={{
+          width: '100%', boxSizing: 'border-box', padding: '10px 12px', fontSize: 16, lineHeight: 1.45, resize: 'vertical',
+          borderRadius: 12, border: `1.5px solid ${C.borderStrong}`, background: C.card, color: C.text, outline: 'none', fontFamily: 'inherit',
+        }}
+      />
     </Modal>
   )
 }

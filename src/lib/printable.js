@@ -47,7 +47,8 @@ const STYLE = `
 
 // Returns false when the popup was blocked, so the caller can say so in the app
 // rather than looking like it did nothing.
-export function openPrintable({ title, heading, subtitle, body }) {
+// bare: no heading block and no "Printed …" line; the body brings its own.
+export function openPrintable({ title, heading, subtitle, body, bare = false }) {
   const printedOn = new Date().toLocaleString('en-GB', {
     day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit',
   })
@@ -59,11 +60,11 @@ export function openPrintable({ title, heading, subtitle, body }) {
         <button class="print" onclick="window.print()">Print / Save PDF</button>
         <button class="close" onclick="window.close()">Close</button>
       </div>
-      <div class="head">
+      ${bare ? '' : `<div class="head">
         <h1>${esc(heading)}</h1>
         <p>${esc(subtitle)}</p>
         <p>Printed ${esc(printedOn)}</p>
-      </div>
+      </div>`}
       ${body}
     </body></html>`
 

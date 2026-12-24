@@ -919,3 +919,16 @@ dates editable for staff, still no booking. Valet time pop-up uses our own
 `TimePicker`. PDF: full staff names, fits one A4 landscape page (FIT_SCRIPT
 zooms the grid), a venue-day with more than 3 functions prints as one
 summary card with its functions listed on the next page.
+
+### 2026-12-24 — Valet Plan PDF: edge to edge, Remarks, bold PAX
+`openPrintable` has a `bare` option (no heading / subtitle / "Printed").
+The plan PDF has one top line, the date range plus "N days". It prints edge to
+edge with `@page margin 0`, which also drops the browser header/footer. Body
+padding is 0 and the grid is 297mm wide. FIT_SCRIPT zooms the grid to fill
+the page. ONE_PAGE clamps html/body so a plan with no busy-day lists is one
+sheet. A Remarks button stores text in localStorage `valetPlanRemarks`; it
+prints at the end, or as one slim "Remarks: ____" line when empty. Cards are
+denser so text stays big. "PAX" is bold capitals in the app and the PDF.
+True borderless needs the printer's Borderless option. Without it, the
+printer shrinks or crops the page (the 5mm-border variant was tried and
+reverted at the user's request).
