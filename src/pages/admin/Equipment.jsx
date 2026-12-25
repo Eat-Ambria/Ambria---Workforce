@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { supabase } from '../../lib/supabase'
+import { opsSupabase } from '../../lib/opsSupabase'
 import { useColors } from '../../context/ThemeContext'
 import { useT, useLang } from '../../context/LangContext'
 import { useAuth } from '../../context/AuthContext'
@@ -37,6 +38,62 @@ export function statusLook(C, s) {
 const units = (list) => list.reduce((n, e) => n + (Number(e.qty) || 1), 0)
 const bySort = (a, b) => (a.sort - b.sort) || (a.id - b.id)
 
+// Ops venue codes -> ours.
+const OPS_VENUE = { PA: 'pp', AE: 'ex', KTM: 'mk', ARC: 'rs', ACJ: 'jp' }
+const norm = (s) => (s || '').trim().toLowerCase()
+
+// Adds Ops inventory's kitchen equipment that the sheet does not have yet.
+//
+// A row we already hold for that item at that venue (ops_item_id) is left
+// alone, hidden or not, so a row someone removed never comes back. A row typed
+// by hand under the same name is linked to the item instead of getting a twin.
+// Only rows this pull adds carry ops_category; that is what marks a row as
+// "from Ops" on the sheet, while list and hand-typed rows show "Manual".
+// New rows start as "Not checked". Returns how many rows it added or linked.
+export async function syncFromOps(rows, propScope) {
+  if (!opsSupabase) return 0
+  const { data, error } = await opsSupabase.rpc('workforce_kitchen_equipment')
+  if (error || !Array.isArray(data)) return 0
+
+  const held = new Set(rows.filter((r) => r.ops_item_id != null).map((r) => `${r.property}:${r.ops_item_id}`))
+  const lastSort = {}
+  rows.forEach((r) => { lastSort[r.property] = Math.max(lastSort[r.property] || 0, r.sort || 0) })
+  const linked = new Set()
+  const links = []
+  const inserts = []
+  for (const it of data) {
+    const property = OPS_VENUE[it.venue_code]
+    if (!property || (propScope && property !== propScope)) continue
+    if (held.has(`${property}:${it.item_id}`)) continue
+    const same = rows.find((r) => r.property === property && r.ops_item_id == null && !linked.has(r.id) && norm(r.name) === norm(it.name))
+    if (same) {
+      linked.add(same.id)
+      links.push({ id: same.id, ops_item_id: it.item_id })
+      continue
+    }
+    if (rows.some((r) => r.property === property && norm(r.name) === norm(it.name))) continue
+    lastSort[property] = (lastSort[property] || 0) + 1
+    inserts.push({
+      property, name: it.name, qty: Math.max(1, Math.ceil(Number(it.qty) || 1)), status: 'not_marked',
+      sort: lastSort[property], ops_item_id: it.item_id, ops_category: it.category,
+    })
+  }
+
+  let done = 0
+  for (const l of links) {
+    const { error: e } = await supabase.from('kitchen_equipment')
+      .update({ ops_item_id: l.ops_item_id }).eq('id', l.id).is('ops_item_id', null)
+    if (e) return done   // SUPABASE-MIGRATION-EQUIPMENT-OPS.sql not run yet
+    done++
+  }
+  if (inserts.length) {
+    const { error: e } = await supabase.from('kitchen_equipment')
+      .upsert(inserts, { onConflict: 'property,ops_item_id', ignoreDuplicates: true })
+    if (!e) done += inserts.length
+  }
+  return done
+}
+
 export default function Equipment() {
   const C = useColors()
   const t = useT()
@@ -64,20 +121,35 @@ export default function Equipment() {
     setLoadErr(error ? error.message : '')
     setRows(data || [])
     setLoading(false)
+    return error ? null : (data || [])
   }, [propScope])
 
-  useEffect(() => { load() }, [load])
+  // Once per visit: load, pull in what Ops inventory has that we don't, and
+  // reload if that added anything.
+  useEffect(() => {
+    let gone = false
+    load().then(async (list) => {
+      if (!list || gone) return
+      const added = await syncFromOps(list, propScope)
+      if (added > 0 && !gone) load()
+    })
+    return () => { gone = true }
+  }, [load, propScope])
+
+  // Removed rows stay in the table, hidden, so the Ops pull knows not to add
+  // them back.
+  const visible = useMemo(() => rows.filter((r) => !r.hidden), [rows])
 
   // Venue tabs: the venues with equipment first, in the usual order, then the
   // rest, so a venue with nothing yet can still be started.
   const venues = useMemo(() => {
     if (propScope) return [propScope]
-    const present = new Set(rows.map((r) => r.property))
+    const present = new Set(visible.map((r) => r.property))
     return [...PROPERTIES.filter((p) => present.has(p.code)), ...PROPERTIES.filter((p) => !present.has(p.code))].map((p) => p.code)
-  }, [rows, propScope])
+  }, [visible, propScope])
   const current = venue || venues[0]
 
-  const inVenue = useMemo(() => rows.filter((r) => r.property === current).sort(bySort), [rows, current])
+  const inVenue = useMemo(() => visible.filter((r) => r.property === current).sort(bySort), [visible, current])
   const counts = useMemo(() => Object.fromEntries(STATUSES.map((s) => [s, units(inVenue.filter((r) => r.status === s))])), [inVenue])
   const shown = status === 'all' ? inVenue : inVenue.filter((r) => r.status === status)
 
@@ -126,7 +198,11 @@ export default function Equipment() {
       message: hi ? 'यह उपकरण सूची से हटाएँ?' : 'Remove this equipment from the list?',
       detail: `${propName(row.property, lang)} · ${row.name}${row.size ? ` (${row.size})` : ''}`,
     }))) return
-    const { error } = await supabase.from('kitchen_equipment').delete().eq('id', row.id)
+    // Hidden, not deleted, so the Ops pull does not add it back. Until
+    // SUPABASE-MIGRATION-EQUIPMENT-OPS.sql adds the column, a plain delete.
+    let { error } = await supabase.from('kitchen_equipment')
+      .update({ hidden: true, updated_at: new Date().toISOString() }).eq('id', row.id)
+    if (error && !row.ops_item_id) ({ error } = await supabase.from('kitchen_equipment').delete().eq('id', row.id))
     if (error) { setSaveErr(error.message); return }
     setRows((list) => list.filter((r) => r.id !== row.id))
   }
@@ -174,7 +250,7 @@ export default function Equipment() {
         }}>
           {venues.map((code) => {
             const on = code === current
-            const n = rows.filter((r) => r.property === code).length
+            const n = visible.filter((r) => r.property === code).length
             return (
               <button
                 key={code} type="button" role="tab" aria-selected={on}
@@ -379,6 +455,7 @@ function SheetRow({ C, hi, r, n, line, stick, saved, onSave, onRemove }) {
             }} />
           <div style={{ flex: 1, minWidth: 0 }}>
             <Cell C={C} strong multiline label={hi ? 'उपकरण' : 'Equipment'} value={r.name} onCommit={(v) => onSave(r, 'name', v)} />
+            <SourceTag C={C} hi={hi} fromOps={!!r.ops_category} />
           </div>
         </div>
       </td>
@@ -395,6 +472,21 @@ function SheetRow({ C, hi, r, n, line, stick, saved, onSave, onRemove }) {
         </button>
       </td>
     </tr>
+  )
+}
+
+// Where a row came from: pulled in from Ops inventory, or put in by hand
+// (the owner's list, or "Add equipment").
+function SourceTag({ C, hi, fromOps }) {
+  const ink = fromOps ? C.blue : C.yellow
+  const bg = fromOps ? C.bBg : C.yBg
+  return (
+    <span style={{
+      display: 'inline-block', margin: '0 0 6px 8px', padding: '1px 8px', borderRadius: 999,
+      fontSize: 11, fontWeight: 700, letterSpacing: '0.02em', color: ink, background: bg,
+    }}>
+      {fromOps ? (hi ? 'Ops इन्वेंटरी' : 'Ops inventory') : (hi ? 'मैन्युअल' : 'Manual')}
+    </span>
   )
 }
 
