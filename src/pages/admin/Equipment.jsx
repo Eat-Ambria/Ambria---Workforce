@@ -110,6 +110,7 @@ export default function Equipment() {
   const [saveErr, setSaveErr] = useState('')
   const [venue, setVenue] = useState(propScope || '')
   const [status, setStatus] = useState('all')
+  const [query, setQuery] = useState('')         // the search box; kept when the venue changes
   const [savedId, setSavedId] = useState(null)   // a brief tick on the row just saved
 
   const load = useCallback(async () => {
@@ -151,7 +152,14 @@ export default function Equipment() {
 
   const inVenue = useMemo(() => visible.filter((r) => r.property === current).sort(bySort), [visible, current])
   const counts = useMemo(() => Object.fromEntries(STATUSES.map((s) => [s, units(inVenue.filter((r) => r.status === s))])), [inVenue])
-  const shown = status === 'all' ? inVenue : inVenue.filter((r) => r.status === status)
+  // Search reads every word typed, in any order, across name, size, remarks,
+  // handled-by and the Ops category: "freezer 450" finds "Deep Freezer, 450 L".
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean)
+  const matches = (r) => {
+    const hay = [r.name, r.size, r.remarks, r.handled_by, r.ops_category].filter(Boolean).join(' ').toLowerCase()
+    return words.every((w) => hay.includes(w))
+  }
+  const shown = inVenue.filter((r) => (status === 'all' || r.status === status) && (!words.length || matches(r)))
 
   const flash = (id) => {
     setSavedId(id)
@@ -213,10 +221,11 @@ export default function Equipment() {
     </SectionTitle>
   )
 
-  // Jump to the blank last row and put the cursor in it. A status filter
-  // hides that row, so clear it first.
+  // Jump to the blank last row and put the cursor in it. A status filter or a
+  // search hides that row, so clear both first.
   const startAdd = () => {
     setStatus('all')
+    setQuery('')
     setTimeout(() => {
       const el = document.querySelector('input[data-new-row]')
       if (!el) return
@@ -314,9 +323,14 @@ export default function Equipment() {
 
       {saveErr && <Note C={C} tone="red">{hi ? 'सेव नहीं हुआ: ' : 'Not saved: '}{saveErr}</Note>}
 
+      <SearchBar C={C} hi={hi} value={query} onChange={setQuery} found={words.length ? shown.length : null} />
+
       <Sheet
         C={C} hi={hi} phone={phone} rows={shown} savedId={savedId}
-        filtered={status !== 'all'}
+        filtered={status !== 'all' || words.length > 0}
+        empty={words.length
+          ? (hi ? `"${query.trim()}" से कोई उपकरण नहीं मिला` : `No equipment matches "${query.trim()}"`)
+          : (hi ? 'इस स्थिति में कुछ नहीं' : 'Nothing with this status')}
         onSave={saveField} onAdd={addRow} onRemove={removeRow}
       />
 
@@ -325,6 +339,45 @@ export default function Equipment() {
           ? 'किसी भी खाने में बदलें — खाने से बाहर निकलते ही सेव हो जाता है। नीचे की खाली लाइन में नया उपकरण लिखें।'
           : 'Change any cell — it saves as soon as you leave it. Type in the blank last row to add equipment.'}
       </div>
+    </div>
+  )
+}
+
+// Search over the venue's sheet. Esc or the cross clears it.
+function SearchBar({ C, hi, value, onChange, found }) {
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12, flexWrap: 'wrap' }}>
+      <label style={{
+        position: 'relative', display: 'flex', alignItems: 'center', flex: '1 1 320px', maxWidth: 520,
+      }}>
+        <span style={{ position: 'absolute', left: 14, display: 'grid', placeItems: 'center', pointerEvents: 'none' }}>
+          <Icon name="search" size={17} color={C.faint} />
+        </span>
+        <input
+          type="search"
+          aria-label={hi ? 'उपकरण खोजें' : 'Search equipment'}
+          placeholder={hi ? 'उपकरण खोजें — नाम, साइज़, टिप्पणी…' : 'Search equipment — name, size, remarks…'}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          onKeyDown={(e) => { if (e.key === 'Escape') onChange('') }}
+          className="eq-search"
+          style={{
+            ...inputStyle(C), width: '100%', minHeight: 44, padding: '0 40px 0 42px',
+            borderRadius: 12, background: C.card, boxShadow: C.shadow,
+          }}
+        />
+        {value && (
+          <button type="button" onClick={() => onChange('')} aria-label={hi ? 'खोज साफ़ करें' : 'Clear search'}
+            style={{ position: 'absolute', right: 6, width: 32, height: 32, borderRadius: 8, background: 'transparent', display: 'grid', placeItems: 'center', color: C.tl }}>
+            <Icon name="close" size={15} color="currentColor" />
+          </button>
+        )}
+      </label>
+      {found != null && (
+        <span style={{ fontSize: 13.5, fontWeight: 600, color: C.tl }}>
+          {hi ? `${found} मिले` : `${found} found`}
+        </span>
+      )}
     </div>
   )
 }
@@ -341,7 +394,7 @@ function Note({ C, tone, children }) {
 
 // The sheet. A real <table>: columns line up whatever the content, and the
 // equipment column stays put while the rest scrolls on a phone.
-function Sheet({ C, hi, phone, rows, savedId, filtered, onSave, onAdd, onRemove }) {
+function Sheet({ C, hi, phone, rows, savedId, filtered, empty, onSave, onAdd, onRemove }) {
   const cols = [
     { key: 'n', label: '#', w: 44 },
     { key: 'name', label: hi ? 'उपकरण' : 'Equipment', w: phone ? 200 : 270 },
@@ -383,7 +436,7 @@ function Sheet({ C, hi, phone, rows, savedId, filtered, onSave, onAdd, onRemove 
             {!filtered && <NewRow C={C} hi={hi} line={line} stick={stick} n={rows.length + 1} onAdd={onAdd} />}
             {filtered && rows.length === 0 && (
               <tr><td colSpan={cols.length} style={{ padding: 20, textAlign: 'center', color: C.tl, fontSize: 13.5 }}>
-                {hi ? 'इस स्थिति में कुछ नहीं' : 'Nothing with this status'}
+                {empty}
               </td></tr>
             )}
           </tbody>

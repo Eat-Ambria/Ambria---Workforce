@@ -23,6 +23,8 @@ vi.mock('../../lib/supabase', () => {
   }
   return { supabase: { from: () => chain } }
 })
+// Never reach the real Ops project from a test (the local .env has its key).
+vi.mock('../../lib/opsSupabase', () => ({ opsSupabase: null }))
 vi.mock('../../context/AuthContext', () => ({
   useAuth: () => ({ user: { id: 'u1', role: 'sa', property: 'all' } }),
 }))
@@ -95,5 +97,27 @@ describe('Equipment sheet', () => {
     expect(screen.queryByLabelText('New equipment')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: /Add equipment/ }))
     await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText('New equipment')))
+  })
+
+  it('the search box narrows the sheet by any words, in name, size, remarks or handled-by', async () => {
+    draw()
+    await screen.findAllByRole('tab')
+    const box = screen.getByLabelText('Search equipment')
+    fireEvent.change(box, { target: { value: 'pulv' } })
+    expect(names()).toEqual(['Pulverizer'])
+    expect(screen.getByText('1 found')).toBeTruthy()
+    expect(screen.queryByLabelText('New equipment')).toBeNull()   // no blank row while searching
+    fireEvent.change(box, { target: { value: 'karan' } })          // handled by
+    expect(names()).toEqual(['Hot bain marie', 'Pulverizer'])
+    fireEvent.change(box, { target: { value: '1.5 pulverizer' } })  // words in any order, size too
+    expect(names()).toEqual(['Pulverizer'])
+    fireEvent.change(box, { target: { value: 'tandoor' } })
+    expect(screen.getByText('No equipment matches "tandoor"')).toBeTruthy()
+    fireEvent.click(screen.getByLabelText('Clear search'))
+    expect(names()).toEqual(['Hot bain marie', 'Pulverizer', 'Microwave'])
+    // a search is kept when the venue changes
+    fireEvent.change(box, { target: { value: 'fridge' } })
+    fireEvent.click(screen.getByRole('tab', { name: /Manaktala/ }))
+    expect(names()).toEqual(['Deep fridge'])
   })
 })

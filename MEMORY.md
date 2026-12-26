@@ -932,3 +932,13 @@ denser so text stays big. "PAX" is bold capitals in the app and the PDF.
 True borderless needs the printer's Borderless option. Without it, the
 printer shrinks or crops the page (the 5mm-border variant was tried and
 reverted at the user's request).
+
+### 2026-12-26 — Equipment: search bar
+The Equipment sheet has a search box above the table. It matches every typed
+word, in any order, across name, size, remarks, handled-by and Ops category
+("freezer 450" finds "Deep Freezer, 450 L"), and it works together with the
+status tiles. It shows "N found", hides the blank add-row while searching, and
+gives "No equipment matches …" when nothing is found. Esc or × clears it. The
+search is kept when switching venue. "Add equipment" clears the search and
+the status filter. Equipment.test mocks `lib/opsSupabase` to null so tests
+never call the real Ops project (the local .env holds its key).

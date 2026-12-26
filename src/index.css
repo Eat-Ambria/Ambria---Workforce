@@ -360,6 +360,9 @@ h1, h2, h3 { letter-spacing: -0.01em; }
 .eq-status:hover { border-color: var(--border, #e5e7eb) !important; }
 .eq-status:focus { border-color: var(--maroon, #7B1E2F) !important; }
 .eq-cell::placeholder { color: var(--faint, #9aa3af); }
+/* Equipment search: 16px so iOS does not zoom; our own cross, not the browser's */
+.eq-search { font-size: 16px; }
+.eq-search::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
 
 /* Equipment sheet row actions: quiet until pointed at */
 .eq-act:hover, .eq-act:focus-visible { background: rgba(128,128,128,0.14) !important; color: var(--maroon) !important; }
