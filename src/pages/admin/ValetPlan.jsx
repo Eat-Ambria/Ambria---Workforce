@@ -248,6 +248,7 @@ export default function ValetPlan({
         withPax ? (pax
           ? `<div class="pax"><b>${esc(num(pax))}</b> <b class="u">PAX</b></div>`
           : '<div class="pax none">pax not set</div>') : '',
+        e.fn?.fnType ? `<div class="type">${esc(e.fn.fnType)}</div>` : '',
         win ? `<div class="time">${esc(win)}</div>` : '',
       ].filter(Boolean)
       const st = staffOf(e, r)
@@ -349,6 +350,7 @@ export default function ValetPlan({
       .fn .pax b { white-space: nowrap; }
       .fn .pax b { font-size: ${px(14)}; color: #111827; letter-spacing: -0.01em; }
       .fn .pax b.u { font-size: ${px(10.5)}; font-weight: 800; letter-spacing: 0.03em; }
+      .fn .type { font-size: ${px(10.5)}; font-weight: 800; color: #111827; overflow-wrap: anywhere; }
       .fn .time { margin-top: 0; font-size: ${px(10.5)}; font-weight: bold; color: #374151; }
       .fn .none { font-size: ${px(8.5)}; font-weight: normal; color: #9ca3af; font-style: italic; }
       .fn .staff { margin-top: 1px; padding-top: 1px; border-top: 1px solid #e5e7eb; display: grid; gap: 0; }
@@ -706,6 +708,14 @@ function Entry({ C, hi, e, phone, matrix, today, planStaff, onClick, onSaveStaff
         {pax ? num(pax) : '—'}
         <span style={{ fontSize: 12.5, fontWeight: 800, color: done ? '#fff' : C.text, marginLeft: 4, letterSpacing: '0.03em' }}>PAX</span>
       </span>
+      {e.fn?.fnType && (
+        <span className="vp-type" style={{
+          fontSize: 13.5, fontWeight: 800, lineHeight: 1.2, minWidth: 0, overflowWrap: 'anywhere',
+          letterSpacing: '-0.005em', color: done ? '#fff' : C.text,
+        }}>
+          {e.fn.fnType}
+        </span>
+      )}
       {parts.length > 0 && (
         <span style={{
           display: 'flex', flexWrap: 'wrap', columnGap: '0.3em', minWidth: 0,
@@ -981,6 +991,7 @@ function Detail({ C, hi, e, valetById, onClose, onBook, onEdit, onCancel }) {
   const rows = [
     [hi ? 'वेन्यू' : 'Venue', f?.code ? e.venue.name : (f?.venue || e.venue.name)],
     [hi ? 'तारीख़' : 'Date', date],
+    [hi ? 'फ़ंक्शन' : 'Function', f?.fnType || '—'],
     [hi ? 'मेहमान' : 'Guests (pax)', e.pax ? `${num(e.pax)}${e.paxFromFnb ? (hi ? ' (F&B से — LMS में नहीं मिला)' : ' (from F&B — not found in LMS)') : ''}` : '—'],
     [hi ? 'वैले का समय' : 'Valet time', win ? `${win}${f?.timeByHand ? (hi ? ' (हाथ से डाला)' : ' (set by hand)') : ''}` : (hi ? 'FP में नहीं भरा' : 'Not filled in the FP')],
     [hi ? 'फ़ंक्शन का समय' : 'Function time', e.time ? clock(e.time) : '—'],

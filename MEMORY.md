@@ -942,3 +942,11 @@ gives "No equipment matches …" when nothing is found. Esc or × clears it. The
 search is kept when switching venue. "Add equipment" clears the search and
 the status filter. Equipment.test mocks `lib/opsSupabase` to null so tests
 never call the real Ops project (the local .env holds its key).
+
+### 2026-12-26 — Valet Plan: function type in each box
+Each box shows which function it is (Wedding, Reception, Sagan…) under the
+PAX line, dark and bold, in the app and in both PDFs. It is the LMS
+contract's function_type, picked up in `withLmsPax` (fnbFp.js) from the same
+contract match as the pax and stored as `fn.fnType`. A function with no LMS
+match shows no type line. The detail window has a "Function" row too. Guest
+names are still not shown.

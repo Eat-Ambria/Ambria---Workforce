@@ -27,7 +27,7 @@ const functions = [
   // the same function as the booking (F&B time edited to the minute): must not show twice
   { id: 'f1', date: '2026-12-20', time: '19:03', guest: 'SHARMA', venue: 'Ambria Pushpanjali', code: 'pp', pax: 350, paxFrom: 'lms', fpReady: true, valetStart: '07:00 PM', valetEnd: '01:00 AM' },
   // an Exotica function with no booking, FP already sent to kitchen
-  { id: 'f2', date: '2026-12-21', time: '12:30', guest: 'Gupta', venue: 'Ambria Exotica', code: 'ex', pax: 200, paxFrom: 'lms', fpReady: true, valetStart: '05:00 PM', valetEnd: '' },
+  { id: 'f2', date: '2026-12-21', time: '12:30', guest: 'Gupta', venue: 'Ambria Exotica', code: 'ex', pax: 200, paxFrom: 'lms', fnType: 'Sangeet', fpReady: true, valetStart: '05:00 PM', valetEnd: '' },
   // outdoor catering: its own row, all-venue admins only
   { id: 'f3', date: '2026-12-22', time: '18:30', guest: 'Kapoor', venue: 'Outdoor Catering (ODC)', code: null, pax: 30, paxFrom: 'fnb', fpReady: false, valetStart: '', valetEnd: '' },
   // past the 15 days: left out
@@ -64,7 +64,7 @@ describe('ValetPlan', () => {
     expect(screen.queryByTitle('Kapoor')).toBeNull()
     // each box: pax, then the valet time from the FP
     expect(screen.getByTitle('Sharma').textContent.replace(/\s+/g, ' ')).toBe('350PAXfrom 7 PM✓ Booked')
-    expect(screen.getByTitle('Gupta').textContent.replace(/\s+/g, ' ')).toBe('200PAXfrom 5 PM')
+    expect(screen.getByTitle('Gupta').textContent.replace(/\s+/g, ' ')).toBe('200PAXSangeetfrom 5 PM')
     // the booked F&B function is not listed a second time; past 15 days is left out
     expect(screen.queryAllByTitle('SHARMA')).toHaveLength(0)
     expect(screen.queryByTitle('Late')).toBeNull()
@@ -83,6 +83,7 @@ describe('ValetPlan', () => {
     fireEvent.click(screen.getByTitle('Gupta'))
     expect(screen.getByText('Valet not booked yet', { selector: 'div' })).toBeTruthy()
     expect(screen.getByText('Sent to kitchen')).toBeTruthy()
+    expect(screen.getAllByText('Sangeet')).toHaveLength(2)   // the box, and the Function row
     expect(screen.getByText('from 5 PM')).toBeTruthy()   // the detail window (the box splits it to wrap)
     fireEvent.click(screen.getByText('Book valet'))
     expect(onCreate).toHaveBeenCalledWith('2026-12-21', expect.objectContaining({ property: 'ex', guests: 200, customer_name: 'Gupta', event_time: '12:30' }))

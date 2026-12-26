@@ -130,8 +130,10 @@ export function withLmsPax(fns, contracts, toIso, to24) {
       if (ft != null) hit = [...list].sort((x, y) => Math.abs((mins(x.time) ?? 1e9) - ft) - Math.abs((mins(y.time) ?? 1e9) - ft))[0]
     }
     const lmsPax = hit && hit.guests != null && hit.guests !== '' ? Number(hit.guests) : null
+    // which function it is (Wedding, Sangeet…), from the same LMS contract
+    const fnType = hit?.functionType || ''
     return lmsPax != null && !Number.isNaN(lmsPax)
-      ? { ...f, pax: lmsPax, paxFrom: 'lms' }
-      : { ...f, pax: f.fpPax, paxFrom: 'fnb' }
+      ? { ...f, pax: lmsPax, paxFrom: 'lms', fnType }
+      : { ...f, pax: f.fpPax, paxFrom: 'fnb', fnType }
   })
 }
