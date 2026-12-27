@@ -96,14 +96,17 @@ export async function syncFromOps(rows, propScope) {
   return done
 }
 
-export default function Equipment() {
+// readOnly: the public view (/equipment-view, linked from the hub). Same
+// sheet, tabs, tiles, search and Ops tick; no cell can be changed, nothing can
+// be added or removed, and it never runs the Ops pull (which writes).
+export default function Equipment({ readOnly = false }) {
   const C = useColors()
   const t = useT()
   const { lang } = useLang()
   const hi = lang === 'hi'
   const { user } = useAuth()
   const confirm = useConfirm()
-  const propScope = scopedProperty(user)   // null = may see every venue
+  const propScope = readOnly ? null : scopedProperty(user)   // null = may see every venue
   const phone = useMediaQuery('(max-width: 768px)')
 
   const [rows, setRows] = useState([])
@@ -133,12 +136,12 @@ export default function Equipment() {
   useEffect(() => {
     let gone = false
     load().then(async (list) => {
-      if (!list || gone) return
+      if (!list || gone || readOnly) return
       const added = await syncFromOps(list, propScope)
       if (added > 0 && !gone) load()
     })
     return () => { gone = true }
-  }, [load, propScope])
+  }, [load, propScope, readOnly])
 
   // Removed rows stay in the table, hidden, so the Ops pull knows not to add
   // them back. Rows pulled from Ops show only with "See Ops items" ticked:
@@ -225,7 +228,9 @@ export default function Equipment() {
   }
 
   const title = (
-    <SectionTitle subtitle={hi ? 'हर वेन्यू की किचन मशीनें — किसी भी खाने पर टैप करके बदलें' : 'Kitchen machines at each venue — tap any cell to change it'}>
+    <SectionTitle subtitle={readOnly
+      ? (hi ? 'हर वेन्यू की किचन मशीनें — सिर्फ़ देखने के लिए' : 'Kitchen machines at each venue — view only')
+      : (hi ? 'हर वेन्यू की किचन मशीनें — किसी भी खाने पर टैप करके बदलें' : 'Kitchen machines at each venue — tap any cell to change it')}>
       {t.equipment}
     </SectionTitle>
   )
@@ -287,13 +292,13 @@ export default function Equipment() {
           })}
         </div>
       )}
-        <Button
+        {!readOnly && <Button
           onClick={startAdd}
           style={{ marginLeft: phone ? 0 : 'auto', width: phone ? '100%' : 'auto', minHeight: 44, padding: '0 18px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8, whiteSpace: 'nowrap', flexShrink: 0 }}
         >
           <Icon name="plus" size={16} color="#fff" strokeWidth={2.5} />
           {hi ? 'उपकरण जोड़ें' : 'Add equipment'}
-        </Button>
+        </Button>}
       </div>
 
       {/* the venue's status in five numbers; a tile is also its filter.
@@ -354,14 +359,14 @@ export default function Equipment() {
         empty={words.length
           ? (hi ? `"${query.trim()}" से कोई उपकरण नहीं मिला` : `No equipment matches "${query.trim()}"`)
           : (hi ? 'इस स्थिति में कुछ नहीं' : 'Nothing with this status')}
-        onSave={saveField} onAdd={addRow} onRemove={removeRow}
+        onSave={saveField} onAdd={addRow} onRemove={removeRow} readOnly={readOnly}
       />
 
-      <div style={{ fontSize: 12, color: C.faint, marginTop: 8 }}>
+      {!readOnly && <div style={{ fontSize: 12, color: C.faint, marginTop: 8 }}>
         {hi
           ? 'किसी भी खाने में बदलें — खाने से बाहर निकलते ही सेव हो जाता है। नीचे की खाली लाइन में नया उपकरण लिखें।'
           : 'Change any cell — it saves as soon as you leave it. Type in the blank last row to add equipment.'}
-      </div>
+      </div>}
     </div>
   )
 }
@@ -418,7 +423,7 @@ function Note({ C, tone, children }) {
 
 // The sheet. A real <table>: columns line up whatever the content, and the
 // equipment column stays put while the rest scrolls on a phone.
-function Sheet({ C, hi, phone, rows, savedId, filtered, empty, onSave, onAdd, onRemove }) {
+function Sheet({ C, hi, phone, rows, savedId, filtered, empty, onSave, onAdd, onRemove, readOnly }) {
   const cols = [
     { key: 'n', label: '#', w: 44 },
     { key: 'name', label: hi ? 'उपकरण' : 'Equipment', w: phone ? 200 : 270 },
@@ -429,7 +434,7 @@ function Sheet({ C, hi, phone, rows, savedId, filtered, empty, onSave, onAdd, on
     { key: 'remarks', label: hi ? 'टिप्पणी' : 'Remarks', w: phone ? 240 : undefined },
     { key: 'handled_by', label: hi ? 'देखरेख' : 'Handled by', w: 170 },
     { key: 'x', label: '', w: 48 },
-  ]
+  ].filter((c) => !(readOnly && c.key === 'x'))
   const line = `1px solid ${C.border}`
   const th = {
     position: 'sticky', top: 0, zIndex: 1, background: C.cardAlt, color: C.tl, textAlign: 'left',
@@ -442,7 +447,7 @@ function Sheet({ C, hi, phone, rows, savedId, filtered, empty, onSave, onAdd, on
   return (
     <Card style={{ padding: 0, overflow: 'hidden' }}>
       <div className="no-bar" style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
-        <table style={{ width: '100%', minWidth: 1140, borderCollapse: 'separate', borderSpacing: 0, tableLayout: 'fixed' }}>
+        <table style={{ width: '100%', minWidth: readOnly ? 1090 : 1140, borderCollapse: 'separate', borderSpacing: 0, tableLayout: 'fixed' }}>
           <colgroup>{cols.map((c) => <col key={c.key} style={c.w ? { width: c.w } : undefined} />)}</colgroup>
           <thead>
             <tr>
@@ -456,12 +461,12 @@ function Sheet({ C, hi, phone, rows, savedId, filtered, empty, onSave, onAdd, on
           <tbody>
             {rows.map((r, idx) => (
               <SheetRow key={r.id} C={C} hi={hi} r={r} n={idx + 1} line={line} stick={stick} saved={savedId === r.id}
-                onSave={onSave} onRemove={onRemove} />
+                onSave={onSave} onRemove={onRemove} readOnly={readOnly} />
             ))}
-            {!filtered && <NewRow C={C} hi={hi} line={line} stick={stick} n={rows.length + 1} onAdd={onAdd} />}
-            {filtered && rows.length === 0 && (
+            {!filtered && !readOnly && <NewRow C={C} hi={hi} line={line} stick={stick} n={rows.length + 1} onAdd={onAdd} />}
+            {(filtered || readOnly) && rows.length === 0 && (
               <tr><td colSpan={cols.length} style={{ padding: 20, textAlign: 'center', color: C.tl, fontSize: 13.5 }}>
-                {empty}
+                {filtered ? empty : (hi ? 'इस वेन्यू में अभी कोई उपकरण नहीं' : 'No equipment at this venue yet')}
               </td></tr>
             )}
           </tbody>
@@ -472,11 +477,24 @@ function Sheet({ C, hi, phone, rows, savedId, filtered, empty, onSave, onAdd, on
 }
 
 // A cell you type into: looks like text until touched, saves on leaving.
-function Cell({ C, value, onCommit, multiline, numeric, label, placeholder, strong }) {
+function Cell({ C, value, onCommit, multiline, numeric, label, placeholder, strong, readOnly }) {
   const [v, setV] = useState(value ?? '')
   const [focus, setFocus] = useState(false)
   // pick up a value that changed underneath (a failed save put back)
   useEffect(() => { if (!focus) setV(value ?? '') }, [value, focus])
+  // view only: plain text in the same place and type size as the input
+  if (readOnly) {
+    const empty = value == null || value === ''
+    return (
+      <div aria-label={label} data-cell="ro" style={{
+        minHeight: 36, padding: '8px 9px', fontSize: 16, lineHeight: 1.35,
+        fontWeight: strong ? 700 : 500, color: empty ? C.faint : C.text,
+        textAlign: numeric ? 'center' : 'left', overflowWrap: 'anywhere', whiteSpace: 'pre-wrap',
+      }}>
+        {empty ? (placeholder || '—') : value}
+      </div>
+    )
+  }
   const Tag = multiline ? 'textarea' : 'input'
   return (
     <Tag
@@ -513,7 +531,7 @@ function Cell({ C, value, onCommit, multiline, numeric, label, placeholder, stro
   )
 }
 
-function SheetRow({ C, hi, r, n, line, stick, saved, onSave, onRemove }) {
+function SheetRow({ C, hi, r, n, line, stick, saved, onSave, onRemove, readOnly }) {
   const k = statusLook(C, r.status)
   const td = { borderBottom: line, padding: '3px 4px', verticalAlign: 'top', background: C.card }
   return (
@@ -532,23 +550,25 @@ function SheetRow({ C, hi, r, n, line, stick, saved, onSave, onRemove }) {
               background: okStatus(r.status) ? C.green : C.red,
             }} />
           <div style={{ flex: 1, minWidth: 0 }}>
-            <Cell C={C} strong multiline label={hi ? 'उपकरण' : 'Equipment'} value={r.name} onCommit={(v) => onSave(r, 'name', v)} />
+            <Cell C={C} strong multiline readOnly={readOnly} label={hi ? 'उपकरण' : 'Equipment'} value={r.name} onCommit={(v) => onSave(r, 'name', v)} />
             <SourceTag C={C} hi={hi} fromOps={!!r.ops_category} />
           </div>
         </div>
       </td>
-      <td style={td}><Cell C={C} label={hi ? 'साइज़ / प्रकार' : 'Size / type'} value={r.size} placeholder="—" onCommit={(v) => onSave(r, 'size', v)} /></td>
-      <td style={td}><Cell C={C} numeric label={hi ? 'संख्या' : 'Qty'} value={String(r.qty ?? 1)} onCommit={(v) => onSave(r, 'qty', v)} /></td>
-      <td style={td}><StatusPicker C={C} hi={hi} value={r.status} onPick={(v) => onSave(r, 'status', v)} /></td>
-      <td style={td}><Cell C={C} multiline label={hi ? 'टिप्पणी' : 'Remarks'} value={r.remarks} placeholder="—" onCommit={(v) => onSave(r, 'remarks', v)} /></td>
-      <td style={td}><Cell C={C} label={hi ? 'देखरेख' : 'Handled by'} value={r.handled_by} placeholder="—" onCommit={(v) => onSave(r, 'handled_by', v)} /></td>
-      <td style={{ ...td, textAlign: 'center', whiteSpace: 'nowrap' }}>
+      <td style={td}><Cell C={C} readOnly={readOnly} label={hi ? 'साइज़ / प्रकार' : 'Size / type'} value={r.size} placeholder="—" onCommit={(v) => onSave(r, 'size', v)} /></td>
+      <td style={td}><Cell C={C} numeric readOnly={readOnly} label={hi ? 'संख्या' : 'Qty'} value={String(r.qty ?? 1)} onCommit={(v) => onSave(r, 'qty', v)} /></td>
+      <td style={td}>{readOnly
+        ? <StatusText C={C} hi={hi} value={r.status} />
+        : <StatusPicker C={C} hi={hi} value={r.status} onPick={(v) => onSave(r, 'status', v)} />}</td>
+      <td style={td}><Cell C={C} multiline readOnly={readOnly} label={hi ? 'टिप्पणी' : 'Remarks'} value={r.remarks} placeholder="—" onCommit={(v) => onSave(r, 'remarks', v)} /></td>
+      <td style={td}><Cell C={C} readOnly={readOnly} label={hi ? 'देखरेख' : 'Handled by'} value={r.handled_by} placeholder="—" onCommit={(v) => onSave(r, 'handled_by', v)} /></td>
+      {!readOnly && <td style={{ ...td, textAlign: 'center', whiteSpace: 'nowrap' }}>
         {/* The bin stays quiet until pointed at. */}
         <button type="button" className="eq-act eq-del" onClick={() => onRemove(r)} aria-label={hi ? 'हटाएँ' : 'Remove'} title={hi ? 'हटाएँ' : 'Remove'}
           style={{ width: 34, height: 34, marginTop: 2, borderRadius: 9, background: 'transparent', display: 'inline-grid', placeItems: 'center', color: C.faint }}>
           <Icon name="trash" size={15} color="currentColor" />
         </button>
-      </td>
+      </td>}
     </tr>
   )
 }
@@ -565,6 +585,20 @@ function SourceTag({ C, hi, fromOps }) {
     }}>
       {fromOps ? (hi ? 'Ops इन्वेंटरी' : 'Ops inventory') : (hi ? 'मैन्युअल' : 'Manual')}
     </span>
+  )
+}
+
+// The status as text, for the view-only sheet: dot and name, no dropdown.
+function StatusText({ C, hi, value }) {
+  const k = statusLook(C, value)
+  return (
+    <div aria-label={hi ? 'स्थिति' : 'Status'} style={{
+      minHeight: 40, padding: '8px 10px', display: 'flex', alignItems: 'center', gap: 9,
+      fontSize: 16, fontWeight: 600, color: C.text, lineHeight: 1.25,
+    }}>
+      <span aria-hidden="true" style={{ width: 10, height: 10, borderRadius: '50%', background: k.ink, flexShrink: 0 }} />
+      <span style={{ minWidth: 0, overflowWrap: 'anywhere' }}>{hi ? k.hi : k.en}</span>
+    </div>
   )
 }
 

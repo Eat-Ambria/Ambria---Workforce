@@ -18,6 +18,7 @@ import Login from './pages/Login'
 // is a visible spinner between the tap and the page.
 const page = {
   publicFixRequest: () => import('./pages/PublicFixRequest'),
+  publicEquipment: () => import('./pages/PublicEquipment'),
   dashboard: () => import('./pages/Dashboard'),
   myTasks: () => import('./pages/employee/MyTasks'),
   adminTasks: () => import('./pages/admin/AdminTasks'),
@@ -32,6 +33,7 @@ const page = {
 }
 
 const PublicFixRequest = lazy(page.publicFixRequest)
+const PublicEquipment = lazy(page.publicEquipment)
 const Dashboard = lazy(page.dashboard)
 const MyTasks = lazy(page.myTasks)
 const AdminTasks = lazy(page.adminTasks)
@@ -120,6 +122,9 @@ export default function App() {
           without the slash have already been shared */}
       <Route path="/fix-request" element={<PublicFixRequest />} />
       <Route path="/fix-request/" element={<PublicFixRequest />} />
+
+      {/* PUBLIC — no login, view only. The Equipment sheet for the hub link. */}
+      <Route path="/equipment-view" element={<PublicEquipment />} />
 
       <Route
         element={

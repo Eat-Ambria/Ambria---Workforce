@@ -980,3 +980,12 @@ tightens the check constraint.
 The Status column is 240px (table min width 1140) so "Working but unused"
 fits on one line; the status button's label wraps instead of ellipsis, for
 the longer Hindi label.
+
+### 2026-12-27 — Equipment: public view-only page for the hub
+`/equipment-view` (https://eat-ambria.github.io/Ambria---Workforce/equipment-view)
+is a no-login page, PublicEquipment.jsx, that renders `<Equipment readOnly />`
+outside AppLayout. readOnly: cells are plain text, status is text (no
+dropdown), no bin column, no blank add-row, no Add button, no hint line, and
+the Ops pull (which writes) never runs; propScope is null so every venue
+shows. Tabs, tiles, search and "See Ops items" still work. Deep link works via
+the 404.html SPA fallback (no separate HTML entry like fix-request).

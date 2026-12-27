@@ -146,4 +146,28 @@ describe('Equipment sheet', () => {
     fireEvent.click(box)
     expect(names()).toEqual(['Hot bain marie', 'Pulverizer', 'Microwave'])
   })
+
+  it('the public view (readOnly) shows the same sheet with nothing to change', async () => {
+    render(<ThemeProvider><LangProvider><ConfirmProvider><Equipment readOnly /></ConfirmProvider></LangProvider></ThemeProvider>)
+    await screen.findAllByRole('tab')
+    expect(screen.getByText('Kitchen machines at each venue — view only')).toBeTruthy()
+    // the rows, as text: no inputs, no dropdown, no bin, no blank add-row, no Add button
+    expect(screen.getAllByLabelText('Equipment').map((el) => el.textContent)).toEqual(['Hot bain marie', 'Pulverizer', 'Microwave'])
+    expect(document.querySelectorAll('td input, td textarea').length).toBe(0)
+    expect(screen.queryByRole('button', { name: 'Status' })).toBeNull()
+    expect(screen.getAllByLabelText('Status').map((el) => el.textContent)).toEqual(['Working', 'Not working', 'Working'])
+    expect(screen.queryByLabelText('Remove')).toBeNull()
+    expect(screen.queryByLabelText('New equipment')).toBeNull()
+    expect(screen.queryByRole('button', { name: /Add equipment/ })).toBeNull()
+    expect(screen.queryByText(/saves as soon as you leave it/)).toBeNull()
+    // looking around still works: tiles, search, Ops tick, venue tabs
+    fireEvent.click(tile('Not working'))
+    expect(screen.getAllByLabelText('Equipment').map((el) => el.textContent)).toEqual(['Pulverizer'])
+    fireEvent.click(tile('Not working'))
+    fireEvent.click(screen.getByRole('checkbox', { name: /See Ops items/ }))
+    expect(screen.getAllByLabelText('Equipment').map((el) => el.textContent)).toContain('Gas Boiler')
+    fireEvent.click(screen.getByRole('tab', { name: /Manaktala/ }))
+    expect(screen.getAllByLabelText('Equipment').map((el) => el.textContent)).toEqual(['Walk-in', 'Deep fridge'])
+    expect(updates).toHaveLength(0)
+  })
 })
