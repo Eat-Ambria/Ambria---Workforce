@@ -975,3 +975,8 @@ Statuses are now four: working, unused ("Working but unused", blue),
 not_working, not_marked. "Recently fixed" is gone; old 'fixed' rows read as
 working on load. SUPABASE-MIGRATION-EQUIPMENT-STATUS-4.sql rewrites them and
 tightens the check constraint.
+
+### 2026-12-27 — Equipment: status label never cut
+The Status column is 240px (table min width 1140) so "Working but unused"
+fits on one line; the status button's label wraps instead of ellipsis, for
+the longer Hindi label.

@@ -424,7 +424,8 @@ function Sheet({ C, hi, phone, rows, savedId, filtered, empty, onSave, onAdd, on
     { key: 'name', label: hi ? 'उपकरण' : 'Equipment', w: phone ? 200 : 270 },
     { key: 'size', label: hi ? 'साइज़ / प्रकार' : 'Size / type', w: 160 },
     { key: 'qty', label: hi ? 'संख्या' : 'Qty', w: 80 },
-    { key: 'status', label: hi ? 'स्थिति' : 'Status', w: 200 },
+    // wide enough for "Working but unused" on one line
+    { key: 'status', label: hi ? 'स्थिति' : 'Status', w: 240 },
     { key: 'remarks', label: hi ? 'टिप्पणी' : 'Remarks', w: phone ? 240 : undefined },
     { key: 'handled_by', label: hi ? 'देखरेख' : 'Handled by', w: 170 },
     { key: 'x', label: '', w: 48 },
@@ -441,7 +442,7 @@ function Sheet({ C, hi, phone, rows, savedId, filtered, empty, onSave, onAdd, on
   return (
     <Card style={{ padding: 0, overflow: 'hidden' }}>
       <div className="no-bar" style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
-        <table style={{ width: '100%', minWidth: 1100, borderCollapse: 'separate', borderSpacing: 0, tableLayout: 'fixed' }}>
+        <table style={{ width: '100%', minWidth: 1140, borderCollapse: 'separate', borderSpacing: 0, tableLayout: 'fixed' }}>
           <colgroup>{cols.map((c) => <col key={c.key} style={c.w ? { width: c.w } : undefined} />)}</colgroup>
           <thead>
             <tr>
@@ -632,7 +633,8 @@ function StatusPicker({ C, hi, value, onPick }) {
         }}
       >
         <span aria-hidden="true" style={{ width: 10, height: 10, borderRadius: '50%', background: k.ink, flexShrink: 0 }} />
-        <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{label(value)}</span>
+        {/* never cut: a long label (the Hindi one) wraps to a second line */}
+        <span style={{ flex: 1, minWidth: 0, lineHeight: 1.25, overflowWrap: 'anywhere' }}>{label(value)}</span>
         <svg aria-hidden="true" width="14" height="14" viewBox="0 0 12 12" style={{ flexShrink: 0, transform: open ? 'rotate(180deg)' : 'none', transition: 'transform .15s' }}>
           <path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke={C.tl} strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
