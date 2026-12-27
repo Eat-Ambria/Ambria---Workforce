@@ -287,8 +287,11 @@ export default function Equipment() {
         </Button>
       </div>
 
-      {/* the venue's status in five numbers; a tile is also its filter */}
-      <div style={{ display: 'grid', gap: 8, marginBottom: 12, gridTemplateColumns: phone ? 'repeat(3, minmax(0, 1fr))' : 'repeat(5, minmax(0, 1fr))' }}>
+      {/* the venue's status in five numbers; a tile is also its filter.
+          Tiles are never narrower than their name and number: on a tablet,
+          or beside an open sidebar, they wrap to a second row instead of
+          cutting "Working" to "Wor…" and "units" off the edge. */}
+      <div style={{ display: 'grid', gap: 8, marginBottom: 12, gridTemplateColumns: `repeat(auto-fit, minmax(${phone ? 128 : 150}px, 1fr))` }}>
         {STATUSES.map((s) => {
           const k = statusLook(C, s)
           const on = status === s
@@ -306,9 +309,9 @@ export default function Equipment() {
               {/* name first, in readable type; then the number, large */}
               <span style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: phone ? 13 : 14.5, fontWeight: 650, color: C.text, lineHeight: 1.25, letterSpacing: '-0.005em', minWidth: 0 }}>
                 <span style={{ width: 9, height: 9, borderRadius: '50%', background: k.ink, flexShrink: 0 }} />
-                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{hi ? k.hi : k.en}</span>
+                <span style={{ minWidth: 0, overflowWrap: 'anywhere' }}>{hi ? k.hi : k.en}</span>
               </span>
-              <span style={{ display: 'flex', alignItems: 'baseline', gap: 6 }}>
+              <span style={{ display: 'flex', alignItems: 'baseline', flexWrap: 'wrap', columnGap: 6, rowGap: 2, minWidth: 0 }}>
                 <span style={{ fontSize: phone ? 26 : 32, fontWeight: 800, color: k.ink, lineHeight: 1, letterSpacing: '-0.02em', fontVariantNumeric: 'tabular-nums' }}>
                   {counts[s]}
                 </span>

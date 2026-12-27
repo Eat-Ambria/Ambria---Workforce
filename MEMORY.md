@@ -957,3 +957,10 @@ the brand. Folded: labels become tooltips (title + aria-label), the repair
 request count becomes a dot on the icon, and the footer shows only the avatar
 and logout. The choice is kept per device in localStorage
 (`aw-sidebar-collapsed`). The phone drawer (`mobile`) never folds.
+
+### 2026-12-27 — Equipment tiles wrap; sidebar folds on narrow screens
+Equipment status tiles use `repeat(auto-fit, minmax(150px | 128px phone, 1fr))`
+so they wrap to another row instead of cutting the name or "units"; names wrap
+rather than ellipsis. The sidebar opens folded below 1100px wide until the
+user presses ‹ / ›; a saved choice (`aw-sidebar-collapsed`) always wins.
+Sidebar tests set `window.innerWidth = 1280` (jsdom's 1024 counts as narrow).

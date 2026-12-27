@@ -8,7 +8,7 @@
 // What CAN be pinned is the cause: an inactive row must leave background and
 // colour to the stylesheet, and only the active row may set them inline.
 
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 
@@ -38,6 +38,9 @@ vi.mock('../../constants/nav', () => ({
 const { default: Sidebar } = await import('./Sidebar')
 
 afterEach(cleanup)
+// a desktop-wide window unless a test says otherwise (jsdom's default is 1024,
+// which counts as narrow and opens the sidebar folded)
+beforeEach(() => { window.innerWidth = 1280; localStorage.removeItem('aw-sidebar-collapsed') })
 
 const renderAt = (path) => render(
   <MemoryRouter initialEntries={[path]}>
@@ -100,6 +103,16 @@ describe('Sidebar fold', () => {
     fireEvent.click(screen.getByLabelText('Expand sidebar'))
     expect(screen.getByText('dashboard')).toBeTruthy()
     expect(localStorage.getItem('aw-sidebar-collapsed')).toBe('0')
+  })
+
+  it('opens folded on a narrow screen until someone chooses', () => {
+    window.innerWidth = 900
+    renderAt('/dashboard')
+    expect(screen.queryByText('dashboard')).toBeNull()
+    fireEvent.click(screen.getByLabelText('Expand sidebar'))
+    cleanup()
+    renderAt('/dashboard')   // the choice now wins over the width
+    expect(screen.getByText('dashboard')).toBeTruthy()
   })
 
   it('never folds inside the phone drawer', () => {

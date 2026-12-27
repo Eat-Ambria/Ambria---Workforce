@@ -15,7 +15,15 @@ const roleLabels = (t) => ({ [ROLES.SUPER_ADMIN]: t.roleSuperAdmin, [ROLES.ADMIN
 // Desktop only: the sidebar folds to an icon rail. The choice is kept on this
 // device, so it stays folded after a reload. The phone drawer never folds.
 const FOLD_KEY = 'aw-sidebar-collapsed'
-const readFold = () => { try { return localStorage.getItem(FOLD_KEY) === '1' } catch { return false } }
+// Until someone presses the button, a narrow screen (a tablet, a small
+// laptop) opens folded so the page gets the room; a wide one opens open.
+const NARROW = 1100
+const readFold = () => {
+  let saved = null
+  try { saved = localStorage.getItem(FOLD_KEY) } catch { /* private mode */ }
+  if (saved === '1' || saved === '0') return saved === '1'
+  return typeof window !== 'undefined' && window.innerWidth < NARROW
+}
 
 export default function Sidebar({ mobile = false, onNavigate }) {
   const C = useColors()
