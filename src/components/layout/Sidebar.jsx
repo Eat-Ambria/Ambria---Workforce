@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { NavLink } from 'react-router-dom'
 import { useColors } from '../../context/ThemeContext'
 import { useT, useLang } from '../../context/LangContext'
@@ -11,6 +12,11 @@ import BrandMark from '../common/BrandMark'
 
 const roleLabels = (t) => ({ [ROLES.SUPER_ADMIN]: t.roleSuperAdmin, [ROLES.ADMIN]: t.roleAdmin, [ROLES.EMPLOYEE]: t.roleEmployee })
 
+// Desktop only: the sidebar folds to an icon rail. The choice is kept on this
+// device, so it stays folded after a reload. The phone drawer never folds.
+const FOLD_KEY = 'aw-sidebar-collapsed'
+const readFold = () => { try { return localStorage.getItem(FOLD_KEY) === '1' } catch { return false } }
+
 export default function Sidebar({ mobile = false, onNavigate }) {
   const C = useColors()
   const t = useT()
@@ -18,12 +24,21 @@ export default function Sidebar({ mobile = false, onNavigate }) {
   const { user, logout } = useAuth()
   const items = navForUser(user)
   const fixCount = useFixRequestCount()
+  const [folded, setFolded] = useState(() => !mobile && readFold())
+  const mini = !mobile && folded
+  const toggleFold = () => setFolded((f) => {
+    try { localStorage.setItem(FOLD_KEY, f ? '0' : '1') } catch { /* private mode */ }
+    return !f
+  })
+  const foldLabel = mini ? (lang === 'hi' ? 'साइडबार खोलें' : 'Expand sidebar') : (lang === 'hi' ? 'साइडबार छोटा करें' : 'Collapse sidebar')
 
   return (
     <aside
-      className={mobile ? 'no-scrollbar' : undefined}
+      className={[mobile ? 'no-scrollbar' : '', mini ? 'side-mini' : ''].filter(Boolean).join(' ') || undefined}
       style={{
-        width: mobile ? '100%' : 244,
+        width: mobile ? '100%' : mini ? 76 : 244,
+        flexShrink: 0,
+        transition: mobile ? undefined : 'width .2s ease',
         background: C.card,
         borderRight: mobile ? 'none' : `1px solid ${C.border}`,
         height: mobile ? '100%' : '100vh',
@@ -31,8 +46,9 @@ export default function Sidebar({ mobile = false, onNavigate }) {
         top: 0,
         display: 'flex',
         flexDirection: 'column',
-        padding: '20px 14px',
+        padding: mini ? '20px 12px' : '20px 14px',
         overflowY: 'auto',
+        overflowX: 'hidden',
         // Read by .side-link in index.css. Set here rather than on each row so
         // there is one place the hover colour comes from, and so it follows the
         // theme without any row knowing about it.
@@ -41,9 +57,32 @@ export default function Sidebar({ mobile = false, onNavigate }) {
         '--side-hover-ink': C.text,
       }}
     >
-      <div style={{ display: 'flex', alignItems: 'center', gap: 11, padding: '2px 8px 22px' }}>
+      <div style={{
+        display: 'flex', alignItems: 'center', gap: 11,
+        flexDirection: mini ? 'column' : 'row',
+        padding: mini ? '2px 0 18px' : '2px 4px 22px 8px',
+      }}>
         <BrandMark size={36} radius={10} />
-        <div style={{ fontWeight: 800, fontSize: 16, color: C.text, letterSpacing: '-0.02em' }}>{t.appName}</div>
+        {!mini && (
+          <div style={{ fontWeight: 800, fontSize: 16, color: C.text, letterSpacing: '-0.02em', whiteSpace: 'nowrap', flex: 1, minWidth: 0 }}>{t.appName}</div>
+        )}
+        {!mobile && (
+          <button
+            type="button"
+            onClick={toggleFold}
+            title={foldLabel}
+            aria-label={foldLabel}
+            aria-expanded={!mini}
+            className="side-link side-fold"
+            style={{
+              flexShrink: 0, width: 32, height: 32, borderRadius: 9,
+              display: 'grid', placeItems: 'center',
+              border: `1px solid ${C.border}`, cursor: 'pointer',
+            }}
+          >
+            <Icon name={mini ? 'chevronRight' : 'chevronLeft'} size={16} />
+          </button>
+        )}
       </div>
 
       <nav style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -52,16 +91,20 @@ export default function Sidebar({ mobile = false, onNavigate }) {
             key={item.path}
             to={item.path}
             onClick={onNavigate}
+            title={mini ? (t[item.key] || item.key) : undefined}
+            aria-label={mini ? (t[item.key] || item.key) : undefined}
             className={({ isActive }) => `side-link${isActive ? ' is-active' : ''}`}
             style={({ isActive }) => ({
               position: 'relative',
               display: 'flex',
               alignItems: 'center',
               gap: 12,
-              padding: '11px 13px',
+              justifyContent: mini ? 'center' : undefined,
+              padding: mini ? '11px 0' : '11px 13px',
               borderRadius: 11,
               fontSize: 16,
               fontWeight: isActive ? 700 : 600,
+              whiteSpace: 'nowrap',
               // Filled, not tinted. The tint plus a separate left bar was two
               // markers saying one thing, and neither of them loudly.
               ...(isActive ? { color: '#fff', background: C.brandBg } : null),
@@ -73,8 +116,15 @@ export default function Sidebar({ mobile = false, onNavigate }) {
                 <Icon name={item.icon} size={20} />
                 {/* Its own element so it can move with the icon on hover — a bare
                     text node cannot be transformed. */}
-                <span className="side-label">{t[item.key] || item.key}</span>
-                {item.path === '/task-board' && fixCount > 0 && (
+                {!mini && <span className="side-label">{t[item.key] || item.key}</span>}
+                {/* folded: the count becomes a dot on the icon's corner */}
+                {mini && item.path === '/task-board' && fixCount > 0 && (
+                  <span aria-label={String(fixCount)} style={{
+                    position: 'absolute', top: 6, right: 10, width: 10, height: 10, borderRadius: '50%',
+                    background: isActive ? '#fff' : C.brandBg, border: `2px solid ${isActive ? C.brandBg : C.card}`,
+                  }} />
+                )}
+                {!mini && item.path === '/task-board' && fixCount > 0 && (
                   <span style={{
                     marginLeft: 'auto', minWidth: 20, height: 20, padding: '0 6px', borderRadius: 10,
                     // On the filled row the brand background would be the same
@@ -97,14 +147,17 @@ export default function Sidebar({ mobile = false, onNavigate }) {
         <button
           onClick={toggleLang}
           className="side-link"
+          title={mini ? (lang === 'en' ? 'हिंदी में देखें' : 'View in English') : undefined}
+          aria-label={mini ? (lang === 'en' ? 'हिंदी में देखें' : 'View in English') : undefined}
           style={{
             display: 'flex', alignItems: 'center', gap: 12, width: '100%', textAlign: 'left',
-            padding: '11px 13px', borderRadius: 11, fontSize: 16, fontWeight: 600,
+            justifyContent: mini ? 'center' : undefined,
+            padding: mini ? '11px 0' : '11px 13px', borderRadius: 11, fontSize: 16, fontWeight: 600, whiteSpace: 'nowrap',
             border: 'none', cursor: 'pointer',
           }}
         >
           <Icon name="globe" size={20} />
-          <span className="side-label">{lang === 'en' ? 'हिंदी में देखें' : 'View in English'}</span>
+          {!mini && <span className="side-label">{lang === 'en' ? 'हिंदी में देखें' : 'View in English'}</span>}
         </button>
 
         {/* Who is signed in, and the way out. The way out used to be on the
@@ -112,16 +165,17 @@ export default function Sidebar({ mobile = false, onNavigate }) {
             question people ask at the door. */}
         <div style={{
           display: 'flex', alignItems: 'center', gap: 10,
-          padding: '13px 8px 2px', borderTop: `1px solid ${C.border}`,
+          flexDirection: mini ? 'column' : 'row',
+          padding: mini ? '13px 0 2px' : '13px 8px 2px', borderTop: `1px solid ${C.border}`,
         }}>
-          <span style={{
+          <span title={mini ? personName(user, lang) : undefined} style={{
             width: 34, height: 34, borderRadius: '50%', flexShrink: 0,
             display: 'grid', placeItems: 'center', fontSize: 14, fontWeight: 800,
             ...avatarTint(user?.id || user?.name, C),
           }}>
             {initials(personName(user, lang) || user?.name)}
           </span>
-          <div style={{ minWidth: 0, flex: 1 }}>
+          {!mini && <div style={{ minWidth: 0, flex: 1 }}>
             <div style={{
               fontSize: 15, fontWeight: 700, color: C.text,
               overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
@@ -142,7 +196,7 @@ export default function Sidebar({ mobile = false, onNavigate }) {
                 </span>
               </div>
             )}
-          </div>
+          </div>}
           <button
             type="button"
             onClick={logout}

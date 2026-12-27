@@ -8,8 +8,8 @@
 // What CAN be pinned is the cause: an inactive row must leave background and
 // colour to the stylesheet, and only the active row may set them inline.
 
-import { describe, expect, it, vi } from 'vitest'
-import { render } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 
 const C = {
@@ -37,6 +37,8 @@ vi.mock('../../constants/nav', () => ({
 
 const { default: Sidebar } = await import('./Sidebar')
 
+afterEach(cleanup)
+
 const renderAt = (path) => render(
   <MemoryRouter initialEntries={[path]}>
     <Sidebar />
@@ -62,11 +64,11 @@ describe('Sidebar rows', () => {
     expect(active.style.color).not.toBe('')
   })
 
-  it('give the two footer buttons the same class and no inline colour', () => {
+  it('give the footer buttons and the fold button the same class and no inline colour', () => {
     const { container } = renderAt('/dashboard')
     const buttons = [...container.querySelectorAll('button.side-link')]
-    // the language toggle and sign-out
-    expect(buttons.length).toBe(2)
+    // the fold button, the language toggle and sign-out
+    expect(buttons.length).toBe(3)
     buttons.forEach((b) => {
       expect(b.style.background).toBe('')
       expect(b.style.color).toBe('')
@@ -78,5 +80,33 @@ describe('Sidebar rows', () => {
     const aside = container.querySelector('aside')
     expect(aside.style.getPropertyValue('--side-hover')).toBe(C.cardAlt)
     expect(aside.style.getPropertyValue('--side-ink')).toBe(C.tl)
+  })
+})
+
+describe('Sidebar fold', () => {
+  it('folds to an icon rail, keeps names as tooltips, and remembers it', () => {
+    localStorage.removeItem('aw-sidebar-collapsed')
+    const first = renderAt('/dashboard')
+    expect(screen.getByText('dashboard')).toBeTruthy()
+    fireEvent.click(screen.getByLabelText('Collapse sidebar'))
+    expect(screen.queryByText('dashboard')).toBeNull()
+    expect(first.container.querySelector('a[href="/tasks"]').getAttribute('title')).toBe('tasks')
+    expect(first.container.querySelector('aside').style.width).toBe('76px')
+    expect(localStorage.getItem('aw-sidebar-collapsed')).toBe('1')
+    first.unmount()
+    // a reload opens folded; Expand brings the names back
+    renderAt('/dashboard')
+    expect(screen.queryByText('dashboard')).toBeNull()
+    fireEvent.click(screen.getByLabelText('Expand sidebar'))
+    expect(screen.getByText('dashboard')).toBeTruthy()
+    expect(localStorage.getItem('aw-sidebar-collapsed')).toBe('0')
+  })
+
+  it('never folds inside the phone drawer', () => {
+    localStorage.setItem('aw-sidebar-collapsed', '1')
+    render(<MemoryRouter><Sidebar mobile /></MemoryRouter>)
+    expect(screen.getByText('dashboard')).toBeTruthy()
+    expect(screen.queryByLabelText('Expand sidebar')).toBeNull()
+    localStorage.removeItem('aw-sidebar-collapsed')
   })
 })

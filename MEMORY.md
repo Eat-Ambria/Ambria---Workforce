@@ -950,3 +950,10 @@ contract's function_type, picked up in `withLmsPax` (fnbFp.js) from the same
 contract match as the pax and stored as `fn.fnType`. A function with no LMS
 match shows no type line. The detail window has a "Function" row too. Guest
 names are still not shown.
+
+### 2026-12-27 — Sidebar: collapsible on desktop
+The desktop sidebar folds to a 76px icon rail with the ‹ / › button next to
+the brand. Folded: labels become tooltips (title + aria-label), the repair
+request count becomes a dot on the icon, and the footer shows only the avatar
+and logout. The choice is kept per device in localStorage
+(`aw-sidebar-collapsed`). The phone drawer (`mobile`) never folds.

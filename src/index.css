@@ -266,6 +266,8 @@ h1, h2, h3 { letter-spacing: -0.01em; }
 /* Icon and label move together — the icon alone stepping forward left the
    word behind it, which read as the icon coming loose. */
 .side-link svg, .side-link .side-label { transition: transform .18s ease; }
+/* folded rail: icons stay put on hover, the row tint alone says it */
+.side-mini .side-link svg { transform: none !important; }
 
 @media (hover: hover) {
   .side-link:not(.is-active):hover svg,
