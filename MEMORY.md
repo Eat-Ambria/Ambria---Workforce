@@ -964,3 +964,14 @@ so they wrap to another row instead of cutting the name or "units"; names wrap
 rather than ellipsis. The sidebar opens folded below 1100px wide until the
 user presses ‹ / ›; a saved choice (`aw-sidebar-collapsed`) always wins.
 Sidebar tests set `window.innerWidth = 1280` (jsdom's 1024 counts as narrow).
+
+### 2026-12-27 — Equipment: "See Ops items" toggle, fixed tabs, four statuses
+The sheet shows only manual rows (ops_item_id null) by default; the "See Ops
+items" checkbox next to the search adds the Ops inventory rows (not kept
+across visits). Venue tabs are always in PROPERTIES order; the page opens on
+the first venue with manual rows, and the tick never moves or switches a tab.
+New rows sort after every row of the venue, hidden Ops rows included.
+Statuses are now four: working, unused ("Working but unused", blue),
+not_working, not_marked. "Recently fixed" is gone; old 'fixed' rows read as
+working on load. SUPABASE-MIGRATION-EQUIPMENT-STATUS-4.sql rewrites them and
+tightens the check constraint.

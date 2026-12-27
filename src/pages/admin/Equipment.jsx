@@ -23,14 +23,16 @@ import { useMediaQuery } from '../../hooks/useMediaQuery'
 // The five status tiles count UNITS (qty), as the sheet's own summary does —
 // two pulverizers on one line are two machines down — and double as a filter.
 
-export const STATUSES = ['working', 'fixed', 'not_working', 'unused', 'not_marked']
+// Four statuses, by request. "Recently fixed" was dropped: a fixed machine is
+// a working one. Old 'fixed' rows read as 'working' until
+// SUPABASE-MIGRATION-EQUIPMENT-STATUS-4.sql rewrites them.
+export const STATUSES = ['working', 'unused', 'not_working', 'not_marked']
 
 export function statusLook(C, s) {
   return {
     working: { ink: C.green, bg: C.gBg, en: 'Working', hi: 'चालू' },
-    fixed: { ink: C.blue, bg: C.bBg, en: 'Recently fixed', hi: 'हाल में ठीक हुआ' },
     not_working: { ink: C.red, bg: C.rBg, en: 'Not working', hi: 'ख़राब' },
-    unused: { ink: C.tl, bg: C.cardAlt, en: 'Unused', hi: 'इस्तेमाल में नहीं' },
+    unused: { ink: C.blue, bg: C.bBg, en: 'Working but unused', hi: 'चालू, पर इस्तेमाल में नहीं' },
     not_marked: { ink: C.yellow, bg: C.yBg, en: 'Not checked', hi: 'जाँच बाकी' },
   }[s] || { ink: C.tl, bg: C.cardAlt, en: s, hi: s }
 }
@@ -120,9 +122,10 @@ export default function Equipment() {
     // The table comes from a migration run by hand; until it is, say so rather
     // than showing an empty sheet that reads as "no equipment".
     setLoadErr(error ? error.message : '')
-    setRows(data || [])
+    const list = (data || []).map((r) => (r.status === 'fixed' ? { ...r, status: 'working' } : r))
+    setRows(list)
     setLoading(false)
-    return error ? null : (data || [])
+    return error ? null : list
   }, [propScope])
 
   // Once per visit: load, pull in what Ops inventory has that we don't, and
@@ -138,17 +141,22 @@ export default function Equipment() {
   }, [load, propScope])
 
   // Removed rows stay in the table, hidden, so the Ops pull knows not to add
-  // them back.
-  const visible = useMemo(() => rows.filter((r) => !r.hidden), [rows])
+  // them back. Rows pulled from Ops show only with "See Ops items" ticked:
+  // by default the sheet is the team's own (manual) list.
+  const [showOps, setShowOps] = useState(false)
+  const kept = useMemo(() => rows.filter((r) => !r.hidden), [rows])
+  const visible = useMemo(() => (showOps ? kept : kept.filter((r) => r.ops_item_id == null)), [kept, showOps])
+  const opsHere = (code) => kept.filter((r) => r.property === code && r.ops_item_id != null).length
 
-  // Venue tabs: the venues with equipment first, in the usual order, then the
-  // rest, so a venue with nothing yet can still be started.
-  const venues = useMemo(() => {
-    if (propScope) return [propScope]
-    const present = new Set(visible.map((r) => r.property))
-    return [...PROPERTIES.filter((p) => present.has(p.code)), ...PROPERTIES.filter((p) => !present.has(p.code))].map((p) => p.code)
-  }, [visible, propScope])
-  const current = venue || venues[0]
+  // Venue tabs in one fixed order, whatever is shown, so ticking "See Ops
+  // items" never moves a tab. It opens on the first venue with manual rows,
+  // which the tick does not change either.
+  const venues = useMemo(() => (propScope ? [propScope] : PROPERTIES.map((p) => p.code)), [propScope])
+  const firstManual = useMemo(
+    () => venues.find((code) => kept.some((r) => r.property === code && r.ops_item_id == null)) || venues[0],
+    [venues, kept],
+  )
+  const current = venue || firstManual
 
   const inVenue = useMemo(() => visible.filter((r) => r.property === current).sort(bySort), [visible, current])
   const counts = useMemo(() => Object.fromEntries(STATUSES.map((s) => [s, units(inVenue.filter((r) => r.status === s))])), [inVenue])
@@ -191,7 +199,8 @@ export default function Equipment() {
     const clean = name.trim()
     if (!clean) return false
     setSaveErr('')
-    const sort = inVenue.reduce((m, r) => Math.max(m, r.sort || 0), 0) + 1
+    // after every row of the venue, Ops rows included even when they are not shown
+    const sort = rows.filter((r) => r.property === current).reduce((m, r) => Math.max(m, r.sort || 0), 0) + 1
     const { data, error } = await supabase.from('kitchen_equipment')
       .insert({ property: current, name: clean, qty: 1, status: status === 'all' ? 'working' : status, sort })
       .select().single()
@@ -326,7 +335,18 @@ export default function Equipment() {
 
       {saveErr && <Note C={C} tone="red">{hi ? 'सेव नहीं हुआ: ' : 'Not saved: '}{saveErr}</Note>}
 
-      <SearchBar C={C} hi={hi} value={query} onChange={setQuery} found={words.length ? shown.length : null} />
+      <SearchBar C={C} hi={hi} value={query} onChange={setQuery} found={words.length ? shown.length : null}>
+        <label style={{
+          marginLeft: 'auto', display: 'inline-flex', alignItems: 'center', gap: 9, minHeight: 44, padding: '0 14px',
+          borderRadius: 12, border: `1px solid ${showOps ? C.blue : C.border}`, background: showOps ? C.bBg : C.card,
+          cursor: 'pointer', userSelect: 'none', whiteSpace: 'nowrap', fontSize: 14.5, fontWeight: 650, color: C.text,
+        }}>
+          <input type="checkbox" checked={showOps} onChange={(e) => setShowOps(e.target.checked)}
+            style={{ accentColor: C.blue, width: 18, height: 18, margin: 0, cursor: 'pointer' }} />
+          {hi ? 'Ops के आइटम देखें' : 'See Ops items'}
+          <span style={{ fontSize: 13, fontWeight: 700, color: C.tl, fontVariantNumeric: 'tabular-nums' }}>{opsHere(current)}</span>
+        </label>
+      </SearchBar>
 
       <Sheet
         C={C} hi={hi} phone={phone} rows={shown} savedId={savedId}
@@ -347,7 +367,7 @@ export default function Equipment() {
 }
 
 // Search over the venue's sheet. Esc or the cross clears it.
-function SearchBar({ C, hi, value, onChange, found }) {
+function SearchBar({ C, hi, value, onChange, found, children }) {
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12, flexWrap: 'wrap' }}>
       <label style={{
@@ -381,6 +401,7 @@ function SearchBar({ C, hi, value, onChange, found }) {
           {hi ? `${found} मिले` : `${found} found`}
         </span>
       )}
+      {children}
     </div>
   )
 }
@@ -500,7 +521,7 @@ function SheetRow({ C, hi, r, n, line, stick, saved, onSave, onRemove }) {
         {saved ? '✓' : n}
       </td>
       <td style={{ ...td, ...stick(44, C.card), boxShadow: `1px 0 0 ${C.border}` }}>
-        {/* Fine (working, recently fixed, unused) = green dot; needs
+        {/* Fine (working, working but unused) = green dot; needs
             attention (not working, not checked) = red dot. */}
         <div style={{ display: 'flex', alignItems: 'flex-start', gap: 4 }}>
           <span role="img" aria-label={okStatus(r.status) ? (hi ? 'ठीक' : 'OK') : (hi ? 'ध्यान दें' : 'Needs attention')}
@@ -547,7 +568,7 @@ function SourceTag({ C, hi, fromOps }) {
 }
 
 // Green when the machine is fine to use or simply not in use; red otherwise.
-const okStatus = (s) => s === 'working' || s === 'fixed' || s === 'unused'
+const okStatus = (s) => s === 'working' || s === 'unused'
 
 // Our own status dropdown: the browser's list can't be styled. The menu is
 // portalled and fixed to the button, so the sheet's scroll box can't clip it.

@@ -12,6 +12,8 @@ const ROWS = [
   { id: 3, property: 'ex', name: 'Hot bain marie', size: null, qty: 2, status: 'fixed', remarks: 'Both working', handled_by: 'Karan', sort: 1 },
   { id: 4, property: 'ex', name: 'Pulverizer', size: '1.5 kW', qty: 2, status: 'not_working', remarks: null, handled_by: 'Karan', sort: 2 },
   { id: 5, property: 'ex', name: 'Microwave', size: null, qty: 1, status: 'working', remarks: null, handled_by: null, sort: 3 },
+  // pulled from Ops: hidden until "See Ops items" is ticked
+  { id: 6, property: 'ex', name: 'Gas Boiler', size: null, qty: 3, status: 'not_marked', remarks: null, handled_by: null, sort: 4, ops_item_id: 900, ops_category: 'Cooking Equipment' },
 ]
 
 const updates = []
@@ -47,7 +49,7 @@ describe('Equipment sheet', () => {
   it('opens on a venue, with no "All", and lists its rows in sheet order', async () => {
     draw()
     const tabs = await screen.findAllByRole('tab')
-    expect(tabs.map((b) => b.textContent.replace(/\d+$/, ''))).toEqual(['Exotica', 'Manaktala', 'Pushpanjali', 'Restro', 'Janakpuri'])
+    expect(tabs.map((b) => b.textContent.replace(/\d+$/, ''))).toEqual(['Pushpanjali', 'Exotica', 'Manaktala', 'Restro', 'Janakpuri'])
     expect(screen.queryByRole('tab', { name: /^All/ })).toBeNull()
     expect(names()).toEqual(['Hot bain marie', 'Pulverizer', 'Microwave'])
     // the Excel's columns
@@ -56,8 +58,11 @@ describe('Equipment sheet', () => {
     }
     // units, not rows: two pulverizers are two machines down
     expect(tile('Not working').textContent).toMatch(/^Not working2units$/)
-    expect(tile('Recently fixed').textContent).toMatch(/^Recently fixed2units$/)
-    expect(tile('Working').textContent).toMatch(/^Working1unit$/)
+    // four statuses; an old 'fixed' row (the bain maries) counts as working
+    expect(screen.getAllByRole('button', { pressed: false }).filter((b) => b.hasAttribute('aria-pressed')).map((b) => b.textContent.replace(/\d+units?$/, '')))
+      .toEqual(['Working', 'Working but unused', 'Not working', 'Not checked'])
+    expect(tile('Working').textContent).toMatch(/^Working3units$/)
+    expect(screen.queryByText('Recently fixed')).toBeNull()
   })
 
   it('switches venue with the tabs', async () => {
@@ -78,8 +83,9 @@ describe('Equipment sheet', () => {
 
     const row = screen.getByDisplayValue('Pulverizer').closest('tr')
     fireEvent.click(within(row).getByLabelText('Status'))
-    fireEvent.click(screen.getByRole('option', { name: 'Recently fixed' }))
-    await waitFor(() => expect(updates.some((u) => u.status === 'fixed')).toBe(true))
+    expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual(['Working', 'Working but unused', 'Not working', 'Not checked'])
+    fireEvent.click(screen.getByRole('option', { name: 'Working but unused' }))
+    await waitFor(() => expect(updates.some((u) => u.status === 'unused')).toBe(true))
   })
 
   it('a status tile filters the sheet', async () => {
@@ -119,5 +125,25 @@ describe('Equipment sheet', () => {
     fireEvent.change(box, { target: { value: 'fridge' } })
     fireEvent.click(screen.getByRole('tab', { name: /Manaktala/ }))
     expect(names()).toEqual(['Deep fridge'])
+  })
+
+  it('shows only manual rows until "See Ops items" is ticked', async () => {
+    draw()
+    await screen.findAllByRole('tab')
+    expect(names()).toEqual(['Hot bain marie', 'Pulverizer', 'Microwave'])
+    expect(screen.getByRole('tab', { name: /Exotica/ }).textContent).toBe('Exotica3')
+    const box = screen.getByRole('checkbox', { name: /See Ops items/ })
+    expect(box.checked).toBe(false)
+    expect(box.closest('label').textContent).toBe('See Ops items1')
+    const order = () => screen.getAllByRole('tab').map((b) => b.textContent.replace(/\d+$/, ''))
+    const before = order()
+    fireEvent.click(box)
+    expect(order()).toEqual(before)   // the tabs never move
+    expect(screen.getByRole('tab', { name: /Exotica/ }).getAttribute('aria-selected')).toBe('true')
+    expect(names()).toEqual(['Hot bain marie', 'Pulverizer', 'Microwave', 'Gas Boiler'])
+    expect(screen.getByText('Ops inventory')).toBeTruthy()
+    expect(tile('Not checked').textContent).toMatch(/^Not checked3units$/)
+    fireEvent.click(box)
+    expect(names()).toEqual(['Hot bain marie', 'Pulverizer', 'Microwave'])
   })
 })
