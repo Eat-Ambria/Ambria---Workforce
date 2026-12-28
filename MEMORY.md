@@ -989,3 +989,11 @@ dropdown), no bin column, no blank add-row, no Add button, no hint line, and
 the Ops pull (which writes) never runs; propScope is null so every venue
 shows. Tabs, tiles, search and "See Ops items" still work. Deep link works via
 the 404.html SPA fallback (no separate HTML entry like fix-request).
+
+### 2026-12-28 — Equipment view-only page: phone cards
+On a phone, `/equipment-view` (readOnly) shows `PhoneList`: one card per
+machine (name, ×qty, status pill, size, source tag, handled by, remarks; left
+border in the status colour) instead of the 1090px table. Phone status tiles
+are 2×2; the search placeholder is shorter on a phone. The admin page on a
+phone still uses the editable table. Headless Chrome can't go below ~500px
+wide, so phone screenshots are taken at 500px.

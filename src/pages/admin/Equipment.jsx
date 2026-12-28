@@ -305,7 +305,7 @@ export default function Equipment({ readOnly = false }) {
           Tiles are never narrower than their name and number: on a tablet,
           or beside an open sidebar, they wrap to a second row instead of
           cutting "Working" to "Wor…" and "units" off the edge. */}
-      <div style={{ display: 'grid', gap: 8, marginBottom: 12, gridTemplateColumns: `repeat(auto-fit, minmax(${phone ? 128 : 150}px, 1fr))` }}>
+      <div style={{ display: 'grid', gap: 8, marginBottom: 12, gridTemplateColumns: phone ? 'repeat(2, minmax(0, 1fr))' : 'repeat(auto-fit, minmax(150px, 1fr))' }}>
         {STATUSES.map((s) => {
           const k = statusLook(C, s)
           const on = status === s
@@ -340,7 +340,7 @@ export default function Equipment({ readOnly = false }) {
 
       {saveErr && <Note C={C} tone="red">{hi ? 'सेव नहीं हुआ: ' : 'Not saved: '}{saveErr}</Note>}
 
-      <SearchBar C={C} hi={hi} value={query} onChange={setQuery} found={words.length ? shown.length : null}>
+      <SearchBar C={C} hi={hi} phone={phone} value={query} onChange={setQuery} found={words.length ? shown.length : null}>
         <label style={{
           marginLeft: 'auto', display: 'inline-flex', alignItems: 'center', gap: 9, minHeight: 44, padding: '0 14px',
           borderRadius: 12, border: `1px solid ${showOps ? C.blue : C.border}`, background: showOps ? C.bBg : C.card,
@@ -353,14 +353,23 @@ export default function Equipment({ readOnly = false }) {
         </label>
       </SearchBar>
 
-      <Sheet
+      {/* view only on a phone: one card per machine, every field in view,
+          instead of a 1000px table that scrolls sideways */}
+      {readOnly && phone ? (
+        <PhoneList C={C} hi={hi} rows={shown}
+          empty={words.length
+            ? (hi ? `"${query.trim()}" से कोई उपकरण नहीं मिला` : `No equipment matches "${query.trim()}"`)
+            : status !== 'all'
+              ? (hi ? 'इस स्थिति में कुछ नहीं' : 'Nothing with this status')
+              : (hi ? 'इस वेन्यू में अभी कोई उपकरण नहीं' : 'No equipment at this venue yet')} />
+      ) : <Sheet
         C={C} hi={hi} phone={phone} rows={shown} savedId={savedId}
         filtered={status !== 'all' || words.length > 0}
         empty={words.length
           ? (hi ? `"${query.trim()}" से कोई उपकरण नहीं मिला` : `No equipment matches "${query.trim()}"`)
           : (hi ? 'इस स्थिति में कुछ नहीं' : 'Nothing with this status')}
         onSave={saveField} onAdd={addRow} onRemove={removeRow} readOnly={readOnly}
-      />
+      />}
 
       {!readOnly && <div style={{ fontSize: 12, color: C.faint, marginTop: 8 }}>
         {hi
@@ -372,7 +381,7 @@ export default function Equipment({ readOnly = false }) {
 }
 
 // Search over the venue's sheet. Esc or the cross clears it.
-function SearchBar({ C, hi, value, onChange, found, children }) {
+function SearchBar({ C, hi, phone, value, onChange, found, children }) {
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12, flexWrap: 'wrap' }}>
       <label style={{
@@ -384,7 +393,9 @@ function SearchBar({ C, hi, value, onChange, found, children }) {
         <input
           type="search"
           aria-label={hi ? 'उपकरण खोजें' : 'Search equipment'}
-          placeholder={hi ? 'उपकरण खोजें — नाम, साइज़, टिप्पणी…' : 'Search equipment — name, size, remarks…'}
+          placeholder={phone
+            ? (hi ? 'उपकरण खोजें…' : 'Search equipment…')
+            : (hi ? 'उपकरण खोजें — नाम, साइज़, टिप्पणी…' : 'Search equipment — name, size, remarks…')}
           value={value}
           onChange={(e) => onChange(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Escape') onChange('') }}
@@ -417,6 +428,68 @@ function Note({ C, tone, children }) {
     <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start', background: tone === 'red' ? C.rBg : C.cardAlt, color: ink, borderRadius: 12, padding: '10px 12px', marginBottom: 12, fontSize: 13.5, lineHeight: 1.45 }}>
       <Icon name="warning" size={16} color={ink} style={{ flexShrink: 0, marginTop: 1 }} />
       <span>{children}</span>
+    </div>
+  )
+}
+
+// The view-only list for a phone. Each machine is a card: the name and how
+// many, then size, status and who handles it, then the remarks in full.
+function PhoneList({ C, hi, rows, empty }) {
+  if (!rows.length) {
+    return <Card style={{ padding: 20, textAlign: 'center', color: C.tl, fontSize: 14.5 }}>{empty}</Card>
+  }
+  const label = { fontSize: 11.5, fontWeight: 800, letterSpacing: '0.05em', textTransform: 'uppercase', color: C.faint }
+  return (
+    <div role="list" style={{ display: 'grid', gap: 10 }}>
+      {rows.map((r) => {
+        const k = statusLook(C, r.status)
+        return (
+          <div key={r.id} role="listitem" data-row={r.id}>
+          <Card style={{ padding: '13px 14px', borderLeft: `4px solid ${k.ink}` }}>
+            <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
+              <div aria-label={hi ? 'उपकरण' : 'Equipment'} style={{ flex: 1, minWidth: 0, fontSize: 17, fontWeight: 800, lineHeight: 1.3, color: C.text, overflowWrap: 'anywhere' }}>
+                {r.name}
+              </div>
+              <div aria-label={hi ? 'संख्या' : 'Qty'} style={{
+                flexShrink: 0, minWidth: 40, padding: '3px 10px', borderRadius: 999, textAlign: 'center',
+                background: C.cardAlt, border: `1px solid ${C.border}`, fontSize: 15, fontWeight: 800, color: C.text,
+                fontVariantNumeric: 'tabular-nums',
+              }}>
+                ×{r.qty ?? 1}
+              </div>
+            </div>
+            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6px 8px', marginTop: 8 }}>
+              <span aria-label={hi ? 'स्थिति' : 'Status'} style={{
+                display: 'inline-flex', alignItems: 'center', gap: 7, padding: '4px 10px', borderRadius: 999,
+                background: k.bg, color: C.text, fontSize: 14, fontWeight: 700,
+              }}>
+                <span aria-hidden="true" style={{ width: 9, height: 9, borderRadius: '50%', background: k.ink }} />
+                {hi ? k.hi : k.en}
+              </span>
+              {r.size && (
+                <span aria-label={hi ? 'साइज़ / प्रकार' : 'Size / type'} style={{ fontSize: 14.5, fontWeight: 600, color: C.text }}>{r.size}</span>
+              )}
+              <SourceTag C={C} hi={hi} fromOps={!!r.ops_category} inline />
+            </div>
+            {(r.remarks || r.handled_by) && (
+              <div style={{ display: 'grid', gap: 6, marginTop: 10, paddingTop: 10, borderTop: `1px solid ${C.border}` }}>
+                {r.handled_by && (
+                  <div style={{ display: 'flex', gap: 8, alignItems: 'baseline' }}>
+                    <span style={label}>{hi ? 'देखरेख' : 'Handled by'}</span>
+                    <span aria-label={hi ? 'देखरेख' : 'Handled by'} style={{ fontSize: 14.5, fontWeight: 650, color: C.text }}>{r.handled_by}</span>
+                  </div>
+                )}
+                {r.remarks && (
+                  <div aria-label={hi ? 'टिप्पणी' : 'Remarks'} style={{ fontSize: 14.5, lineHeight: 1.45, color: C.tl, overflowWrap: 'anywhere', whiteSpace: 'pre-wrap' }}>
+                    {r.remarks}
+                  </div>
+                )}
+              </div>
+            )}
+          </Card>
+          </div>
+        )
+      })}
     </div>
   )
 }
@@ -575,12 +648,12 @@ function SheetRow({ C, hi, r, n, line, stick, saved, onSave, onRemove, readOnly 
 
 // Where a row came from: pulled in from Ops inventory, or put in by hand
 // (the owner's list, or "Add equipment").
-function SourceTag({ C, hi, fromOps }) {
+function SourceTag({ C, hi, fromOps, inline }) {
   const ink = fromOps ? C.blue : C.yellow
   const bg = fromOps ? C.bBg : C.yBg
   return (
     <span style={{
-      display: 'inline-block', margin: '0 0 6px 8px', padding: '1px 8px', borderRadius: 999,
+      display: 'inline-block', margin: inline ? 0 : '0 0 6px 8px', padding: '1px 8px', borderRadius: 999,
       fontSize: 11, fontWeight: 700, letterSpacing: '0.02em', color: ink, background: bg,
     }}>
       {fromOps ? (hi ? 'Ops इन्वेंटरी' : 'Ops inventory') : (hi ? 'मैन्युअल' : 'Manual')}

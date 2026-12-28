@@ -170,4 +170,26 @@ describe('Equipment sheet', () => {
     expect(screen.getAllByLabelText('Equipment').map((el) => el.textContent)).toEqual(['Walk-in', 'Deep fridge'])
     expect(updates).toHaveLength(0)
   })
+
+  it('the public view on a phone lists each machine as a card, no sideways table', async () => {
+    const mm = window.matchMedia
+    window.matchMedia = () => ({ matches: true, addEventListener() {}, removeEventListener() {} })
+    try {
+      render(<ThemeProvider><LangProvider><ConfirmProvider><Equipment readOnly /></ConfirmProvider></LangProvider></ThemeProvider>)
+      await screen.findAllByRole('tab')
+      expect(document.querySelector('table')).toBeNull()
+      const cards = screen.getAllByRole('listitem')
+      expect(cards.map((c) => within(c).getByLabelText('Equipment').textContent)).toEqual(['Hot bain marie', 'Pulverizer', 'Microwave'])
+      const pulv = cards[1]
+      expect(within(pulv).getByLabelText('Qty').textContent).toBe('×2')
+      expect(within(pulv).getByLabelText('Status').textContent).toBe('Not working')
+      expect(within(pulv).getByLabelText('Size / type').textContent).toBe('1.5 kW')
+      expect(within(pulv).getByLabelText('Handled by').textContent).toBe('Karan')
+      expect(within(cards[0]).getByLabelText('Remarks').textContent).toBe('Both working')
+      fireEvent.change(screen.getByLabelText('Search equipment'), { target: { value: 'tandoor' } })
+      expect(screen.getByText('No equipment matches "tandoor"')).toBeTruthy()
+    } finally {
+      window.matchMedia = mm
+    }
+  })
 })
