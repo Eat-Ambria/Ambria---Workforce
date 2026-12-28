@@ -1010,3 +1010,19 @@ unchanged.
 Venue tabs never wrap (user asked for one line). On a phone they are tighter
 (12.5px type, 7px side padding, 11px count) so all five fit; a narrower screen
 scrolls them sideways. Supersedes the "tabs wrap" note above.
+
+### 2026-12-28 — Equipment: phone polish, one row per machine, Hindi view
+- Phone: the status tiles hide behind a "Status ⌄" button (aria-label "Status
+  counts") on the line under the full-width search, beside "See Ops items";
+  an active filter shows on the button. Venue tabs tighter (12px, 5px pad).
+- One row per machine: a manual row saved with qty N > 1 is split into N rows
+  of qty 1 (`splitRow`, copies inserted with the same sort, so they sit right
+  after it). Ops rows keep their qty. SUPABASE-MIGRATION-EQUIPMENT-SPLIT-QTY.sql
+  did the same for existing rows (user has run it).
+- Phone cards: no ×1 badge (shown only when qty > 1); the Manual/Ops tag sits
+  on the name line.
+- View-only page in Hindi: name, size, remarks translated and handled-by
+  transliterated, via `src/lib/hindiText.js` (`useHindiText`, cached in
+  localStorage `aw-hindi-text-v1`, failures stay English). Display only; the
+  editable admin sheet stays English so no Hindi is ever saved. Tests mock
+  `lib/translate`.

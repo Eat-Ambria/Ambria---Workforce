@@ -17,14 +17,25 @@ const ROWS = [
 ]
 
 const updates = []
+const inserts = []
 vi.mock('../../lib/supabase', () => {
   const chain = {
     select: () => chain, order: () => chain, eq: () => chain, limit: () => chain,
     update: (v) => { updates.push(v); return chain },
+    insert: (v) => {
+      inserts.push(v)
+      const list = (Array.isArray(v) ? v : [v]).map((x, i) => ({ ...x, id: 100 + inserts.length * 10 + i }))
+      return { select: () => Object.assign(Promise.resolve({ data: list, error: null }), { single: () => Promise.resolve({ data: list[0], error: null }) }) }
+    },
     then: (ok) => Promise.resolve({ data: ROWS, error: null }).then(ok),
   }
   return { supabase: { from: () => chain } }
 })
+// Translation is faked: a test never calls Google.
+vi.mock('../../lib/translate', () => ({
+  translateToHindi: async (s) => `हि ${s}`,
+  transliterateToHindi: async (s) => `नाम ${s}`,
+}))
 // Never reach the real Ops project from a test (the local .env has its key).
 vi.mock('../../lib/opsSupabase', () => ({ opsSupabase: null }))
 vi.mock('../../context/AuthContext', () => ({
@@ -36,7 +47,7 @@ const { ThemeProvider } = await import('../../context/ThemeContext')
 const { LangProvider } = await import('../../context/LangContext')
 const { ConfirmProvider } = await import('../../components/common/ConfirmDialog')
 
-beforeEach(() => { updates.length = 0 })
+beforeEach(() => { updates.length = 0; inserts.length = 0 })
 afterEach(cleanup)
 
 const draw = () => render(
@@ -182,6 +193,7 @@ describe('Equipment sheet', () => {
       expect(cards.map((c) => within(c).getByLabelText('Equipment').textContent)).toEqual(['Hot bain marie', 'Pulverizer', 'Microwave'])
       const pulv = cards[1]
       expect(within(pulv).getByLabelText('Qty').textContent).toBe('×2')
+      expect(within(cards[2]).queryByLabelText('Qty')).toBeNull()   // Microwave, one: no ×1
       expect(within(pulv).getByLabelText('Status').textContent).toBe('Not working')
       expect(within(pulv).getByLabelText('Size / type').textContent).toBe('1.5 kW')
       expect(within(pulv).getByLabelText('Handled by').textContent).toBe('Karan')
@@ -190,6 +202,61 @@ describe('Equipment sheet', () => {
       expect(screen.getByText('No equipment matches "tandoor"')).toBeTruthy()
     } finally {
       window.matchMedia = mm
+    }
+  })
+
+  it('on a phone the status tiles hide behind one Status button until tapped', async () => {
+    const mm = window.matchMedia
+    window.matchMedia = () => ({ matches: true, addEventListener() {}, removeEventListener() {} })
+    try {
+      draw()
+      await screen.findAllByRole('tab')
+      const btn = screen.getByRole('button', { name: 'Status counts' })
+      expect(btn.textContent).toBe('Status')   // no counts on it
+      expect(screen.queryByText('Not working', { selector: 'button[aria-pressed] span' })).toBeNull()
+      fireEvent.click(btn)
+      expect(btn.getAttribute('aria-expanded')).toBe('true')
+      fireEvent.click(tile('Not working'))
+      expect(names()).toEqual(['Pulverizer'])
+      fireEvent.click(btn)
+      expect(screen.queryByText('Not working', { selector: 'button[aria-pressed] span' })).toBeNull()
+      expect(btn.textContent).toBe('Not working')   // a filter that is on still shows
+    } finally {
+      window.matchMedia = mm
+    }
+  })
+
+  it('a manual row given a qty over 1 splits into that many rows of one', async () => {
+    draw()
+    await screen.findAllByRole('tab')
+    const qty = screen.getAllByLabelText('Qty')[2]   // Microwave, qty 1
+    fireEvent.focus(qty)
+    fireEvent.change(qty, { target: { value: '3' } })
+    fireEvent.blur(qty)
+    await waitFor(() => expect(names()).toEqual(['Hot bain marie', 'Pulverizer', 'Microwave', 'Microwave', 'Microwave']))
+    expect(inserts).toHaveLength(1)
+    expect(inserts[0]).toHaveLength(2)
+    expect(inserts[0][0]).toMatchObject({ property: 'ex', name: 'Microwave', qty: 1, status: 'working', sort: 3 })
+    expect(updates.some((u) => u.qty != null)).toBe(false)   // the original stays at 1
+    expect(screen.getAllByLabelText('Qty').map((el) => el.value)).toEqual(['2', '2', '1', '1', '1'])
+  })
+
+  it('the public view in Hindi shows translated names and Devanagari people; the admin sheet stays English', async () => {
+    localStorage.setItem('ambria_lang', 'hi')
+    try {
+      render(<ThemeProvider><LangProvider><ConfirmProvider><Equipment readOnly /></ConfirmProvider></LangProvider></ThemeProvider>)
+      await screen.findAllByRole('tab')
+      await waitFor(() => expect(screen.getAllByLabelText('उपकरण').map((el) => el.textContent)).toEqual(['हि Hot bain marie', 'हि Pulverizer', 'हि Microwave']))
+      await waitFor(() => expect(screen.getAllByLabelText('देखरेख')[0].textContent).toBe('नाम Karan'))
+      expect(screen.getAllByLabelText('टिप्पणी')[0].textContent).toBe('हि Both working')
+      expect(screen.getAllByLabelText('साइज़ / प्रकार')[1].textContent).toBe('1.5 kW')   // no word to translate
+      cleanup()
+      // the editable sheet never shows (or saves) a translation
+      draw()
+      await screen.findAllByRole('tab')
+      expect(screen.getAllByLabelText('उपकरण').map((el) => el.value)).toEqual(['Hot bain marie', 'Pulverizer', 'Microwave'])
+    } finally {
+      localStorage.removeItem('ambria_lang')
     }
   })
 })

@@ -10,6 +10,7 @@ import { Button, Card, Loader, SectionTitle, inputStyle } from '../../components
 import Icon from '../../components/common/Icon'
 import { useConfirm } from '../../components/common/ConfirmDialog'
 import { useMediaQuery } from '../../hooks/useMediaQuery'
+import { useHindiText } from '../../lib/hindiText'
 
 // Kitchen equipment, one venue at a time, as a sheet you edit in place.
 // Its own page in the side menu (/equipment), admins only.
@@ -147,6 +148,8 @@ export default function Equipment({ readOnly = false }) {
   // them back. Rows pulled from Ops show only with "See Ops items" ticked:
   // by default the sheet is the team's own (manual) list.
   const [showOps, setShowOps] = useState(false)
+  // phone only: the status tiles fold behind one summary line until tapped
+  const [tilesOpen, setTilesOpen] = useState(false)
   const kept = useMemo(() => rows.filter((r) => !r.hidden), [rows])
   const visible = useMemo(() => (showOps ? kept : kept.filter((r) => r.ops_item_id == null)), [kept, showOps])
   const opsHere = (code) => kept.filter((r) => r.property === code && r.ops_item_id != null).length
@@ -166,11 +169,25 @@ export default function Equipment({ readOnly = false }) {
   // Search reads every word typed, in any order, across name, size, remarks,
   // handled-by and the Ops category: "freezer 450" finds "Deep Freezer, 450 L".
   const words = query.toLowerCase().split(/\s+/).filter(Boolean)
+  // The view-only page in Hindi: names, sizes and remarks translated, people's
+  // names written in Devanagari. Display only — the admin's editable sheet
+  // stays in English, so a Hindi word is never saved into a cell.
+  const inHindi = readOnly && hi
+  const tr = useHindiText(
+    inHindi ? inVenue.flatMap((r) => [['text', r.name], ['text', r.size], ['text', r.remarks], ['name', r.handled_by]]) : [],
+    inHindi,
+  )
+  const inLang = (r) => (inHindi
+    ? { ...r, name: tr(r.name), size: tr(r.size), remarks: tr(r.remarks), handled_by: tr(r.handled_by, 'name') }
+    : r)
   const matches = (r) => {
-    const hay = [r.name, r.size, r.remarks, r.handled_by, r.ops_category].filter(Boolean).join(' ').toLowerCase()
+    const h = inLang(r)
+    const hay = [r.name, r.size, r.remarks, r.handled_by, r.ops_category, ...(inHindi ? [h.name, h.size, h.remarks, h.handled_by] : [])]
+      .filter(Boolean).join(' ').toLowerCase()
     return words.every((w) => hay.includes(w))
   }
   const shown = inVenue.filter((r) => (status === 'all' || r.status === status) && (!words.length || matches(r)))
+  const shownView = inHindi ? shown.map(inLang) : shown
 
   const flash = (id) => {
     setSavedId(id)
@@ -185,6 +202,10 @@ export default function Equipment({ readOnly = false }) {
     if (field === 'name' && !value) { setSaveErr(hi ? 'उपकरण का नाम खाली नहीं हो सकता' : 'Equipment name cannot be empty'); return false }
     if (field !== 'name' && field !== 'qty' && field !== 'status' && value === '') value = null
     if ((row[field] ?? null) === (value ?? null)) return true
+    // One row per machine: a manual row given qty 3 becomes three rows of 1
+    // (copies, straight after it), so each machine keeps its own status.
+    // Ops rows keep their qty: each is tied to one Ops item.
+    if (field === 'qty' && value > 1 && row.ops_item_id == null) return splitRow(row, value)
     setSaveErr('')
     setRows((list) => list.map((r) => (r.id === row.id ? { ...r, [field]: value } : r)))
     const { error } = await supabase.from('kitchen_equipment')
@@ -194,6 +215,18 @@ export default function Equipment({ readOnly = false }) {
       setSaveErr(error.message)
       return false
     }
+    flash(row.id)
+    return true
+  }
+
+  async function splitRow(row, n) {
+    setSaveErr('')
+    const copy = { property: row.property, name: row.name, size: row.size, qty: 1, status: row.status, remarks: row.remarks, handled_by: row.handled_by, sort: row.sort }
+    const { data, error } = await supabase.from('kitchen_equipment')
+      .insert(Array.from({ length: n - 1 }, () => ({ ...copy })))
+      .select()
+    if (error) { setSaveErr(error.message); return false }
+    setRows((list) => [...list, ...(data || [])])
     flash(row.id)
     return true
   }
@@ -248,67 +281,8 @@ export default function Equipment({ readOnly = false }) {
     }, 0)
   }
 
-  if (loading) return <>{title}<Loader label={t.loading} /></>
-
-  return (
-    <div>
-      {title}
-
-      {loadErr && (
-        <Note C={C} tone="red">
-          {hi
-            ? 'उपकरण की सूची नहीं आ सकी। शायद SUPABASE-MIGRATION-KITCHEN-EQUIPMENT.sql अभी चलाना बाकी है।'
-            : 'Could not load the equipment list. SUPABASE-MIGRATION-KITCHEN-EQUIPMENT.sql may not have been run yet.'}
-          <span style={{ display: 'block', color: C.tl, fontSize: 12, marginTop: 2 }}>{loadErr}</span>
-        </Note>
-      )}
-
-      {/* venue tabs on the left, the add button on the right */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12, flexWrap: phone ? 'wrap' : 'nowrap' }}>
-      {/* one venue at a time — no "All" */}
-      {venues.length > 1 && (
-        // One line, always. On a phone the tabs are tighter (smaller type,
-        // less padding) so all five fit a phone's width; a very narrow screen
-        // scrolls them sideways rather than break the line.
-        <div role="tablist" className="no-bar" style={{
-          display: 'flex', gap: phone ? 0 : 2, padding: phone ? 3 : 4, overflowX: 'auto', minWidth: 0, flexWrap: 'nowrap',
-          background: C.cardAlt, border: `1px solid ${C.border}`, borderRadius: 12, width: phone ? '100%' : 'fit-content', maxWidth: '100%',
-        }}>
-          {venues.map((code) => {
-            const on = code === current
-            const n = visible.filter((r) => r.property === code).length
-            return (
-              <button
-                key={code} type="button" role="tab" aria-selected={on}
-                onClick={() => { setVenue(code); setStatus('all') }}
-                style={{
-                  flex: phone ? '1 0 auto' : '0 0 auto', minHeight: phone ? 36 : 38, padding: phone ? '0 7px' : '0 16px', borderRadius: 9, whiteSpace: 'nowrap',
-                  fontSize: phone ? 12.5 : 14, fontWeight: on ? 800 : 500,
-                  background: on ? C.card : 'transparent', color: on ? C.maroon : C.tl,
-                  boxShadow: on ? C.shadow : 'none', border: `1px solid ${on ? C.border : 'transparent'}`,
-                }}
-              >
-                {propName(code, lang)}
-                {n > 0 && <span style={{ marginLeft: phone ? 4 : 6, fontSize: phone ? 11 : 12, fontWeight: 700, color: on ? C.maroon : C.faint }}>{n}</span>}
-              </button>
-            )
-          })}
-        </div>
-      )}
-        {!readOnly && <Button
-          onClick={startAdd}
-          style={{ marginLeft: phone ? 0 : 'auto', width: phone ? '100%' : 'auto', minHeight: 44, padding: '0 18px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8, whiteSpace: 'nowrap', flexShrink: 0 }}
-        >
-          <Icon name="plus" size={16} color="#fff" strokeWidth={2.5} />
-          {hi ? 'उपकरण जोड़ें' : 'Add equipment'}
-        </Button>}
-      </div>
-
-      {/* the venue's status in five numbers; a tile is also its filter.
-          Tiles are never narrower than their name and number: on a tablet,
-          or beside an open sidebar, they wrap to a second row instead of
-          cutting "Working" to "Wor…" and "units" off the edge. */}
-      <div style={{ display: 'grid', gap: 8, marginBottom: 12, gridTemplateColumns: phone ? 'repeat(2, minmax(0, 1fr))' : 'repeat(auto-fit, minmax(150px, 1fr))' }}>
+  const tilesEl = (
+      <div id="eq-tiles" style={{ display: 'grid', gap: 8, marginBottom: 12, gridTemplateColumns: phone ? 'repeat(2, minmax(0, 1fr))' : 'repeat(auto-fit, minmax(150px, 1fr))' }}>
         {STATUSES.map((s) => {
           const k = statusLook(C, s)
           const on = status === s
@@ -340,10 +314,99 @@ export default function Equipment({ readOnly = false }) {
           )
         })}
       </div>
+  )
+
+  // On a phone the tiles hide behind one small "Status" button, on the
+  // same line as "See Ops items". Only a filter that is on shows on it, so a
+  // narrowed list never looks whole.
+  const statusBtn = (
+        <button
+          type="button" onClick={() => setTilesOpen((o) => !o)} aria-expanded={tilesOpen} aria-controls="eq-tiles"
+          aria-label={hi ? 'स्थिति की गिनती' : 'Status counts'}
+          style={{
+            minHeight: 44, padding: '0 14px', borderRadius: 12,
+            display: 'inline-flex', alignItems: 'center', gap: 8,
+            background: status !== 'all' ? statusLook(C, status).bg : C.card,
+            border: `1px solid ${status !== 'all' ? statusLook(C, status).ink : C.border}`,
+            boxShadow: C.shadow, color: C.text, cursor: 'pointer', fontSize: 14.5, fontWeight: 700, whiteSpace: 'nowrap',
+          }}
+        >
+          {status !== 'all' && (
+            <span aria-hidden="true" style={{ width: 9, height: 9, borderRadius: '50%', background: statusLook(C, status).ink }} />
+          )}
+          {status !== 'all' ? (hi ? statusLook(C, status).hi : statusLook(C, status).en) : (hi ? 'स्थिति' : 'Status')}
+          <svg aria-hidden="true" width="14" height="14" viewBox="0 0 12 12" style={{ flexShrink: 0, transform: tilesOpen ? 'rotate(180deg)' : 'none', transition: 'transform .15s' }}>
+            <path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke={C.tl} strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </button>
+  )
+
+  if (loading) return <>{title}<Loader label={t.loading} /></>
+
+  return (
+    <div>
+      {title}
+
+      {loadErr && (
+        <Note C={C} tone="red">
+          {hi
+            ? 'उपकरण की सूची नहीं आ सकी। शायद SUPABASE-MIGRATION-KITCHEN-EQUIPMENT.sql अभी चलाना बाकी है।'
+            : 'Could not load the equipment list. SUPABASE-MIGRATION-KITCHEN-EQUIPMENT.sql may not have been run yet.'}
+          <span style={{ display: 'block', color: C.tl, fontSize: 12, marginTop: 2 }}>{loadErr}</span>
+        </Note>
+      )}
+
+      {/* venue tabs on the left, the add button on the right */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12, flexWrap: phone ? 'wrap' : 'nowrap' }}>
+      {/* one venue at a time — no "All" */}
+      {venues.length > 1 && (
+        // One line, always. On a phone the tabs are tighter (smaller type,
+        // less padding) so all five fit a phone's width; a very narrow screen
+        // scrolls them sideways rather than break the line.
+        <div role="tablist" className="no-bar" style={{
+          display: 'flex', gap: phone ? 0 : 2, padding: phone ? 2 : 4, overflowX: 'auto', minWidth: 0, flexWrap: 'nowrap',
+          background: C.cardAlt, border: `1px solid ${C.border}`, borderRadius: 12, width: phone ? '100%' : 'fit-content', maxWidth: '100%',
+        }}>
+          {venues.map((code) => {
+            const on = code === current
+            const n = visible.filter((r) => r.property === code).length
+            return (
+              <button
+                key={code} type="button" role="tab" aria-selected={on}
+                onClick={() => { setVenue(code); setStatus('all') }}
+                style={{
+                  flex: phone ? '1 0 auto' : '0 0 auto', minHeight: phone ? 36 : 38, padding: phone ? '0 5px' : '0 16px', borderRadius: 9, whiteSpace: 'nowrap',
+                  fontSize: phone ? 12 : 14, letterSpacing: phone ? '-0.01em' : undefined, fontWeight: on ? 800 : 500,
+                  background: on ? C.card : 'transparent', color: on ? C.maroon : C.tl,
+                  boxShadow: on ? C.shadow : 'none', border: `1px solid ${on ? C.border : 'transparent'}`,
+                }}
+              >
+                {propName(code, lang)}
+                {n > 0 && <span style={{ marginLeft: phone ? 3 : 6, fontSize: phone ? 10.5 : 12, fontWeight: 700, color: on ? C.maroon : C.faint }}>{n}</span>}
+              </button>
+            )
+          })}
+        </div>
+      )}
+        {!readOnly && <Button
+          onClick={startAdd}
+          style={{ marginLeft: phone ? 0 : 'auto', width: phone ? '100%' : 'auto', minHeight: 44, padding: '0 18px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8, whiteSpace: 'nowrap', flexShrink: 0 }}
+        >
+          <Icon name="plus" size={16} color="#fff" strokeWidth={2.5} />
+          {hi ? 'उपकरण जोड़ें' : 'Add equipment'}
+        </Button>}
+      </div>
+
+      {/* the venue's status in five numbers; a tile is also its filter.
+          Tiles are never narrower than their name and number: on a tablet,
+          or beside an open sidebar, they wrap to a second row instead of
+          cutting "Working" to "Wor…" and "units" off the edge. */}
+      {!phone && tilesEl}
 
       {saveErr && <Note C={C} tone="red">{hi ? 'सेव नहीं हुआ: ' : 'Not saved: '}{saveErr}</Note>}
 
       <SearchBar C={C} hi={hi} phone={phone} value={query} onChange={setQuery} found={words.length ? shown.length : null}>
+        {phone && statusBtn}
         <label style={{
           marginLeft: 'auto', display: 'inline-flex', alignItems: 'center', gap: 9, minHeight: 44, padding: '0 14px',
           borderRadius: 12, border: `1px solid ${showOps ? C.blue : C.border}`, background: showOps ? C.bBg : C.card,
@@ -355,18 +418,19 @@ export default function Equipment({ readOnly = false }) {
           <span style={{ fontSize: 13, fontWeight: 700, color: C.tl, fontVariantNumeric: 'tabular-nums' }}>{opsHere(current)}</span>
         </label>
       </SearchBar>
+      {phone && tilesOpen && tilesEl}
 
       {/* view only on a phone: one card per machine, every field in view,
           instead of a 1000px table that scrolls sideways */}
       {readOnly && phone ? (
-        <PhoneList C={C} hi={hi} rows={shown}
+        <PhoneList C={C} hi={hi} rows={shownView}
           empty={words.length
             ? (hi ? `"${query.trim()}" से कोई उपकरण नहीं मिला` : `No equipment matches "${query.trim()}"`)
             : status !== 'all'
               ? (hi ? 'इस स्थिति में कुछ नहीं' : 'Nothing with this status')
               : (hi ? 'इस वेन्यू में अभी कोई उपकरण नहीं' : 'No equipment at this venue yet')} />
       ) : <Sheet
-        C={C} hi={hi} phone={phone} rows={shown} savedId={savedId}
+        C={C} hi={hi} phone={phone} rows={readOnly ? shownView : shown} savedId={savedId}
         filtered={status !== 'all' || words.length > 0}
         empty={words.length
           ? (hi ? `"${query.trim()}" से कोई उपकरण नहीं मिला` : `No equipment matches "${query.trim()}"`)
@@ -388,7 +452,9 @@ function SearchBar({ C, hi, phone, value, onChange, found, children }) {
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12, flexWrap: 'wrap' }}>
       <label style={{
-        position: 'relative', display: 'flex', alignItems: 'center', flex: '1 1 320px', maxWidth: 520,
+        // a phone: the search has the whole first line; Status and the Ops
+        // tick share the line under it, at any phone width
+        position: 'relative', display: 'flex', alignItems: 'center', flex: phone ? '1 1 100%' : '1 1 320px', maxWidth: phone ? 'none' : 520,
       }}>
         <span style={{ position: 'absolute', left: 14, display: 'grid', placeItems: 'center', pointerEvents: 'none' }}>
           <Icon name="search" size={17} color={C.faint} />
@@ -453,13 +519,17 @@ function PhoneList({ C, hi, rows, empty }) {
               <div aria-label={hi ? 'उपकरण' : 'Equipment'} style={{ flex: 1, minWidth: 0, fontSize: 17, fontWeight: 800, lineHeight: 1.3, color: C.text, overflowWrap: 'anywhere' }}>
                 {r.name}
               </div>
-              <div aria-label={hi ? 'संख्या' : 'Qty'} style={{
+              {/* where the row came from, on the name's line, never wrapped */}
+              <span style={{ flexShrink: 0, marginTop: 3 }}><SourceTag C={C} hi={hi} fromOps={!!r.ops_category} inline /></span>
+              {/* one machine per row now: the count shows only when it says
+                  something (an Ops row can still hold several) */}
+              {(Number(r.qty) || 1) > 1 && <div aria-label={hi ? 'संख्या' : 'Qty'} style={{
                 flexShrink: 0, minWidth: 40, padding: '3px 10px', borderRadius: 999, textAlign: 'center',
                 background: C.cardAlt, border: `1px solid ${C.border}`, fontSize: 15, fontWeight: 800, color: C.text,
                 fontVariantNumeric: 'tabular-nums',
               }}>
-                ×{r.qty ?? 1}
-              </div>
+                ×{r.qty}
+              </div>}
             </div>
             <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6px 8px', marginTop: 8 }}>
               <span aria-label={hi ? 'स्थिति' : 'Status'} style={{
@@ -472,7 +542,6 @@ function PhoneList({ C, hi, rows, empty }) {
               {r.size && (
                 <span aria-label={hi ? 'साइज़ / प्रकार' : 'Size / type'} style={{ fontSize: 14.5, fontWeight: 600, color: C.text }}>{r.size}</span>
               )}
-              <SourceTag C={C} hi={hi} fromOps={!!r.ops_category} inline />
             </div>
             {(r.remarks || r.handled_by) && (
               <div style={{ display: 'grid', gap: 6, marginTop: 10, paddingTop: 10, borderTop: `1px solid ${C.border}` }}>
@@ -656,7 +725,7 @@ function SourceTag({ C, hi, fromOps, inline }) {
   const bg = fromOps ? C.bBg : C.yBg
   return (
     <span style={{
-      display: 'inline-block', margin: inline ? 0 : '0 0 6px 8px', padding: '1px 8px', borderRadius: 999,
+      display: 'inline-block', margin: inline ? 0 : '0 0 6px 8px', padding: '1px 8px', borderRadius: 999, whiteSpace: 'nowrap',
       fontSize: 11, fontWeight: 700, letterSpacing: '0.02em', color: ink, background: bg,
     }}>
       {fromOps ? (hi ? 'Ops इन्वेंटरी' : 'Ops inventory') : (hi ? 'मैन्युअल' : 'Manual')}
