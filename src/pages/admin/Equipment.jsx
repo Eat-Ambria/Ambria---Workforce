@@ -267,10 +267,11 @@ export default function Equipment({ readOnly = false }) {
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12, flexWrap: phone ? 'wrap' : 'nowrap' }}>
       {/* one venue at a time — no "All" */}
       {venues.length > 1 && (
-        // On a phone the tabs wrap to a second line rather than run off the
-        // edge ("Restro" cut to "Re"): every venue stays in view.
+        // One line, always. On a phone the tabs are tighter (smaller type,
+        // less padding) so all five fit a phone's width; a very narrow screen
+        // scrolls them sideways rather than break the line.
         <div role="tablist" className="no-bar" style={{
-          display: 'flex', gap: 2, padding: 4, overflowX: phone ? 'visible' : 'auto', minWidth: 0, flexWrap: phone ? 'wrap' : 'nowrap',
+          display: 'flex', gap: phone ? 0 : 2, padding: phone ? 3 : 4, overflowX: 'auto', minWidth: 0, flexWrap: 'nowrap',
           background: C.cardAlt, border: `1px solid ${C.border}`, borderRadius: 12, width: phone ? '100%' : 'fit-content', maxWidth: '100%',
         }}>
           {venues.map((code) => {
@@ -281,14 +282,14 @@ export default function Equipment({ readOnly = false }) {
                 key={code} type="button" role="tab" aria-selected={on}
                 onClick={() => { setVenue(code); setStatus('all') }}
                 style={{
-                  flex: phone ? '1 1 auto' : '0 0 auto', minHeight: 38, padding: phone ? '0 12px' : '0 16px', borderRadius: 9, whiteSpace: 'nowrap',
-                  fontSize: 14, fontWeight: on ? 800 : 500,
+                  flex: phone ? '1 0 auto' : '0 0 auto', minHeight: phone ? 36 : 38, padding: phone ? '0 7px' : '0 16px', borderRadius: 9, whiteSpace: 'nowrap',
+                  fontSize: phone ? 12.5 : 14, fontWeight: on ? 800 : 500,
                   background: on ? C.card : 'transparent', color: on ? C.maroon : C.tl,
                   boxShadow: on ? C.shadow : 'none', border: `1px solid ${on ? C.border : 'transparent'}`,
                 }}
               >
                 {propName(code, lang)}
-                {n > 0 && <span style={{ marginLeft: 6, fontSize: 12, fontWeight: 700, color: on ? C.maroon : C.faint }}>{n}</span>}
+                {n > 0 && <span style={{ marginLeft: phone ? 4 : 6, fontSize: phone ? 11 : 12, fontWeight: 700, color: on ? C.maroon : C.faint }}>{n}</span>}
               </button>
             )
           })}

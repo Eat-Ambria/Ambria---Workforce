@@ -1005,3 +1005,8 @@ maximum-scale=1 stops iOS zooming on focus) and columns are narrower (size
 130, qty 64, status 200, remarks 220, handled by 140). The status button,
 StatusText and read-only cells take their size from `.eq-cell`. Desktop is
 unchanged.
+
+### 2026-12-28 — Equipment venue tabs: one line on a phone
+Venue tabs never wrap (user asked for one line). On a phone they are tighter
+(12.5px type, 7px side padding, 11px count) so all five fit; a narrower screen
+scrolls them sideways. Supersedes the "tabs wrap" note above.
