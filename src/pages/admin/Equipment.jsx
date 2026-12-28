@@ -267,8 +267,10 @@ export default function Equipment({ readOnly = false }) {
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12, flexWrap: phone ? 'wrap' : 'nowrap' }}>
       {/* one venue at a time — no "All" */}
       {venues.length > 1 && (
+        // On a phone the tabs wrap to a second line rather than run off the
+        // edge ("Restro" cut to "Re"): every venue stays in view.
         <div role="tablist" className="no-bar" style={{
-          display: 'flex', gap: 2, padding: 4, overflowX: 'auto', minWidth: 0,
+          display: 'flex', gap: 2, padding: 4, overflowX: phone ? 'visible' : 'auto', minWidth: 0, flexWrap: phone ? 'wrap' : 'nowrap',
           background: C.cardAlt, border: `1px solid ${C.border}`, borderRadius: 12, width: phone ? '100%' : 'fit-content', maxWidth: '100%',
         }}>
           {venues.map((code) => {
@@ -279,7 +281,7 @@ export default function Equipment({ readOnly = false }) {
                 key={code} type="button" role="tab" aria-selected={on}
                 onClick={() => { setVenue(code); setStatus('all') }}
                 style={{
-                  flex: phone ? '1 0 auto' : '0 0 auto', minHeight: 38, padding: '0 16px', borderRadius: 9, whiteSpace: 'nowrap',
+                  flex: phone ? '1 1 auto' : '0 0 auto', minHeight: 38, padding: phone ? '0 12px' : '0 16px', borderRadius: 9, whiteSpace: 'nowrap',
                   fontSize: 14, fontWeight: on ? 800 : 500,
                   background: on ? C.card : 'transparent', color: on ? C.maroon : C.tl,
                   boxShadow: on ? C.shadow : 'none', border: `1px solid ${on ? C.border : 'transparent'}`,
@@ -499,13 +501,13 @@ function PhoneList({ C, hi, rows, empty }) {
 function Sheet({ C, hi, phone, rows, savedId, filtered, empty, onSave, onAdd, onRemove, readOnly }) {
   const cols = [
     { key: 'n', label: '#', w: 44 },
-    { key: 'name', label: hi ? 'उपकरण' : 'Equipment', w: phone ? 200 : 270 },
-    { key: 'size', label: hi ? 'साइज़ / प्रकार' : 'Size / type', w: 160 },
-    { key: 'qty', label: hi ? 'संख्या' : 'Qty', w: 80 },
+    { key: 'name', label: hi ? 'उपकरण' : 'Equipment', w: phone ? 190 : 270 },
+    { key: 'size', label: hi ? 'साइज़ / प्रकार' : 'Size / type', w: phone ? 130 : 160 },
+    { key: 'qty', label: hi ? 'संख्या' : 'Qty', w: phone ? 64 : 80 },
     // wide enough for "Working but unused" on one line
-    { key: 'status', label: hi ? 'स्थिति' : 'Status', w: 240 },
-    { key: 'remarks', label: hi ? 'टिप्पणी' : 'Remarks', w: phone ? 240 : undefined },
-    { key: 'handled_by', label: hi ? 'देखरेख' : 'Handled by', w: 170 },
+    { key: 'status', label: hi ? 'स्थिति' : 'Status', w: phone ? 200 : 240 },
+    { key: 'remarks', label: hi ? 'टिप्पणी' : 'Remarks', w: phone ? 220 : undefined },
+    { key: 'handled_by', label: hi ? 'देखरेख' : 'Handled by', w: phone ? 140 : 170 },
     { key: 'x', label: '', w: 48 },
   ].filter((c) => !(readOnly && c.key === 'x'))
   const line = `1px solid ${C.border}`
@@ -520,7 +522,7 @@ function Sheet({ C, hi, phone, rows, savedId, filtered, empty, onSave, onAdd, on
   return (
     <Card style={{ padding: 0, overflow: 'hidden' }}>
       <div className="no-bar" style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
-        <table style={{ width: '100%', minWidth: readOnly ? 1090 : 1140, borderCollapse: 'separate', borderSpacing: 0, tableLayout: 'fixed' }}>
+        <table style={{ width: '100%', minWidth: phone ? undefined : (readOnly ? 1090 : 1140), borderCollapse: 'separate', borderSpacing: 0, tableLayout: 'fixed' }}>
           <colgroup>{cols.map((c) => <col key={c.key} style={c.w ? { width: c.w } : undefined} />)}</colgroup>
           <thead>
             <tr>
@@ -559,8 +561,8 @@ function Cell({ C, value, onCommit, multiline, numeric, label, placeholder, stro
   if (readOnly) {
     const empty = value == null || value === ''
     return (
-      <div aria-label={label} data-cell="ro" style={{
-        minHeight: 36, padding: '8px 9px', fontSize: 16, lineHeight: 1.35,
+      <div className="eq-cell" aria-label={label} data-cell="ro" style={{
+        minHeight: 36, padding: '8px 9px', lineHeight: 1.35,
         fontWeight: strong ? 700 : 500, color: empty ? C.faint : C.text,
         textAlign: numeric ? 'center' : 'left', overflowWrap: 'anywhere', whiteSpace: 'pre-wrap',
       }}>
@@ -665,9 +667,9 @@ function SourceTag({ C, hi, fromOps, inline }) {
 function StatusText({ C, hi, value }) {
   const k = statusLook(C, value)
   return (
-    <div aria-label={hi ? 'स्थिति' : 'Status'} style={{
+    <div className="eq-cell" aria-label={hi ? 'स्थिति' : 'Status'} style={{
       minHeight: 40, padding: '8px 10px', display: 'flex', alignItems: 'center', gap: 9,
-      fontSize: 16, fontWeight: 600, color: C.text, lineHeight: 1.25,
+      fontWeight: 600, color: C.text, lineHeight: 1.25,
     }}>
       <span aria-hidden="true" style={{ width: 10, height: 10, borderRadius: '50%', background: k.ink, flexShrink: 0 }} />
       <span style={{ minWidth: 0, overflowWrap: 'anywhere' }}>{hi ? k.hi : k.en}</span>
@@ -735,7 +737,7 @@ function StatusPicker({ C, hi, value, onPick }) {
         onKeyDown={(e) => { if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); show() } }}
         style={{
           width: '100%', minHeight: 40, padding: '8px 10px', borderRadius: 9, display: 'flex', alignItems: 'center', gap: 9,
-          fontSize: 16, fontWeight: 600, color: C.text, background: open ? C.cardAlt : 'transparent', textAlign: 'left',
+          fontWeight: 600, color: C.text, background: open ? C.cardAlt : 'transparent', textAlign: 'left',
           border: `1px solid ${open ? C.maroon : 'transparent'}`, cursor: 'pointer',
         }}
       >

@@ -997,3 +997,11 @@ border in the status colour) instead of the 1090px table. Phone status tiles
 are 2×2; the search placeholder is shorter on a phone. The admin page on a
 phone still uses the editable table. Headless Chrome can't go below ~500px
 wide, so phone screenshots are taken at 500px.
+
+### 2026-12-28 — Equipment on a phone: tabs wrap, smaller sheet text
+Venue tabs wrap to a second line on a phone instead of running off the edge.
+On a phone the sheet's text is 14px (`.eq-cell` media rule; the viewport's
+maximum-scale=1 stops iOS zooming on focus) and columns are narrower (size
+130, qty 64, status 200, remarks 220, handled by 140). The status button,
+StatusText and read-only cells take their size from `.eq-cell`. Desktop is
+unchanged.
